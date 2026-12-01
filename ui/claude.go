@@ -53,36 +53,47 @@ func namedSentence(s store.Spec) string {
 	return " This session is already named " + ref(s) + "."
 }
 
-// claudeExec starts a Claude session in dir, named name, with prompt as its first message. It
-// doesn't go through a shell.
+// claudeExec starts the configured agent session in dir, named name, with prompt as its first
+// message. It doesn't go through a shell.
 func claudeExec(dir, name, prompt string) *exec.Cmd {
-	c := exec.Command("claude", "--name", name, prompt)
+	argv := agentArgv(agentSetting(), dir, name, prompt)
+	c := exec.Command(argv[0], argv[1:]...)
 	c.Dir = dir
 	return c
 }
 
 func claudeFinished(err error) tea.Msg { return claudeDoneMsg{err} }
 
-// advancePlan is the Claude session to start for s, or a notice saying why there is none.
-func (m Model) advancePlan(s store.Spec) (*exec.Cmd, string) {
+// advanceSession is where the session for s starts and its prompt, or a notice saying why there
+// is none.
+func (m Model) advanceSession(s store.Spec) (dir, prompt, notice string) {
 	if s.Type == "epic" && (s.Status == "draft" || s.Status == "approved" || s.Status == "started") {
 		home, _ := os.UserHomeDir()
 		dir, err := ops.Repo(m.root, s.Project, home)
 		if err != nil {
 			dir = home
 		}
-		return claudeExec(dir, ref(s), planPrompt(s, absPath(s))), ""
+		return dir, planPrompt(s, absPath(s)), ""
 	}
 	prompt, ok := advancePrompt(s, absPath(s))
 	if !ok {
-		return nil, "nothing to advance (" + s.Status + ")"
+		return "", "", "nothing to advance (" + s.Status + ")"
 	}
 	home, _ := os.UserHomeDir()
 	repo, err := ops.Repo(m.root, s.Project, home)
 	if err != nil || home == "" {
-		return nil, "repo not found: " + ops.RepoGuess(m.root, s.Project)
+		return "", "", "repo not found: " + ops.RepoGuess(m.root, s.Project)
 	}
-	return claudeExec(sessionDir(repo, s), ref(s), prompt), ""
+	return sessionDir(repo, s), prompt, ""
+}
+
+// advancePlan is the agent session to start for s, or a notice saying why there is none.
+func (m Model) advancePlan(s store.Spec) (*exec.Cmd, string) {
+	dir, prompt, notice := m.advanceSession(s)
+	if notice != "" {
+		return nil, notice
+	}
+	return claudeExec(dir, ref(s), prompt), ""
 }
 
 // sessionDir is where a session for s starts: for a started spec, the worktree of the repo that
@@ -145,13 +156,16 @@ func worktreeOf(repo, branch string) string {
 	return ""
 }
 
-// advance suspends spx and starts Claude on the selected spec's next stage.
+// advance suspends spx and starts the agent on the selected spec's next stage.
 func (m Model) advance() (tea.Model, tea.Cmd) {
 	if m.noSelection() {
 		return m, nil
 	}
 	c, notice := m.advancePlan(m.specs[m.cursor])
-	if c == nil {
+	if c != nil {
+		notice = agentNotice()
+	}
+	if notice != "" {
 		cmd := m.setNotice(notice)
 		return m, cmd
 	}
@@ -171,8 +185,12 @@ func (m Model) advanceEdit() (tea.Model, tea.Cmd) {
 	if m.noSelection() {
 		return m, nil
 	}
-	c, notice := m.advancePlan(m.specs[m.cursor])
-	if c == nil {
+	s := m.specs[m.cursor]
+	sessionDir, prompt, notice := m.advanceSession(s)
+	if notice == "" {
+		notice = agentNotice()
+	}
+	if notice != "" {
 		cmd := m.setNotice(notice)
 		return m, cmd
 	}
@@ -182,12 +200,12 @@ func (m Model) advanceEdit() (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 	path := filepath.Join(dir, "prompt.md")
-	if err := os.WriteFile(path, []byte(c.Args[3]+"\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(prompt+"\n"), 0o600); err != nil {
 		_ = os.RemoveAll(dir)
 		cmd := m.setNotice("can't write " + path + ": " + err.Error())
 		return m, cmd
 	}
-	msg := promptEditedMsg{dir: dir, path: path, sessionDir: c.Dir, name: c.Args[2]}
+	msg := promptEditedMsg{dir: dir, path: path, sessionDir: sessionDir, name: ref(s)}
 	return m, tea.ExecProcess(editorExec(path), func(err error) tea.Msg { msg.err = err; return msg })
 }
 
@@ -204,6 +222,9 @@ func (m Model) promptEdited(msg promptEditedMsg) (tea.Model, tea.Cmd) {
 	case prompt == "":
 		return m.resumed("empty prompt; Claude not started")
 	}
+	if notice := agentNotice(); notice != "" {
+		return m.resumed(notice)
+	}
 	return m, tea.ExecProcess(claudeExec(msg.sessionDir, msg.name, prompt), claudeFinished)
 }
 
@@ -216,7 +237,7 @@ func (m Model) claudeDone(msg claudeDoneMsg) (tea.Model, tea.Cmd) {
 	}
 	notice := ""
 	if msg.err != nil {
-		notice = "claude failed: " + msg.err.Error()
+		notice = agentProgram() + " failed: " + msg.err.Error()
 	}
 	return m.resumed(notice)
 }
