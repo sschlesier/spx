@@ -92,6 +92,7 @@ func TestAgentArgv(t *testing.T) {
 		{"alias-like", "claude --plugin-dir /x --name {name}", "claude|--plugin-dir|/x|--name|p/s|do it now"},
 		{"prompt appended", "codex", "codex|do it now"},
 		{"prompt in the middle", "tool -p {prompt} --name={name}", "tool|-p|do it now|--name=p/s"},
+		{"prompt inside a word", "tool --prompt={prompt}", "tool|--prompt=do it now"},
 		{"dir", "agent --workspace {dir}", "agent|--workspace|/r|do it now"},
 		{"tilde", "claude --plugin-dir ~/plug", "claude|--plugin-dir|/home/me/plug|do it now"},
 	}
