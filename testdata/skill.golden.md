@@ -16,6 +16,12 @@ a status change moves the file. The slug comes from the spec's title and never c
 in a command by its slug, or `<project>/<slug>` from anywhere; a bare slug means the project of the
 current git checkout, or any project when the session is not in one.
 
+The agent session the TUI's `c`, `C` and `a` start runs `claude --name {name} {prompt}` unless configured: set
+`SPX_AGENT`, or `agent = <command>` in `$XDG_CONFIG_HOME/spx/config` (default `~/.config/spx/config`);
+the variable wins. The command is split on whitespace and run without a shell; in each word `{name}`
+(`<project>/<slug>`), `{prompt}` and `{dir}` are replaced, and the prompt is appended when no word has
+`{prompt}`.
+
 ## The spec file
 
 A spec is markdown with a YAML frontmatter block, then the body.

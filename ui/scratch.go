@@ -336,6 +336,11 @@ func (m Model) reviewWithClaude() (tea.Model, tea.Cmd) {
 		cmd := m.setNotice("repo not found: " + ops.RepoGuess(m.root, sc.spec.Project))
 		return m, cmd
 	}
+	if notice := agentNotice(); notice != "" {
+		m.sc = nil
+		cmd := m.setNotice(notice)
+		return m, cmd
+	}
 	sc.mode = scratchEditing
 	c := reviewExec(repo, sc)
 	return m, tea.ExecProcess(c, func(err error) tea.Msg { return scratchClaude{err} })
