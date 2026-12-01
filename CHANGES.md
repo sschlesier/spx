@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0
+
+- Sort actionable specs first in the list and the status flags; warn and rank without done receipts when they can't be read
+- Make the agent command that `c`, `C` and `a` run configurable with `SPX_AGENT` or `agent = …` in `$XDG_CONFIG_HOME/spx/config` (`{name}`, `{prompt}` and `{dir}` placeholders); show `agent not found: <program>` instead of starting when the program isn't on PATH
+
 ## 2.1.0
 
 - Add `spx epic <slug>`: print an epic's progress, waves, critical path and next action as text
