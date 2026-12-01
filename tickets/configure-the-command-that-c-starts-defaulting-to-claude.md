@@ -9,7 +9,7 @@ approved: "Scott Schlesier, 2026-12-01: SPX_AGENT env var overrides an XDG confi
 accepted:
 pr:
 path:
-status: in-review
+status: done
 ---
 
 The agent session that `c`, `C` and `a` start runs a command I configure, with placeholders for the session's name, prompt and directory, instead of a hard-coded `claude`, so I can start it with my usual flags (the `cl` alias, which adds `--plugin-dir`) or with another AI tool such as codex or cursor-agent, and with nothing configured it behaves exactly as today.
@@ -28,7 +28,7 @@ The session is started with `exec.Command("claude", "--name", <ref>, <prompt>)` 
 - [x] A leading `~/` and `$VAR`/`${VAR}` in the configured value are expanded before it is split, so `claude --plugin-dir $HOME/.local/share/ready-dev --name {name}` works. [default]
 - [x] The session still starts with its working directory set to `{dir}`, whatever the command. [repo]
 - [x] When the configured program isn't found on PATH, no session starts and a notice names the program (`agent not found: <program>`), with no fallback to claude. [you]
-- [x] When the configured session exits non-zero, the existing failure notice names the configured program instead of the word `claude`. [default]
+- [x] When the configured session fails to start, the existing failure notice names the configured program instead of the word `claude`; a session that starts and exits non-zero shows no notice, as before. [you]
 - [x] `spx help` (the store guide) and the invariants in CLAUDE.md describe the setting, the config file, the placeholders and the default, and say the configured command replaces `claude` in the list of processes spx starts. [repo]
 
 ## Verification
@@ -54,3 +54,6 @@ Don't touch: the prompt text or how the session directory is chosen.
 - 2026-12-01: Assumption: criterion 9's failure notice applies to a failure to start (the existing claudeDone behavior); a non-zero exit stays silent, as before. A word starting ~/ is expanded anywhere in the command, not only at its start. The empty-prompt notice still says Claude (not in scope).
 - 2026-12-01: Status: in-review: Implemented; go vet and go test pass
 - 2026-12-01: Review round 1 dismissals: no test of the C flow's session name (ui/claude.go advanceEdit) - the same gap existed before this change (it read c.Args[2]) and is out of scope; empty-prompt notice still says Claude - out of scope; env expansion before the split lets a variable value with spaces split into several words - as criterion 3 words it
+- 2026-12-01: Amended: Criterion 9 reworded to failure to start; non-zero exit stays silent (user's answer in review round 1)
+- 2026-12-01: Review round 1 answers: ~/ expanded in any word (kept); relative program checked against spx's working directory, risk accepted; $$ consumed, trailing # comments in config kept, a placeholder as program word shows the prompt in the not-found notice - all accepted as is
+- 2026-12-01: Status: done: Reviewed round 1: 10/10 criteria verified; criterion 9 amended to failure to start; edge cases accepted by the user
