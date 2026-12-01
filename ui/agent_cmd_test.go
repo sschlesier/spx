@@ -177,6 +177,32 @@ func TestSessionKeysShowTheNotFoundNoticeAndStartNothing(t *testing.T) {
 	}
 }
 
+func TestReviewWithClaudeShowsTheNotFoundNoticeAndStartsNothing(t *testing.T) {
+	agentConfig(t, "")
+	t.Setenv("SPX_AGENT", "nope --x")
+	old := lookPath
+	t.Cleanup(func() { lookPath = old })
+	lookPath = func(string) (string, error) { return "", errors.New("not found") }
+
+	e := newClaudeEnv(t)
+	m := e.model(t, oneSpec("draft", ""))
+	m.sc = &scratch{spec: m.specs[0]}
+	next, cmd := m.reviewWithClaude()
+	got := next.(Model)
+	if want := "agent not found: nope"; got.notice != want || !isNotice(cmd) || got.sc != nil {
+		t.Errorf("notice %q, scratch %v; want %q and no session", got.notice, got.sc, want)
+	}
+}
+
+func TestAgentProgramExpandsATildeProgram(t *testing.T) {
+	agentConfig(t, "")
+	t.Setenv("HOME", "/home/me")
+	t.Setenv("SPX_AGENT", "~/bin/agent --x")
+	if got := agentProgram(); got != "/home/me/bin/agent" {
+		t.Errorf("got %q", got)
+	}
+}
+
 func TestClaudeDoneNamesTheConfiguredProgramInTheFailureNotice(t *testing.T) {
 	agentConfig(t, "")
 	t.Setenv("SPX_AGENT", "codex")

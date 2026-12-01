@@ -92,16 +92,7 @@ func agentArgv(setting, dir, name, prompt string) []string {
 
 // agentProgram is the program of the configured command.
 func agentProgram() string {
-	w := strings.Fields(agentSetting())
-	if len(w) == 0 {
-		return "claude"
-	}
-	if strings.HasPrefix(w[0], "~/") {
-		if home, err := os.UserHomeDir(); err == nil {
-			return filepath.Join(home, w[0][2:])
-		}
-	}
-	return w[0]
+	return agentArgv(agentSetting(), "", "", "")[0]
 }
 
 // agentNotice is "" when the configured program is on PATH, else the notice saying it is not.
