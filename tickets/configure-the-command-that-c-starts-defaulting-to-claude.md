@@ -53,3 +53,4 @@ Don't touch: the prompt text or how the session directory is chosen.
 - 2026-12-01: Started on branch configure-agent-command
 - 2026-12-01: Assumption: criterion 9's failure notice applies to a failure to start (the existing claudeDone behavior); a non-zero exit stays silent, as before. A word starting ~/ is expanded anywhere in the command, not only at its start. The empty-prompt notice still says Claude (not in scope).
 - 2026-12-01: Status: in-review: Implemented; go vet and go test pass
+- 2026-12-01: Review round 1 dismissals: no test of the C flow's session name (ui/claude.go advanceEdit) - the same gap existed before this change (it read c.Args[2]) and is out of scope; empty-prompt notice still says Claude - out of scope; env expansion before the split lets a variable value with spaces split into several words - as criterion 3 words it
