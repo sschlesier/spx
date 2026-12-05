@@ -6,7 +6,7 @@ priority: 2
 depends-on: []
 parent:
 approved: "Scott Schlesier, 2026-12-05: n attention view split into Decide, Start Next, Approve, Agent Working, Not Yet and Blocked; epics shown via children; list unchanged (12 criteria). Cold read: not run"
-status: in-review
+status: done
 ---
 
 The attention view (`n`) separates what I have to decide, what can be started and what can be approved from drafts that aren't ready for me, so I can see what to do next without reading past items I can't act on.
@@ -70,3 +70,5 @@ Don't touch: the store files; the CLI commands.
 - 2026-12-05: Review dismissals (round 1, pass 2 of verify): the m.sel <= 1 mutant is equivalent; selectFoldedHeader's unlisted-target return is a defensive guard; epics naming each other as parent are hidden as criterion 5 says and need hand-edited files
 - 2026-12-05: Correction: selectFoldedHeader's unlisted-target return is reachable (the waves origin finishes while its epic stays hidden) and now has a test. The third verify's revert check and /code-review were denied by the permission classifier; non-test code is unchanged since the verify that ran both
 - 2026-12-05: Review dismissal: the toggleAttention mutant i >= 0 to i > 0 from the first verify was equivalent against the code and tests it saw
+- 2026-12-05: Review round 1, Scott decided: 1. the Approve dependency note wins over the age (changed) 2. a jump to a spec the view leaves out selects it in the list (changed) 3. leaving waves keeps the folded header 4. only hidden epics: keep zero counts 5. n twice keeps following the view 6. a cut summary line at 80 columns is accepted
+- 2026-12-05: Status: done: Reviewed round 1: 12/12 criteria, six decisions answered; the two resulting fixes passed vet, race tests and build locally with no further cold verify
