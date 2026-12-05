@@ -314,6 +314,35 @@ func TestAttentionEnterOnTheNoteFoldsNothing(t *testing.T) {
 	}
 }
 
+func TestAttentionNoteAloneIsNotHighlighted(t *testing.T) {
+	umbrella := attSpec("zq", "approved", "", "", "")
+	umbrella.Type = "epic"
+	kid := attSpec("kid", "approved", "", "", "")
+	kid.Parent = "zq"
+	m := typed(t, press(t, attModel(t, []store.Spec{umbrella, kid}, 140, 30), "/"), "zq")
+	if out := m.attentionView(); strings.Contains(out, selectedStyle.Render(padCells("Nothing to decide.", 140))) {
+		t.Errorf("the note is highlighted:\n%q", out)
+	}
+}
+
+func TestAttentionClosingWavesWhenNeitherEpicNorOriginIsListed(t *testing.T) {
+	umbrella := attSpec("zq", "approved", "", "", "")
+	umbrella.Type = "epic"
+	kid, sibling := attSpec("kid", "approved", "", "", ""), attSpec("sibling", "approved", "", "", "")
+	kid.Parent, sibling.Parent = "zq", "zq"
+	m := attModel(t, []store.Spec{umbrella, kid, sibling}, 140, 30)
+	m.jumpAttention(kid)
+	if m = press(t, m, "w"); m.waves == nil {
+		t.Fatalf("waves not opened: %q", m.notice)
+	}
+	finished := kid
+	finished.Status = store.Done
+	m.apply([]store.Spec{umbrella, sibling}, []store.Spec{finished})
+	if m = press(t, m, "w"); !m.attention || selSlug(m) != "sibling" {
+		t.Errorf("attention %v selected %q, want sibling", m.attention, selSlug(m))
+	}
+}
+
 func TestAttentionReloadHidesAnEpicThatGainsAnOpenChild(t *testing.T) {
 	m := groupModel(t, 140, 60, "")
 	m.jumpAttention(attSpec("e-finished", "approved", "", "", ""))
