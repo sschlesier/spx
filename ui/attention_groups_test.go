@@ -2,6 +2,7 @@ package ui
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -210,6 +211,75 @@ func TestAttentionJumpToAHiddenEpicSaysSo(t *testing.T) {
 	m = press(t, m, "enter", "]", "enter")
 	if m.notice != "proj/e-open is not in this view" || selSlug(m) != "ready" || m.scope != "proj" {
 		t.Errorf("notice %q selected %q scope %q", m.notice, selSlug(m), m.scope)
+	}
+}
+
+func TestAttentionJumpToADroppedDependencySaysSo(t *testing.T) {
+	specs := []store.Spec{attSpec("waits", "approved", "", "", "", "gone"), attSpec("gone", store.Dropped, "", "", "")}
+	m := attModel(t, specs, 140, 30)
+	m.jumpAttention(specs[0])
+	if m = press(t, m, "enter", "]", "enter"); m.notice != "proj/gone is not in this view" || selSlug(m) != "waits" {
+		t.Errorf("notice %q selected %q", m.notice, selSlug(m))
+	}
+}
+
+func TestAttentionClosingWavesSelectsTheFoldedHeaderOnScreen(t *testing.T) {
+	var specs []store.Spec
+	for _, s := range fixture(20) {
+		s.Status, s.LastLog.Text = "draft", "Needs clarification: which?"
+		specs = append(specs, s)
+	}
+	umbrella := attSpec("zq", "approved", "", "", "")
+	umbrella.Type = "epic"
+	kid := attSpec("kid", "approved", "", "", "")
+	kid.Parent = "zq"
+	specs = append(specs, umbrella, kid)
+	m := attModel(t, specs, 140, 14)
+	m.jumpAttention(kid)
+	if m = press(t, m, "w"); m.waves == nil {
+		t.Fatalf("waves not opened: %q", m.notice)
+	}
+	next := slices.Clone(specs)
+	next[len(next)-1].DependsOn = []string{"gone"} // blocked now, a folded group
+	m.apply(next, nil)
+	m = press(t, m, "w")
+	if l, _ := m.selectedLine(); l != (attLine{groupBlocked, attHeader}) || m.specs[m.cursor].Slug != "kid" {
+		t.Fatalf("selection %+v cursor on %q, want the BLOCKED header", l, m.specs[m.cursor].Slug)
+	}
+	if m.sel < m.aoff || m.sel >= m.aoff+m.areaHeight() {
+		t.Errorf("header line %d off screen (offset %d)", m.sel, m.aoff)
+	}
+}
+
+func TestAttentionNoteStaysAboveTheFirstHeader(t *testing.T) {
+	// Height 6 leaves two lines under the summary.
+	m := press(t, attModel(t, manySpecs(40), 120, 6), "G", "g")
+	if m.areaHeight() != 2 || m.sel != 1 || m.aoff != 0 {
+		t.Errorf("area %d: line %d offset %d, want the note on screen", m.areaHeight(), m.sel, m.aoff)
+	}
+	// Without a note, moving up to line 1 scrolls no further than that line.
+	var asking []store.Spec
+	for _, s := range manySpecs(40) {
+		s.LastLog.Text = "Needs clarification: which?"
+		asking = append(asking, s)
+	}
+	m = press(t, attModel(t, asking, 120, 14), "G")
+	for m.sel > 1 {
+		m = press(t, m, "k")
+	}
+	if m.aoff != 1 {
+		t.Errorf("offset %d, want 1", m.aoff)
+	}
+}
+
+func TestAttentionEnterOnTheNoteFoldsNothing(t *testing.T) {
+	umbrella := attSpec("zq", "approved", "", "", "")
+	umbrella.Type = "epic"
+	kid := attSpec("kid", "approved", "", "", "")
+	kid.Parent = "zq"
+	m := typed(t, press(t, attModel(t, []store.Spec{umbrella, kid}, 140, 30), "/"), "zq")
+	if m = press(t, m, "enter", "enter"); m.folded(groupDecide) || m.detailOpen {
+		t.Errorf("DECIDE folded %v detail %v", m.folded(groupDecide), m.detailOpen)
 	}
 }
 
