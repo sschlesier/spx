@@ -272,6 +272,37 @@ func TestAttentionNoteStaysAboveTheFirstHeader(t *testing.T) {
 	}
 }
 
+func TestAttentionOneLineAreaShowsTheSelectedHeader(t *testing.T) {
+	m := attModel(t, manySpecs(3), 120, 5)
+	if m.areaHeight() != 1 || m.sel != 1 || m.aoff != 1 {
+		t.Errorf("area %d: line %d offset %d, want the selected header shown", m.areaHeight(), m.sel, m.aoff)
+	}
+}
+
+func TestAttentionRoundTripWithEveryGroupFoldedKeepsTheListSelection(t *testing.T) {
+	specs := []store.Spec{attSpec("one", "approved", "", "", "", "gone"), attSpec("other", "approved", "", "", "", "gone")}
+	m := start(t, specs, 120, 30)
+	m.selectRow(1)
+	want := selected(m)
+	if m = press(t, m, "n", "n"); selected(m) != want {
+		t.Errorf("list selects %q, want %q", selected(m), want)
+	}
+}
+
+func TestBoardJumpsToAnEpicTheAttentionViewHides(t *testing.T) {
+	umbrella := attSpec("zq", "approved", "", "", "")
+	umbrella.Type = "epic"
+	kid := attSpec("kid", "approved", "", "", "", "zq")
+	kid.Parent = "zq"
+	m := board(t, []store.Spec{umbrella, kid}, 120, 30)
+	m.jump(kid)
+	m.cycleHighlight(1)
+	m.jumpHighlight()
+	if selected(m) != "zq" || m.notice != "" {
+		t.Errorf("selected %q notice %q", selected(m), m.notice)
+	}
+}
+
 func TestAttentionEnterOnTheNoteFoldsNothing(t *testing.T) {
 	umbrella := attSpec("zq", "approved", "", "", "")
 	umbrella.Type = "epic"
