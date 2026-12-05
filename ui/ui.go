@@ -50,14 +50,14 @@ type Model struct {
 	pickIn   textinput.Model // the popup's query; its text narrows the entries
 
 	width, height int
-	detailOpen    bool                 // narrow layout only: detail shown full-width
-	board         bool                 // draw one column per live status instead of the list
-	attention     bool                 // list only what waits on me, grouped by state, instead of the list
-	waves         *wavesState          // an epic's children in dependency waves instead of the list; nil when closed
-	flipped       [StateReady + 1]bool // per group, whether its fold differs from its default
-	sel           int                  // attention view: the selected line (see attLines)
-	aoff          int                  // attention view: first line shown
-	now           func() time.Time     // the clock ages are counted from; nil is time.Now
+	detailOpen    bool             // narrow layout only: detail shown full-width
+	board         bool             // draw one column per live status instead of the list
+	attention     bool             // list the live specs grouped by the attention each needs, instead of the list
+	waves         *wavesState      // an epic's children in dependency waves instead of the list; nil when closed
+	flipped       [groupCount]bool // per attention group, whether its fold differs from its default
+	sel           int              // attention view: the selected line (see attLines)
+	aoff          int              // attention view: first line shown
+	now           func() time.Time // the clock ages are counted from; nil is time.Now
 
 	detail   viewport.Model
 	style    string // glamour standard style name

@@ -91,6 +91,7 @@ func (m *Model) closeWaves() {
 		m.attention = false
 		m.specs, m.cursor = []store.Spec{target}, 0
 		m.toggleAttention()
+		m.selectFoldedHeader(target)
 	case m.board:
 		m.board = false
 		m.specs, m.cursor = []store.Spec{target}, 0

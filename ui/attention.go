@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -11,43 +12,51 @@ import (
 	"spx/store"
 )
 
-// attOrder is the attention view's groups, top to bottom.
-var attOrder = []StateKind{StateNeedsMe, StateWorking, StateBlocked, StateReady}
+// attGroup is a group of the attention view, in the order the view shows them.
+type attGroup int
 
-// groupNames are the group header names.
-var groupNames = map[StateKind]string{
-	StateNeedsMe: "NEEDS ME",
-	StateWorking: "AGENT WORKING",
-	StateBlocked: "BLOCKED",
-	StateReady:   "READY",
-}
+const (
+	groupDecide attGroup = iota
+	groupStart
+	groupApprove
+	groupWorking
+	groupNotYet
+	groupBlocked
+	groupCount
+)
 
-// summaryWords are the summary line's word for each group.
-var summaryWords = map[StateKind]string{
-	StateNeedsMe: "need you",
-	StateWorking: "agent working",
-	StateBlocked: "blocked",
-	StateReady:   "ready",
+// attGroups is each group's header glyph and name, the summary line's word for it, and
+// whether it starts folded.
+var attGroups = [groupCount]struct {
+	glyph, name, word string
+	folded            bool
+}{
+	groupDecide:  {"●", "DECIDE", "to decide", false},
+	groupStart:   {"○", "START NEXT", "ready", false},
+	groupApprove: {"✎", "APPROVE", "to approve", false},
+	groupWorking: {"◐", "AGENT WORKING", "agent working", false},
+	groupNotYet:  {"…", "NOT YET", "not yet", true},
+	groupBlocked: {"⊘", "BLOCKED", "blocked", true},
 }
 
 // The spec field of an attLine that isn't a spec.
 const (
 	attHeader = -1 // a group header
-	attNote   = -2 // the "Nothing needs you." line
+	attNote   = -2 // the "Nothing to decide." line
 )
 
 const (
 	peekLines    = 3  // height of the peek strip
 	peekMinRows  = 20 // the peek strip is hidden on a shorter terminal
 	reasonCells  = 8  // width of the reason or status cell
-	minTitleCols = 12 // the age is dropped when the title would get fewer cells
+	minTitleCols = 12 // the age and the dependency note are dropped when the title would get fewer cells
 )
 
 // attLine is one line of the attention view: a group header, a spec of an unfolded group
-// (spec indexes m.specs), or the note that replaces an empty NEEDS ME group.
+// (spec indexes m.specs), or the note that replaces an empty DECIDE group.
 type attLine struct {
-	kind StateKind
-	spec int
+	group attGroup
+	spec  int
 }
 
 // WithClock sets the clock the attention view's ages are counted from.
@@ -56,58 +65,119 @@ func (m Model) WithClock(now func() time.Time) Model {
 	return m
 }
 
-// attentionRows groups rows by state in attOrder, keeping their order within each group. A
-// spec in no state is left out.
+// attPlace is the group s is listed in and the first cell of its row. It reports false for a
+// spec the view leaves out: one in no state, or an epic its open children stand for. all and
+// done are as for State, and hold an epic's children.
+func attPlace(s store.Spec, all, done []store.Spec) (attGroup, string, bool) {
+	kind, reason := State(s, all, done)
+	switch {
+	case kind == StateNone:
+		return 0, "", false
+	case reason == "Answer" || reason == "Review" || reason == "Accept":
+		return groupDecide, reason, true
+	case s.Type == "epic":
+		return epicPlace(s, all, done)
+	case s.Status == "draft" && len(s.Criteria) == 0:
+		return groupNotYet, "Refine", true
+	case s.Status == "draft":
+		return groupApprove, "Approve", true
+	case kind == StateReady:
+		return groupStart, "Start", true
+	case kind == StateBlocked:
+		return groupBlocked, s.Status, true
+	}
+	return groupWorking, s.Status, true
+}
+
+// epicPlace places an epic that doesn't wait on an answer, review or accept by its children.
+func epicPlace(s store.Spec, all, done []store.Spec) (attGroup, string, bool) {
+	kids, _ := childrenOf(s, all, done)
+	switch {
+	case slices.ContainsFunc(kids, func(c store.Spec) bool { return c.Status != store.Done }):
+		return 0, "", false
+	case len(kids) > 0:
+		return groupDecide, "Close", true
+	}
+	return groupNotYet, "Split", true
+}
+
+// groupOf is the group of a spec the view lists.
+func (m Model) groupOf(s store.Spec) attGroup {
+	g, _, _ := attPlace(s, m.all, m.done)
+	return g
+}
+
+// unmetNote is `← <slug>` of the first depends-on of s that doesn't resolve to a done spec,
+// followed by `+<n>` for n more, or "" when there is none.
+func unmetNote(s store.Spec, all, done []store.Spec) string {
+	pool := slices.Concat(all, done)
+	var unmet []string
+	for _, ref := range s.DependsOn {
+		if d, found := resolveDep(s, pool, ref); found && d.Status == store.Done {
+			continue
+		}
+		project, slug := depTarget(s, ref)
+		if project != s.Project {
+			slug = project + "/" + slug
+		}
+		unmet = append(unmet, printable(slug))
+	}
+	switch len(unmet) {
+	case 0:
+		return ""
+	case 1:
+		return "← " + unmet[0]
+	}
+	return fmt.Sprintf("← %s +%d", unmet[0], len(unmet)-1)
+}
+
+// attentionRows groups rows in the view's order, keeping their order within each group. A
+// spec the view doesn't list is left out.
 func (m Model) attentionRows(rows []store.Spec) []store.Spec {
-	out := make([]store.Spec, 0, len(rows))
-	for _, k := range attOrder {
-		for _, s := range rows {
-			if got, _ := State(s, m.all, m.done); got == k {
-				out = append(out, s)
-			}
+	var grouped [groupCount][]store.Spec
+	for _, s := range rows {
+		if g, _, ok := attPlace(s, m.all, m.done); ok {
+			grouped[g] = append(grouped[g], s)
 		}
 	}
-	return out
+	return slices.Concat(grouped[:]...)
 }
 
-// folded reports whether group k hides its specs: BLOCKED and READY do until toggled.
-func (m Model) folded(k StateKind) bool {
-	return (k == StateBlocked || k == StateReady) != m.flipped[k]
+// folded reports whether group g hides its specs.
+func (m Model) folded(g attGroup) bool {
+	return attGroups[g].folded != m.flipped[g]
 }
 
-// kinds is the state of each of m.specs.
-func (m Model) kinds() []StateKind {
-	out := make([]StateKind, len(m.specs))
+// groups is the group of each of m.specs.
+func (m Model) groups() []attGroup {
+	out := make([]attGroup, len(m.specs))
 	for i, s := range m.specs {
-		out[i], _ = State(s, m.all, m.done)
+		out[i] = m.groupOf(s)
 	}
 	return out
 }
 
 // attLines is the view's lines: the header of each non-empty group followed by its specs
-// unless folded, with a note in place of an empty NEEDS ME group.
+// unless folded, with a note in place of an empty DECIDE group.
 func (m Model) attLines() []attLine {
-	if len(m.specs) == 0 {
-		return nil
-	}
-	kinds := m.kinds()
+	groups := m.groups()
 	var out []attLine
-	for _, k := range attOrder {
+	for g := range groupCount {
 		var idx []int
-		for i, got := range kinds {
-			if got == k {
+		for i, got := range groups {
+			if got == g {
 				idx = append(idx, i)
 			}
 		}
 		switch {
-		case len(idx) == 0 && k == StateNeedsMe:
-			out = append(out, attLine{k, attNote})
+		case len(idx) == 0 && g == groupDecide:
+			out = append(out, attLine{g, attNote})
 		case len(idx) == 0:
 		default:
-			out = append(out, attLine{k, attHeader})
-			if !m.folded(k) {
+			out = append(out, attLine{g, attHeader})
+			if !m.folded(g) {
 				for _, i := range idx {
-					out = append(out, attLine{k, i})
+					out = append(out, attLine{g, i})
 				}
 			}
 		}
@@ -168,16 +238,21 @@ func (m Model) areaHeight() int {
 
 func (m Model) peekShown() bool { return m.height >= peekMinRows }
 
-// scrollAttention scrolls just enough to keep the selected line visible.
+// scrollAttention scrolls just enough to keep the selected line visible, and the note above
+// it when that is the only line before the selected one.
 func (m *Model) scrollAttention() {
 	h := m.areaHeight()
+	lines := m.attLines()
 	if m.sel < m.aoff {
 		m.aoff = m.sel
 	}
 	if m.sel >= m.aoff+h {
 		m.aoff = m.sel - h + 1
 	}
-	m.aoff = max(0, min(m.aoff, len(m.attLines())-h))
+	if m.sel == 1 && h > 1 && lines[0].spec == attNote {
+		m.aoff = 0
+	}
+	m.aoff = max(0, min(m.aoff, len(lines)-h))
 }
 
 // setSel selects line i. A spec line also becomes the selected spec.
@@ -250,7 +325,7 @@ func (m *Model) showAttention(rows []store.Spec, snap attSnapshot) {
 		switch {
 		case hadSpec && ln.spec >= 0 && find(rows, oldSel) == ln.spec:
 			sel = i
-		case hadLine && !hadSpec && ln.spec == attHeader && ln.kind == l.kind:
+		case hadLine && !hadSpec && ln.spec == attHeader && ln.group == l.group:
 			sel = i
 		}
 		if sel >= 0 {
@@ -305,23 +380,42 @@ func (m *Model) toggleAttention() {
 	}
 	m.attention = true
 	m.specs, m.cursor = m.visible(), 0
-	i := find(m.specs, old)
-	if had && i >= 0 {
-		m.cursor = i
+	i := -1
+	if had {
+		i = find(m.specs, old)
 	}
+	m.cursor = max(0, i)
 	lines := m.attLines()
-	sel := snapLine(lines, 0)
-	if had && i >= 0 {
-		kind, _ := State(m.specs[i], m.all, m.done)
-		for j, ln := range lines {
-			if ln.spec == i || (ln.spec == attHeader && ln.kind == kind && m.folded(kind)) {
-				sel = j
-				break
-			}
-		}
+	sel := -1
+	if i >= 0 {
+		sel = slices.IndexFunc(lines, func(l attLine) bool { return l.spec == i })
+	}
+	if sel < 0 {
+		sel = slices.IndexFunc(lines, func(l attLine) bool { return l.spec >= 0 })
+	}
+	if sel < 0 {
+		sel = snapLine(lines, 0)
+	} else {
+		m.cursor = lines[sel].spec
 	}
 	m.sel = sel
 	m.layout()
+	m.renderDetail()
+	m.detail.GotoTop()
+}
+
+// selectFoldedHeader selects the header of the group hiding t, when a folded one does.
+func (m *Model) selectFoldedHeader(t store.Spec) {
+	i := find(m.specs, t)
+	if i < 0 {
+		return
+	}
+	g := m.groupOf(m.specs[i])
+	if !m.folded(g) {
+		return
+	}
+	m.sel, m.cursor = slices.Index(m.attLines(), attLine{g, attHeader}), i
+	m.scrollAttention()
 	m.renderDetail()
 	m.detail.GotoTop()
 }
@@ -332,9 +426,8 @@ func (m *Model) jumpAttention(t store.Spec) {
 	if i < 0 {
 		return
 	}
-	kind, _ := State(m.specs[i], m.all, m.done)
-	if m.folded(kind) {
-		m.flipped[kind] = !m.flipped[kind]
+	if g := m.groupOf(m.specs[i]); m.folded(g) {
+		m.flipped[g] = !m.flipped[g]
 	}
 	for j, ln := range m.attLines() {
 		if ln.spec == i {
@@ -367,7 +460,7 @@ func (m *Model) attentionKey(k string) bool {
 		switch {
 		case !ok:
 		case l.spec == attHeader:
-			m.flipped[l.kind] = !m.flipped[l.kind]
+			m.flipped[l.group] = !m.flipped[l.group]
 			m.scrollAttention()
 		case l.spec >= 0:
 			m.detailOpen = true
@@ -406,13 +499,13 @@ func (m Model) age(s store.Spec) string {
 
 // summary counts every group of the view, zeros included.
 func (m Model) summary() string {
-	counts := map[StateKind]int{}
-	for _, k := range m.kinds() {
-		counts[k]++
+	var counts [groupCount]int
+	for _, g := range m.groups() {
+		counts[g]++
 	}
-	parts := make([]string, len(attOrder))
-	for i, k := range attOrder {
-		parts[i] = fmt.Sprintf("%d %s", counts[k], summaryWords[k])
+	parts := make([]string, groupCount)
+	for g, n := range counts {
+		parts[g] = fmt.Sprintf("%d %s", n, attGroups[g].word)
 	}
 	return strings.Join(parts, " · ")
 }
@@ -421,31 +514,42 @@ func padCells(s string, w int) string {
 	return s + strings.Repeat(" ", max(0, w-ansi.StringWidth(s)))
 }
 
-// attRow is the plain text of spec line s in a view w cells wide.
+// attRow is the plain text of spec line s in a view w cells wide: the title, in APPROVE
+// followed by the unmet dependency, and the age at the right edge.
 func (m Model) attRow(s store.Spec, projW, w int) string {
-	kind, reason := State(s, m.all, m.done)
-	first := s.Status
-	if kind == StateNeedsMe {
-		first = reason
-	}
+	group, first, _ := attPlace(s, m.all, m.done)
 	head := padCells(printable(first), reasonCells) + "  "
 	if m.scope == "" {
 		head += padCells(projectCell(printable(s.Project)), projW) + "  "
 	}
-	title := printable(s.Title)
+	room := w - ansi.StringWidth(head) // cells left for the title and the note
 	age := m.age(s)
-	if room := w - ansi.StringWidth(head) - 2 - len(age); age != "" && room >= minTitleCols {
-		title = ansi.Truncate(title, room, "…")
-		gap := w - ansi.StringWidth(head) - ansi.StringWidth(title) - len(age)
-		return head + title + strings.Repeat(" ", gap) + age
+	if age != "" && room-2-len(age) >= minTitleCols {
+		room -= 2 + len(age)
+	} else {
+		age = ""
 	}
-	return ansi.Truncate(head+title, w, "…")
+	note := ""
+	if group == groupApprove {
+		if n := unmetNote(s, m.all, m.done); n != "" && room-2-ansi.StringWidth(n) >= minTitleCols {
+			note = "  " + n
+			room -= ansi.StringWidth(note)
+		}
+	}
+	if age == "" && note == "" {
+		return ansi.Truncate(head+printable(s.Title), w, "…")
+	}
+	text := head + ansi.Truncate(printable(s.Title), room, "…") + note
+	if age == "" {
+		return text
+	}
+	return padCells(text, w-len(age)) + age
 }
 
-// attHeaderText is the plain text of group k's header.
-func (m Model) attHeaderText(k StateKind, count int) string {
-	text := fmt.Sprintf("%s %s (%d)", k.Glyph(), groupNames[k], count)
-	if m.folded(k) {
+// attHeaderText is the plain text of group g's header.
+func (m Model) attHeaderText(g attGroup, count int) string {
+	text := fmt.Sprintf("%s %s (%d)", attGroups[g].glyph, attGroups[g].name, count)
+	if m.folded(g) {
 		text += " · enter to expand"
 	}
 	return text
@@ -467,18 +571,18 @@ func (m Model) peek() []string {
 	return out
 }
 
-// attentionView draws the summary, the scrolled lines and the peek strip.
+// attentionView draws the summary, the scrolled lines and the peek strip. When every spec the
+// scope and query leave is one the view doesn't list, it draws the view with zero counts.
 func (m Model) attentionView() string {
-	if len(m.specs) == 0 {
+	if len(m.specs) == 0 && len(m.flat()) == 0 {
 		return m.emptyMessage()
 	}
 	w := m.width
 	lines := m.attLines()
-	kinds := m.kinds()
-	counts := map[StateKind]int{}
+	var counts [groupCount]int
 	projW := 0
-	for _, k := range kinds {
-		counts[k]++
+	for _, g := range m.groups() {
+		counts[g]++
 	}
 	for _, ln := range lines {
 		if ln.spec >= 0 {
@@ -493,14 +597,14 @@ func (m Model) attentionView() string {
 		style := dimStyle
 		switch {
 		case ln.spec == attNote:
-			text = "Nothing needs you."
+			text = "Nothing to decide."
 		case ln.spec == attHeader:
-			text, style = m.attHeaderText(ln.kind, counts[ln.kind]), titleStyle
+			text, style = m.attHeaderText(ln.group, counts[ln.group]), titleStyle
 		default:
 			text, style = m.attRow(m.specs[ln.spec], projW, w), titleStyle.Bold(false)
 		}
 		text = ansi.Truncate(text, w, "…")
-		if i == m.sel {
+		if i == m.sel && ln.spec != attNote {
 			text = selectedStyle.Render(padCells(text, w))
 		} else if ln.spec == attNote {
 			text = dimStyle.Render(text)

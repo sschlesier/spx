@@ -117,13 +117,11 @@ func TestJumpToAnotherProjectFromAttentionWidensTheScope(t *testing.T) {
 	if !m.attention {
 		t.Fatal("attention view not shown")
 	}
-	for i := 0; i < 10 && selected(m) != "main"; i++ {
-		m = press(t, m, "j")
-	}
+	all, _ := qualFixture()
+	m.jumpAttention(all[0]) // p/main, in the folded BLOCKED group
 	if selected(m) != "main" {
 		t.Fatalf("p/main not reachable, selected %s", selected(m))
 	}
-	all, _ := qualFixture()
 	m.jump(all[1]) // q/lib
 	if m.scope != "" || m.specs[m.cursor].Project != "q" || selected(m) != "lib" {
 		t.Errorf("scope %q, selected %s/%s", m.scope, m.specs[m.cursor].Project, selected(m))

@@ -186,6 +186,11 @@ func (m *Model) jumpHighlight() (bool, tea.Cmd) {
 		m.detail.GotoTop()
 		return true, nil
 	}
+	if m.attention {
+		if _, _, listed := attPlace(*e.target, m.all, m.done); !listed {
+			return true, m.setNotice(printable(ref(*e.target)) + " is not in this view")
+		}
+	}
 	m.jump(*e.target)
 	return true, nil
 }
