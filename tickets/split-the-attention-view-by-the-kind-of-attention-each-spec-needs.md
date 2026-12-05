@@ -69,3 +69,4 @@ Don't touch: the store files; the CLI commands.
 - 2026-12-05: Review dismissal: a jump to a spec the query hides does nothing in the attention view, which predates this change
 - 2026-12-05: Review dismissals (round 1, pass 2 of verify): the m.sel <= 1 mutant is equivalent; selectFoldedHeader's unlisted-target return is a defensive guard; epics naming each other as parent are hidden as criterion 5 says and need hand-edited files
 - 2026-12-05: Correction: selectFoldedHeader's unlisted-target return is reachable (the waves origin finishes while its epic stays hidden) and now has a test. The third verify's revert check and /code-review were denied by the permission classifier; non-test code is unchanged since the verify that ran both
+- 2026-12-05: Review dismissal: the toggleAttention mutant i >= 0 to i > 0 from the first verify was equivalent against the code and tests it saw
