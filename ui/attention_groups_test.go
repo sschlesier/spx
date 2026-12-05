@@ -202,7 +202,7 @@ func TestAttentionNewGroupsFoldDefaultsAndChoices(t *testing.T) {
 	}
 }
 
-func TestAttentionJumpToAHiddenEpicSaysSo(t *testing.T) {
+func TestAttentionJumpToAHiddenEpicSelectsItInTheList(t *testing.T) {
 	m := groupModel(t, 140, 60, "proj")
 	all, done := groupFixture()
 	for i := range all {
@@ -214,17 +214,17 @@ func TestAttentionJumpToAHiddenEpicSaysSo(t *testing.T) {
 	m.jumpAttention(attSpec("blocked", "approved", "", "", ""))
 	m.jumpAttention(attSpec("ready", "approved", "", "", ""))
 	m = press(t, m, "enter", "]", "enter")
-	if m.notice != "proj/e-open is not in this view" || selSlug(m) != "ready" || m.scope != "proj" {
-		t.Errorf("notice %q selected %q scope %q", m.notice, selSlug(m), m.scope)
+	if m.attention || selected(m) != "e-open" || m.scope != "proj" || m.notice != "" {
+		t.Errorf("attention %v selected %q scope %q notice %q", m.attention, selected(m), m.scope, m.notice)
 	}
 }
 
-func TestAttentionJumpToADroppedDependencySaysSo(t *testing.T) {
+func TestAttentionJumpToADroppedDependencySelectsItInTheList(t *testing.T) {
 	specs := []store.Spec{attSpec("waits", "approved", "", "", "", "gone"), attSpec("gone", store.Dropped, "", "", "")}
 	m := attModel(t, specs, 140, 30)
 	m.jumpAttention(specs[0])
-	if m = press(t, m, "enter", "]", "enter"); m.notice != "proj/gone is not in this view" || selSlug(m) != "waits" {
-		t.Errorf("notice %q selected %q", m.notice, selSlug(m))
+	if m = press(t, m, "enter", "]", "enter"); m.attention || m.filter != store.Dropped || selected(m) != "gone" {
+		t.Errorf("attention %v filter %q selected %q", m.attention, m.filter, selected(m))
 	}
 }
 

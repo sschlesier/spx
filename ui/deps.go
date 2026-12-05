@@ -188,7 +188,7 @@ func (m *Model) jumpHighlight() (bool, tea.Cmd) {
 	}
 	if m.attention {
 		if _, _, listed := attPlace(*e.target, m.all, m.done); !listed {
-			return true, m.setNotice(printable(ref(*e.target)) + " is not in this view")
+			m.toggleAttention()
 		}
 	}
 	m.jump(*e.target)
