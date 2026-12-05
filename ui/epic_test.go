@@ -312,7 +312,10 @@ func TestEpicKeepsStoreOrderInItsAttentionGroup(t *testing.T) {
 	all := scopeFixture()
 	i := slices.IndexFunc(all, func(s store.Spec) bool { return s.Slug == "ep2" })
 	j := slices.IndexFunc(all, func(s store.Spec) bool { return s.Slug == "c2" })
-	all[i], all[j] = all[j], all[i] // c2 before ep2, both drafts
+	all[i], all[j] = all[j], all[i] // c2 before ep2
+	for _, k := range []int{i, j} { // both waiting on an answer, so ep2 is listed beside its child
+		all[k].LastLog.Text = "Needs clarification: which?"
+	}
 	m := selectSlug(t, scopeModelOf(t, all, ""), "ep2")
 	m, _ = pressE(t, m)
 	att := press(t, m, "n")

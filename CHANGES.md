@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0
+
+- Split the attention view (`n`) into DECIDE, START NEXT, APPROVE, AGENT WORKING, NOT YET and BLOCKED: drafts without acceptance criteria wait in NOT YET, APPROVE rows name an unfinished dependency, epics show only when ready to close or split (or to answer, review or accept), and the view opens on a spec row
+
 ## 2.2.0
 
 - Sort actionable specs first in the list and the status flags; warn and rank without done receipts when they can't be read

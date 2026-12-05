@@ -186,6 +186,11 @@ func (m *Model) jumpHighlight() (bool, tea.Cmd) {
 		m.detail.GotoTop()
 		return true, nil
 	}
+	if m.attention {
+		if _, _, listed := attPlace(*e.target, m.all, m.done); !listed {
+			m.toggleAttention()
+		}
+	}
 	m.jump(*e.target)
 	return true, nil
 }

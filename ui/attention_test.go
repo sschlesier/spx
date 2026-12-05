@@ -22,12 +22,18 @@ func attSpec(slug, status, progress, date, log string, deps ...string) store.Spe
 	return s
 }
 
-// attSpecs, in list order: approve, answer, review and accept need me, work works, blocked is
-// blocked, ready is ready and dropped is in no group.
+// refined gives s one acceptance criterion.
+func refined(s store.Spec) store.Spec {
+	s.Criteria = []store.Criterion{{}}
+	return s
+}
+
+// attSpecs, in list order: answer, review and accept are to decide, ready is ready, approve is
+// to approve, work works, blocked is blocked and dropped is in no group.
 func attSpecs() []store.Spec {
 	return []store.Spec{
 		attSpec("ready", "approved", "", "2026-11-19", "Approved"),
-		attSpec("approve", "draft", "", "2026-11-15", "Drafted"),
+		refined(attSpec("approve", "draft", "", "2026-11-15", "Drafted")),
 		attSpec("blocked", "approved", "", "2026-10-11", "Approved", "nope"),
 		attSpec("answer", "draft", "", "2026-11-20", "Needs clarification: which?"),
 		attSpec("work", "started", "in-progress", "2026-11-21", "Branch pushed"),
@@ -76,7 +82,7 @@ func manySpecs(n int) []store.Spec {
 	var specs []store.Spec
 	for _, s := range fixture(n) {
 		s.Status = "draft"
-		specs = append(specs, s)
+		specs = append(specs, refined(s))
 	}
 	return specs
 }
@@ -167,8 +173,8 @@ func TestAttentionIgnoresListKeys(t *testing.T) {
 	if !m.attention || m.board || m.filter != "" || m.sel != before.sel {
 		t.Errorf("list keys changed the view: board %v filter %q", m.board, m.filter)
 	}
-	if got := len(m.attLines()); got != 9 {
-		t.Errorf("%d lines, want 9", got)
+	if got := len(m.attLines()); got != 11 {
+		t.Errorf("%d lines, want 11", got)
 	}
 	m = press(t, m, "n")
 	if m.attention || m.filter != "" {
@@ -193,7 +199,7 @@ func TestAttentionStatusFilterNotAppliedAndKeptForList(t *testing.T) {
 func TestAttentionGroupsOrderCountsAndFolds(t *testing.T) {
 	m := attModel(t, attSpecs(), 120, 30)
 	out := screen(m)
-	want := []string{"● NEEDS ME (4)", "◐ AGENT WORKING (1)", "⊘ BLOCKED (1) · enter to expand", "○ READY (1) · enter to expand"}
+	want := []string{"● DECIDE (3)", "○ START NEXT (1)", "✎ APPROVE (1)", "◐ AGENT WORKING (1)", "⊘ BLOCKED (1) · enter to expand"}
 	last := -1
 	for _, w := range want {
 		i := strings.Index(out, w)
@@ -202,7 +208,7 @@ func TestAttentionGroupsOrderCountsAndFolds(t *testing.T) {
 		}
 		last = i
 	}
-	for _, hidden := range []string{"Title blocked", "Title ready", "Title dropped"} {
+	for _, hidden := range []string{"Title blocked", "Title dropped", "NOT YET ("} {
 		if strings.Contains(out, hidden) {
 			t.Errorf("screen shows %q:\n%s", hidden, out)
 		}
@@ -217,6 +223,9 @@ func TestAttentionGroupsOrderCountsAndFolds(t *testing.T) {
 
 func TestAttentionEmptyGroupNotShown(t *testing.T) {
 	m := attModel(t, attSpecs()[:2], 120, 30) // ready and approve only
+	if strings.Contains(screen(m), "NOT YET (") {
+		t.Errorf("empty NOT YET shown:\n%s", screen(m))
+	}
 	if strings.Contains(screen(m), "AGENT WORKING") || strings.Contains(screen(m), "BLOCKED (") {
 		t.Errorf("empty groups shown:\n%s", screen(m))
 	}
@@ -224,28 +233,31 @@ func TestAttentionEmptyGroupNotShown(t *testing.T) {
 
 func TestAttentionFoldToggleSurvivesLeaving(t *testing.T) {
 	m := attModel(t, attSpecs(), 120, 30)
-	m = press(t, m, "G") // the last line is the folded READY header
-	if l, _ := m.selectedLine(); l.spec != attHeader || l.kind != StateReady {
-		t.Fatalf("selection %+v, want the READY header", l)
+	m = press(t, m, "G") // the last line is the folded BLOCKED header
+	if l, _ := m.selectedLine(); l != (attLine{groupBlocked, attHeader}) {
+		t.Fatalf("selection %+v, want the BLOCKED header", l)
 	}
 	m = press(t, m, "enter")
-	if !strings.Contains(screen(m), "Title ready") {
-		t.Errorf("READY did not unfold:\n%s", screen(m))
-	}
-	m = press(t, m, "n", "n")
-	if !strings.Contains(screen(m), "Title ready") {
-		t.Errorf("fold state lost across leaving the view:\n%s", screen(m))
+	if !strings.Contains(screen(m), "Title blocked") {
+		t.Errorf("BLOCKED did not unfold:\n%s", screen(m))
 	}
 	m = press(t, m, "g", "enter")
-	if strings.Contains(screen(m), "Title approve") || !strings.Contains(screen(m), "● NEEDS ME (4) · enter to expand") {
-		t.Errorf("NEEDS ME did not fold:\n%s", screen(m))
+	if strings.Contains(screen(m), "Title answer") || !strings.Contains(screen(m), "● DECIDE (3) · enter to expand") {
+		t.Errorf("DECIDE did not fold:\n%s", screen(m))
+	}
+	m = press(t, m, "n", "n")
+	if out := screen(m); !strings.Contains(out, "Title blocked") || strings.Contains(out, "Title answer") {
+		t.Errorf("fold choices lost across leaving the view:\n%s", out)
+	}
+	m.apply(attSpecs()[:7], nil)
+	if out := screen(m); !strings.Contains(out, "Title blocked") || strings.Contains(out, "Title answer") {
+		t.Errorf("fold choices lost across a reload:\n%s", out)
 	}
 }
 
 func TestAttentionRowsReasonStatusAndAge(t *testing.T) {
 	m := attModel(t, attSpecs(), 120, 40)
-	m = press(t, m, "G", "enter") // unfold READY
-	m = press(t, m, "k", "enter") // unfold BLOCKED
+	m = press(t, m, "G", "enter") // unfold BLOCKED
 	out := screen(m)
 	for _, want := range []string{
 		"Approve   proj  Title approve",
@@ -254,7 +266,7 @@ func TestAttentionRowsReasonStatusAndAge(t *testing.T) {
 		"Accept    proj  Title accept",
 		"started   proj  Title work",
 		"approved  proj  Title blocked",
-		"approved  proj  Title ready",
+		"Start     proj  Title ready",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("screen lacks %q:\n%s", want, out)
@@ -335,30 +347,30 @@ func TestAttentionTitleCutBeforeAge(t *testing.T) {
 func TestAttentionKeepsListOrderWithinGroups(t *testing.T) {
 	m := attModel(t, attSpecs(), 120, 30)
 	var got []string
-	for _, s := range m.specs[:4] {
+	for _, s := range m.specs[:3] {
 		got = append(got, s.Slug)
 	}
-	if strings.Join(got, " ") != "approve answer review accept" {
-		t.Errorf("NEEDS ME order %v, want the list's order", got)
+	if strings.Join(got, " ") != "answer review accept" {
+		t.Errorf("DECIDE order %v, want the list's order", got)
 	}
 }
 
 func TestAttentionSummaryLine(t *testing.T) {
 	m := attModel(t, attSpecs(), 120, 30)
-	if first := screenLines(m)[2]; strings.TrimSpace(first) != "4 need you · 1 agent working · 1 blocked · 1 ready" {
+	if first := screenLines(m)[2]; strings.TrimSpace(first) != "3 to decide · 1 ready · 1 to approve · 1 agent working · 0 not yet · 1 blocked" {
 		t.Errorf("summary %q", first)
 	}
 	one := attModel(t, attSpecs()[:2], 120, 30)
-	if first := screenLines(one)[2]; strings.TrimSpace(first) != "1 need you · 0 agent working · 0 blocked · 1 ready" {
-		t.Errorf("summary with a count of 1 %q", first)
+	if first := screenLines(one)[2]; strings.TrimSpace(first) != "0 to decide · 1 ready · 1 to approve · 0 agent working · 0 not yet · 0 blocked" {
+		t.Errorf("summary with zero counts %q", first)
 	}
 	m = typed(t, press(t, m, "/"), "ready")
-	if first := screenLines(m)[2]; strings.TrimSpace(first) != "0 need you · 0 agent working · 0 blocked · 1 ready" {
+	if first := screenLines(m)[2]; strings.TrimSpace(first) != "0 to decide · 1 ready · 0 to approve · 0 agent working · 0 not yet · 0 blocked" {
 		t.Errorf("summary after the query %q", first)
 	}
 	// The summary is pinned and not selectable.
 	m = press(t, attModel(t, manySpecs(40), 120, 12), "G")
-	if first := screenLines(m)[2]; !strings.HasPrefix(strings.TrimSpace(first), "40 need you") {
+	if first := screenLines(m)[2]; !strings.HasPrefix(strings.TrimSpace(first), "0 to decide · 0 ready · 40 to approve") {
 		t.Errorf("summary scrolled away: %q", first)
 	}
 }
@@ -366,8 +378,8 @@ func TestAttentionSummaryLine(t *testing.T) {
 func TestAttentionMovement(t *testing.T) {
 	m := attModel(t, attSpecs(), 120, 30)
 	n := len(m.attLines())
-	if n != 9 {
-		t.Fatalf("%d lines, want 9 (4 headers, 4 NEEDS ME rows and 1 working row)", n)
+	if n != 11 {
+		t.Fatalf("%d lines, want 11 (5 headers and the rows of the 4 unfolded groups)", n)
 	}
 	if m.sel != 0 {
 		t.Fatalf("initial selection %d, want the first line", m.sel)
@@ -376,7 +388,7 @@ func TestAttentionMovement(t *testing.T) {
 		t.Errorf("k at the top moved to %d", m.sel)
 	}
 	m = press(t, m, "j", "down")
-	if m.sel != 2 || selSlug(m) != "answer" {
+	if m.sel != 2 || selSlug(m) != "review" {
 		t.Errorf("after j down: line %d (%q)", m.sel, selSlug(m))
 	}
 	if m = press(t, m, "G", "j", "down"); m.sel != n-1 {
@@ -387,25 +399,29 @@ func TestAttentionMovement(t *testing.T) {
 	}
 }
 
-func TestAttentionStartsOnTheListsSelectionOrHeader(t *testing.T) {
+func TestAttentionStartsOnTheListsSelectionOrFirstRow(t *testing.T) {
 	// A spec in an unfolded group.
 	m := press(t, start(t, attSpecs(), 120, 30), "j", "j") // answer
 	if m = press(t, m, "n"); selSlug(m) != "answer" {
 		t.Errorf("selected %q, want answer", selSlug(m))
 	}
-	// A spec in a folded group: its header.
-	m = press(t, start(t, attSpecs(), 120, 30), "n")
-	if l, _ := m.selectedLine(); l.spec != attHeader {
-		t.Fatalf("setup: %+v", l)
+	// A spec in a folded group: the first spec row, which the list then selects too.
+	m = start(t, attSpecs(), 120, 30)
+	m.selectRow(find(m.specs, attSpecs()[2]))
+	if m = press(t, m, "n"); selSlug(m) != "answer" || m.sel != 1 || m.specs[m.cursor].Slug != "answer" {
+		t.Errorf("from a folded group: line %d (%q)", m.sel, selSlug(m))
 	}
-	m = press(t, m, "n", "g", "n") // list, first row "ready"
-	if l, _ := m.selectedLine(); l.spec != attHeader || l.kind != StateReady || m.specs[m.cursor].Slug != "ready" {
-		t.Errorf("selection %+v cursor on %q, want the READY header", l, m.specs[m.cursor].Slug)
+	if m = press(t, m, "n"); selected(m) != "answer" {
+		t.Errorf("back in the list on %q", selected(m))
 	}
-	// A spec outside the view (dropped): the first line.
-	d := press(t, start(t, attSpecs(), 120, 30), "x", "n")
-	if d.sel != 0 {
-		t.Errorf("selection %d, want the first line", d.sel)
+	// A spec outside the view (dropped): the first spec row.
+	if d := press(t, start(t, attSpecs(), 120, 30), "x", "n"); selSlug(d) != "answer" {
+		t.Errorf("from a dropped spec: line %d (%q), want the first spec row", d.sel, selSlug(d))
+	}
+	// No spec row at all: the first line that can be selected.
+	f := press(t, start(t, attSpecs()[2:3], 120, 30), "n")
+	if l, _ := f.selectedLine(); l != (attLine{groupBlocked, attHeader}) {
+		t.Errorf("with every group folded: %+v", l)
 	}
 }
 
@@ -441,7 +457,8 @@ func TestAttentionActionsDoNothingOnAHeader(t *testing.T) {
 }
 
 func TestAttentionPeekStrip(t *testing.T) {
-	m := press(t, attModel(t, attSpecs(), 120, 30), "j")
+	m := attModel(t, attSpecs(), 120, 30)
+	m.jumpAttention(attSpecs()[1]) // approve, the line under its header
 	lines := screenLines(m)
 	n := len(lines)
 	if got := strings.TrimSpace(lines[n-4]); got != "Title approve" {
@@ -459,7 +476,8 @@ func TestAttentionPeekStrip(t *testing.T) {
 			t.Errorf("peek not blank on a header: %q", l)
 		}
 	}
-	short := press(t, attModel(t, attSpecs(), 120, 19), "j")
+	short := attModel(t, attSpecs(), 120, 19)
+	short.jumpAttention(attSpecs()[1])
 	if strings.Contains(screen(short), "2026-11-15  Drafted") {
 		t.Errorf("peek shown under 20 rows:\n%s", screen(short))
 	}
@@ -475,7 +493,8 @@ func TestAttentionPeekCutsToWidth(t *testing.T) {
 	specs := attSpecs()
 	specs[1].Title = strings.Repeat("t", 80)
 	specs[1].LastLog.Text = strings.Repeat("x", 80)
-	m := press(t, attModel(t, specs, 50, 30), "j")
+	m := attModel(t, specs, 50, 30)
+	m.jumpAttention(specs[1])
 	for _, l := range screenLines(m) {
 		if len([]rune(l)) > 50 {
 			t.Errorf("line wider than 50: %q", l)
@@ -510,7 +529,7 @@ func TestAttentionQueryAndScopeApply(t *testing.T) {
 	if len(m.specs) != 1 || m.specs[0].Slug != "approve" {
 		t.Fatalf("query left %d specs", len(m.specs))
 	}
-	if out := screen(m); !strings.Contains(out, "● NEEDS ME (1)") || strings.Contains(out, "AGENT WORKING") {
+	if out := screen(m); !strings.Contains(out, "✎ APPROVE (1)") || strings.Contains(out, "AGENT WORKING") {
 		t.Errorf("query not applied:\n%s", out)
 	}
 	if !strings.Contains(top(m), "/approve") || !strings.HasSuffix(top(m), "1 shown") {
@@ -530,14 +549,14 @@ func TestAttentionQueryAndScopeApply(t *testing.T) {
 	}
 }
 
-func TestAttentionNothingNeedsYou(t *testing.T) {
+func TestAttentionNothingToDecide(t *testing.T) {
 	m := attModel(t, attSpecs()[:1], 120, 30) // only the ready spec
 	out := screen(m)
-	if !strings.Contains(out, "Nothing needs you.") || !strings.Contains(out, "○ READY (1)") || strings.Contains(out, "NEEDS ME") {
-		t.Errorf("empty NEEDS ME:\n%s", out)
+	if !strings.Contains(out, "Nothing to decide.") || !strings.Contains(out, "○ START NEXT (1)") || strings.Contains(out, "DECIDE (") {
+		t.Errorf("empty DECIDE:\n%s", out)
 	}
-	if l, _ := m.selectedLine(); l.spec != attHeader || l.kind != StateReady {
-		t.Errorf("selection %+v, want the READY header (the note is not selectable)", l)
+	if l, _ := m.selectedLine(); l != (attLine{groupStart, attHeader}) {
+		t.Errorf("selection %+v, want the START NEXT header (the note is not selectable)", l)
 	}
 	for _, k := range []string{"k", "g", "j"} {
 		if m = press(t, m, k); m.sel == 0 {
@@ -556,14 +575,14 @@ func TestAttentionNothingNeedsYou(t *testing.T) {
 
 func TestAttentionReloadKeepsSelectionAndFolds(t *testing.T) {
 	m := attModel(t, attSpecs(), 120, 30)
-	m = press(t, m, "G", "enter", "j") // unfold READY, select its spec
-	if selSlug(m) != "ready" {
+	m = press(t, m, "G", "enter", "j") // unfold BLOCKED, select its spec
+	if selSlug(m) != "blocked" {
 		t.Fatalf("selected %q", selSlug(m))
 	}
 	next := attSpecs()
 	next[1].Title = "Retitled"
 	m.apply(next, nil)
-	if selSlug(m) != "ready" || !strings.Contains(screen(m), "Title ready") {
+	if selSlug(m) != "blocked" || !strings.Contains(screen(m), "Title blocked") {
 		t.Errorf("reload lost the selection or the fold: %q\n%s", selSlug(m), screen(m))
 	}
 	// The selected spec disappears: the line at the same index, clamped.
@@ -579,10 +598,10 @@ func TestAttentionReloadKeepsSelectionAndFolds(t *testing.T) {
 
 func TestAttentionReloadSpecMovesToFoldedGroup(t *testing.T) {
 	m := attModel(t, attSpecs(), 120, 30)
-	m = press(t, m, "j") // approve
+	m = press(t, m, "j") // answer
 	idx := m.sel
 	next := attSpecs()
-	next[1].Status = "approved" // ready now, in a folded group
+	next[3] = attSpec("answer", "draft", "", "2026-11-20", "Answered") // no criteria: NOT YET, folded
 	m.apply(next, nil)
 	if want := min(idx, len(m.attLines())-1); m.sel != want {
 		t.Errorf("selection %d, want the same index %d", m.sel, want)
@@ -590,9 +609,11 @@ func TestAttentionReloadSpecMovesToFoldedGroup(t *testing.T) {
 }
 
 func TestAttentionReloadKeepsHeaderSelected(t *testing.T) {
-	m := press(t, attModel(t, attSpecs(), 120, 30), "G") // READY header
-	m.apply(attSpecs(), nil)
-	if l, _ := m.selectedLine(); l.spec != attHeader || l.kind != StateReady {
+	m := press(t, attModel(t, attSpecs(), 120, 30), "G") // BLOCKED header
+	next := attSpecs()
+	next[1].Title = "Retitled"
+	m.apply(next, nil)
+	if l, _ := m.selectedLine(); l != (attLine{groupBlocked, attHeader}) {
 		t.Errorf("selection %+v after a reload", l)
 	}
 }
@@ -601,14 +622,14 @@ func TestAttentionReloadRegroupsWhenADependencyFinishes(t *testing.T) {
 	specs := attSpecs()
 	specs[2].DependsOn = []string{"ready"}
 	m := attModel(t, specs, 120, 30)
-	if first := screenLines(m)[2]; !strings.Contains(first, "1 blocked · 1 ready") {
+	if first := screenLines(m)[2]; !strings.Contains(first, "1 ready ·") || !strings.HasSuffix(strings.TrimSpace(first), "1 blocked") {
 		t.Fatalf("summary %q", first)
 	}
 	done := []store.Spec{{Project: "proj", Status: store.Done, Slug: "ready"}}
 	next := attSpecs()
 	next[2].DependsOn = []string{"ready"}
 	m.apply(next[1:], done) // "ready" moves to done/, so "blocked" is ready
-	if first := screenLines(m)[2]; !strings.Contains(first, "0 blocked · 1 ready") {
+	if first := screenLines(m)[2]; !strings.Contains(first, "1 ready ·") || !strings.HasSuffix(strings.TrimSpace(first), "0 blocked") {
 		t.Errorf("summary after the dependency finished: %q", first)
 	}
 }
@@ -617,12 +638,13 @@ func TestAttentionDependencyJump(t *testing.T) {
 	specs := attSpecs()
 	specs[2].DependsOn = []string{"ready"}
 	m := attModel(t, specs, 120, 30)
-	m = press(t, m, "G", "k", "enter", "j", "enter") // unfold BLOCKED, open its spec
+	m = press(t, m, "G", "enter", "j", "enter") // unfold BLOCKED, open its spec
 	if !m.detailOpen || selSlug(m) != "blocked" {
 		t.Fatalf("setup: detailOpen %v selected %q", m.detailOpen, selSlug(m))
 	}
-	if m = press(t, m, "]", "enter"); selSlug(m) != "ready" || m.folded(StateReady) {
-		t.Errorf("jump selected %q, READY folded %v", selSlug(m), m.folded(StateReady))
+	m.flipped[groupStart] = true
+	if m = press(t, m, "]", "enter"); selSlug(m) != "ready" || m.folded(groupStart) {
+		t.Errorf("jump selected %q, START NEXT folded %v", selSlug(m), m.folded(groupStart))
 	}
 	m.jump(specs[7]) // dropped: not in the view
 	if selSlug(m) != "ready" {
@@ -681,7 +703,7 @@ func TestAttentionReloadKeepsSelectionWhenItsGroupChanges(t *testing.T) {
 	specs := attSpecs()
 	specs[2].DependsOn = []string{"fin"} // blocked until fin is done
 	m := attModel(t, specs, 120, 30)
-	m = press(t, m, "G", "enter", "k", "enter", "j") // unfold READY and BLOCKED, select blocked
+	m = press(t, m, "G", "enter", "j") // unfold BLOCKED, select blocked
 	if selSlug(m) != "blocked" {
 		t.Fatalf("setup: selected %q", selSlug(m))
 	}
@@ -695,7 +717,7 @@ func TestAttentionReloadClearsHighlightWhenSelectionGoes(t *testing.T) {
 	m := attModel(t, attSpecs(), 120, 30)
 	m = press(t, m, "j")
 	m.hl = "x"
-	m.apply(attSpecs()[2:], nil) // approve is gone
+	m.apply(attSpecs()[4:], nil) // answer is gone
 	if m.hl != "" {
 		t.Errorf("highlight %q kept for a spec that is gone", m.hl)
 	}
@@ -715,8 +737,8 @@ func TestAttentionTitleMinimumIsTwelveCells(t *testing.T) {
 
 func TestAttentionScrollMovesByExactlyOne(t *testing.T) {
 	m := attModel(t, manySpecs(40), 120, 14) // 10 lines under the summary
-	m = press(t, m, "g")
-	for range 9 {
+	m = press(t, m, "g")                     // the header under the note
+	for range 8 {
 		m = press(t, m, "j")
 	}
 	if m.aoff != 0 {
@@ -753,7 +775,7 @@ func TestAttentionEmptyMessageIgnoresTheStatusFilter(t *testing.T) {
 
 func TestAttentionQueryInputArrowsMoveLines(t *testing.T) {
 	m := press(t, attModel(t, attSpecs(), 120, 30), "/", "down", "down")
-	if m.sel != 2 || selSlug(m) != "answer" {
+	if m.sel != 2 || selSlug(m) != "review" {
 		t.Errorf("down in the query input: line %d (%q)", m.sel, selSlug(m))
 	}
 	if m = press(t, m, "up"); m.sel != 1 {

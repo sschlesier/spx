@@ -323,13 +323,15 @@ func TestWavesCloseReturnsToTheOriginatingViewWithTheEpicSelected(t *testing.T) 
 				t.Errorf("%s/%s: waves %v, view flags board %v attention %v", c.name, closeKey, m.waves, m.board, m.attention)
 				continue
 			}
-			if got := selRef(m); got != "a/e" {
-				t.Errorf("%s/%s: selected %s, want a/e", c.name, closeKey, got)
+			want := "a/e"
+			if m.attention {
+				want = "b/api" // the epic's open children stand for it, so the child w opened from
+			}
+			if got := selRef(m); got != want {
+				t.Errorf("%s/%s: selected %s, want %s", c.name, closeKey, got, want)
 			}
 			if m.attention {
-				kind, _ := State(m.specs[m.cursor], m.all, m.done)
-				// A folded group shows its header in place of the spec, as when attention opens.
-				if l, ok := m.selectedLine(); !ok || (l.spec != m.cursor && !(l.spec == attHeader && l.kind == kind && m.folded(kind))) {
+				if l, ok := m.selectedLine(); !ok || l.spec != m.cursor {
 					t.Errorf("%s/%s: the attention line %v isn't on the selected spec", c.name, closeKey, l)
 				}
 			}
