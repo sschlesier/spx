@@ -67,3 +67,4 @@ Don't touch: the store files; the CLI commands.
 - 2026-12-05: Status: in-review
 - 2026-12-05: Review dismissal: the Approve note can show when the age is dropped; criterion 4 only drops it when the title would get under 12 cells, so the code stays. Corrects the earlier assumption: with an age shown the note goes first, without room for the age the note may still fit
 - 2026-12-05: Review dismissal: a jump to a spec the query hides does nothing in the attention view, which predates this change
+- 2026-12-05: Review dismissals (round 1, pass 2 of verify): the m.sel <= 1 mutant is equivalent; selectFoldedHeader's unlisted-target return is a defensive guard; epics naming each other as parent are hidden as criterion 5 says and need hand-edited files
