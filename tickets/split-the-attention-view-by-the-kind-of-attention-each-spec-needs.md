@@ -65,3 +65,5 @@ Don't touch: the store files; the CLI commands.
 - 2026-12-05: Assumed: the APPROVE dependency note follows the title with the age still at the right edge, and the age keeps its own rule, so the note goes first when space is short
 - 2026-12-05: Assumed: a dependency jump to an epic the view hides shows '<project>/<slug> is not in this view'; leaving waves keeps the old header selection, or the child it opened from when the epic is hidden; a query matching only hidden epics shows zero counts
 - 2026-12-05: Status: in-review
+- 2026-12-05: Review dismissal: the Approve note can show when the age is dropped; criterion 4 only drops it when the title would get under 12 cells, so the code stays. Corrects the earlier assumption: with an age shown the note goes first, without room for the age the note may still fit
+- 2026-12-05: Review dismissal: a jump to a spec the query hides does nothing in the attention view, which predates this change
