@@ -515,7 +515,8 @@ func padCells(s string, w int) string {
 }
 
 // attRow is the plain text of spec line s in a view w cells wide: the title, in APPROVE
-// followed by the unmet dependency, and the age at the right edge.
+// followed by the unmet dependency, and the age at the right edge. When the title can't have
+// both, the dependency is fitted first.
 func (m Model) attRow(s store.Spec, projW, w int) string {
 	group, first, _ := attPlace(s, m.all, m.done)
 	head := padCells(printable(first), reasonCells) + "  "
@@ -523,18 +524,18 @@ func (m Model) attRow(s store.Spec, projW, w int) string {
 		head += padCells(projectCell(printable(s.Project)), projW) + "  "
 	}
 	room := w - ansi.StringWidth(head) // cells left for the title and the note
-	age := m.age(s)
-	if age != "" && room-2-len(age) >= minTitleCols {
-		room -= 2 + len(age)
-	} else {
-		age = ""
-	}
 	note := ""
 	if group == groupApprove {
 		if n := unmetNote(s, m.all, m.done); n != "" && room-2-ansi.StringWidth(n) >= minTitleCols {
 			note = "  " + n
 			room -= ansi.StringWidth(note)
 		}
+	}
+	age := m.age(s)
+	if age != "" && room-2-len(age) >= minTitleCols {
+		room -= 2 + len(age)
+	} else {
+		age = ""
 	}
 	if age == "" && note == "" {
 		return ansi.Truncate(head+printable(s.Title), w, "…")

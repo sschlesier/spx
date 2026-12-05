@@ -165,8 +165,13 @@ func TestAttentionDependencyNoteNarrow(t *testing.T) {
 	if line := row(40); !strings.Contains(line, "aaaaaaaaaaa…  ← gone  5d") || len([]rune(line)) != 40 {
 		t.Errorf("12 cells for the title: %q", line)
 	}
-	if line := row(39); strings.Contains(line, "←") || !strings.HasSuffix(line, "…  5d") {
-		t.Errorf("11 cells for the title: %q", line)
+	for _, w := range []int{39, 36} { // no room for both: the note stays
+		if line := row(w); strings.Contains(line, "5d") || !strings.HasSuffix(strings.TrimRight(line, " "), "…  ← gone") {
+			t.Errorf("width %d: %q, want the note without the age", w, line)
+		}
+	}
+	if line := row(35); strings.Contains(line, "←") || !strings.HasSuffix(line, "…  5d") {
+		t.Errorf("11 cells for the title beside the note: %q, want the age", line)
 	}
 	s.LastLog = store.LogEntry{}
 	if line := row(36); !strings.HasSuffix(strings.TrimRight(line, " "), "…  ← gone") {
