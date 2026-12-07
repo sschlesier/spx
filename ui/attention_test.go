@@ -132,13 +132,12 @@ func TestAttentionListFallsBackToFirstRow(t *testing.T) {
 	m := attModel(t, attSpecs(), 120, 30)
 	m = press(t, m, "j", "j", "n") // back in the list on a NEEDS ME spec
 	m = press(t, m, "n", "j", "j") // attention again, select a spec
-	want := selSlug(m)
 	m = press(t, m, "n")
 	m = press(t, m, "r", "n", "g", "j", "j") // list under the ready filter, then attention ignores it
 	if m.filter != "ready" {
 		t.Fatalf("filter %q", m.filter)
 	}
-	want = selSlug(m)
+	want := selSlug(m)
 	if want == "ready" || want == "" {
 		t.Fatalf("setup: selected %q", want)
 	}
