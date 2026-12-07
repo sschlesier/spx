@@ -264,3 +264,13 @@ func textRows(shown []store.Spec, glyphs, prefixes []string, showProject bool) [
 func listRows(shown, all, done []store.Spec) []string {
 	return textRows(shown, glyphs(shown, all, done), nil, true)
 }
+
+// glyphs is the list glyph of each of shown, in order.
+func glyphs(shown, all, done []store.Spec) []string {
+	out := make([]string, len(shown))
+	for i, s := range shown {
+		k, _ := State(s, all, done)
+		out[i] = k.Glyph()
+	}
+	return out
+}
