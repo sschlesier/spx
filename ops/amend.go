@@ -15,7 +15,7 @@ type AmendResult struct {
 }
 
 // AmendBase replaces a started spec's content with data, logs "Amended: <reason>" and commits it as
-// "<project>: amend <slug>". data follows Edit's rules: a usable title, the stored Log entries
+// "<project>: amend <slug>". data follows EditBase's rules: a usable title, the stored Log entries
 // unchanged and in order, and approved, status, accepted, pr and path as stored. It refuses with a
 // store conflict, changing nothing, when base is not empty and is not the stored spec's revision.
 func AmendBase(root string, spec store.Spec, data []byte, reason, base string, now time.Time) (AmendResult, error) {

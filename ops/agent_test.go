@@ -65,7 +65,7 @@ func TestEditOnlyAgentLineDiffersCommitsNothingAndKeepsApproval(t *testing.T) {
 		"missing":  approvedSpec,
 		"reworded": strings.Replace(stamped(approvedSpec), "STOP", "please", 1),
 	} {
-		res, err := Edit(root, specAt(root, "approved", "full"), []byte(in))
+		res, err := EditBase(root, specAt(root, "approved", "full"), []byte(in), "")
 		if err != nil || !res.Unchanged || res.Demoted {
 			t.Errorf("%s: res=%+v err=%v", name, res, err)
 		}
@@ -76,7 +76,7 @@ func TestEditOnlyAgentLineDiffersCommitsNothingAndKeepsApproval(t *testing.T) {
 func TestEditStampsALegacySpecWithoutDemotingIt(t *testing.T) {
 	root := approvedStore(t)
 	h := head(t, root)
-	res, err := Edit(root, specAt(root, "approved", "full"), []byte(approvedSpec))
+	res, err := EditBase(root, specAt(root, "approved", "full"), []byte(approvedSpec), "")
 	if err != nil || res.Unchanged || res.Demoted {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
