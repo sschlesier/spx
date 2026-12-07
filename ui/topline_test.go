@@ -13,7 +13,6 @@ func topLineViews(t *testing.T, w, h int) map[string]Model {
 	return map[string]Model{
 		"list":      start(t, mixed(), w, h),
 		"detail":    press(t, start(t, mixed(), 80, h), "enter"),
-		"board":     board(t, boardSpecs(), w, h),
 		"attention": attModel(t, attSpecs(), w, h),
 		"waves":     wavesModel(t, w, h),
 		"filtered":  press(t, start(t, mixed(), w, h), "d"),
@@ -62,7 +61,6 @@ func TestTopLineCutsTheLeftAndKeepsTheRight(t *testing.T) {
 
 func TestTopLineNamesTheViewAndTheDetailKeepsIt(t *testing.T) {
 	for name, want := range map[string]string{
-		"board":     "all projects › board",
 		"attention": "all projects › attention",
 		"waves":     "all projects › waves",
 		"detail":    "all projects",
@@ -102,15 +100,6 @@ func TestWavesTopLineOmitsTheStatusFilter(t *testing.T) {
 	m.filter = "draft"
 	if l := top(m); strings.Contains(l, "draft") {
 		t.Errorf("waves top line %q names the filter", l)
-	}
-}
-
-func TestEmptyBoardHasNoColumnPosition(t *testing.T) {
-	m := board(t, boardSpecs(), 60, 20)
-	m = typed(t, press(t, m, "/"), "no-such-spec")
-	m = press(t, m, "enter")
-	if l := top(m); strings.Contains(l, "col ") || !strings.HasSuffix(l, "0 shown") {
-		t.Errorf("empty board top line %q", l)
 	}
 }
 

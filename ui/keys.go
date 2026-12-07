@@ -78,21 +78,14 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.wavesKey(k)
 		return m, nil
 	}
-	if m.board && m.boardKey(k) {
-		return m, nil
-	}
 	if m.attention && m.attentionKey(k) {
 		return m, nil
 	}
 	switch k {
-	case "b":
-		m.toggleBoard()
 	case "w":
 		return m.openWaves()
 	case "n":
-		if !m.board {
-			m.toggleAttention()
-		}
+		m.toggleAttention()
 	case "j", "down":
 		m.selectRow(m.cursor + 1)
 	case "k", "up":

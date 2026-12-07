@@ -124,8 +124,6 @@ func (m Model) render() string {
 		body = fit(m.detail.View(), m.width, m.bodyHeight())
 	case m.waves != nil:
 		body = fit(m.wavesView(), m.width, m.bodyHeight())
-	case m.board:
-		body = fit(m.boardView(), m.width, m.bodyHeight())
 	case m.attention:
 		body = fit(m.attentionView(), m.width, m.bodyHeight())
 	default:
@@ -171,12 +169,10 @@ func (m Model) topLine() string {
 	switch {
 	case m.waves != nil:
 		left = append(left, "waves")
-	case m.board:
-		left = append(left, "board")
 	case m.attention:
 		left = append(left, "attention")
 	}
-	if m.filter != "" && !m.board && !m.attention && m.waves == nil {
+	if m.filter != "" && !m.attention && m.waves == nil {
 		left = append(left, m.filter)
 	}
 	if m.query != "" {
@@ -190,8 +186,6 @@ func (m Model) topLine() string {
 		if len(p.cards) > 0 && m.visibleWaves(p) < len(p.cols) {
 			right = append(right, fmt.Sprintf("wave %d/%d", p.colOf(m.cursor)+1, len(p.cols)))
 		}
-	} else if m.board && m.visibleCols() < len(boardStatuses) && len(m.specs) > 0 {
-		right = append(right, fmt.Sprintf("col %d/%d", m.selCol()+1, len(boardStatuses)))
 	}
 	right = append(right, fmt.Sprintf("%d shown", m.matchCount()))
 	r := ansi.Truncate(strings.Join(right, " · "), m.width, "…")
@@ -218,7 +212,7 @@ func (m Model) scopeLabel() string {
 // emptyMessage says why no spec is listed.
 func (m Model) emptyMessage() string {
 	filter := m.filter
-	if m.board || m.attention {
+	if m.attention {
 		filter = ""
 	}
 	in := ""

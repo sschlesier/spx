@@ -149,9 +149,6 @@ func TestAttentionListFallsBackToFirstRow(t *testing.T) {
 }
 
 func TestAttentionDoesNothingElsewhere(t *testing.T) {
-	if m := board(t, attSpecs(), 120, 30); press(t, m, "n").attention {
-		t.Error("n turned the view on in the board")
-	}
 	if m := press(t, start(t, attSpecs(), 80, 24), "enter", "n"); m.attention || !m.detailOpen {
 		t.Errorf("n in the open detail: attention=%v detailOpen=%v", m.attention, m.detailOpen)
 	}
@@ -169,9 +166,9 @@ func TestAttentionDoesNothingElsewhere(t *testing.T) {
 func TestAttentionIgnoresListKeys(t *testing.T) {
 	m := press(t, start(t, attSpecs(), 120, 30), "n")
 	before := m
-	m = press(t, m, "b", "d", "a", "s", "x", "r")
-	if !m.attention || m.board || m.filter != "" || m.sel != before.sel {
-		t.Errorf("list keys changed the view: board %v filter %q", m.board, m.filter)
+	m = press(t, m, "d", "a", "s", "x", "r")
+	if !m.attention || m.filter != "" || m.sel != before.sel {
+		t.Errorf("list keys changed the view: filter %q", m.filter)
 	}
 	if got := len(m.attLines()); got != 11 {
 		t.Errorf("%d lines, want 11", got)
@@ -670,7 +667,7 @@ func TestAttentionFooterAndHelp(t *testing.T) {
 			t.Errorf("attention help lacks %q:\n%s", w, got)
 		}
 	}
-	if strings.Contains(got, "d/a/s/x/r") || strings.Contains(got, "tree") || strings.Contains(got, "board") {
+	if strings.Contains(got, "d/a/s/x/r") || strings.Contains(got, "tree") {
 		t.Errorf("attention help lists list-only keys:\n%s", got)
 	}
 	if list := helpText(start(t, attSpecs(), 120, 30)); !strings.Contains(list, "attention") {

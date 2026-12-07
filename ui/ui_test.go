@@ -361,7 +361,6 @@ func TestQuit(t *testing.T) {
 	screens := map[string]Model{
 		"list":      start(t, fixture(3), 120, 20),
 		"detail":    press(t, start(t, fixture(3), 120, 20), "enter"),
-		"board":     board(t, boardSpecs(), 120, 30),
 		"attention": press(t, start(t, fixture(3), 120, 30), "n"),
 	}
 	for name, m := range screens {

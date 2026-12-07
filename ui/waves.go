@@ -11,13 +11,15 @@ import (
 	"spx/store"
 )
 
+// minColWidth is the narrowest a wave column is drawn; a column separator takes one more cell.
+const minColWidth = 28
+
 // wavesState is the waves view while it is open. It is replaced, never changed in place, as
 // Model is copied by value.
 type wavesState struct {
 	epic         store.Spec // the epic, as last loaded
 	origin       store.Spec // the spec selected when the view opened
-	wasBoard     bool       // the view it was opened from
-	wasAttention bool
+	wasAttention bool       // the view it was opened from
 }
 
 // liveEpic is the epic w opens for sel: sel itself, or the live epic it is a child of.
@@ -58,8 +60,8 @@ func (m Model) openWaves() (tea.Model, tea.Cmd) {
 		cmd := m.setNotice("not an epic")
 		return m, cmd
 	}
-	m.waves = &wavesState{epic: epic, origin: sel, wasBoard: m.board, wasAttention: m.attention}
-	m.board, m.attention = false, false
+	m.waves = &wavesState{epic: epic, origin: sel, wasAttention: m.attention}
+	m.attention = false
 	m.detailOpen, m.hl, m.offset = false, "", 0
 	p := m.wavePlan()
 	m.specs, m.cursor = p.cards, 0
@@ -76,7 +78,7 @@ func (m Model) openWaves() (tea.Model, tea.Cmd) {
 func (m *Model) closeWaves() {
 	w := m.waves
 	m.waves = nil
-	m.board, m.attention = w.wasBoard, w.wasAttention
+	m.attention = w.wasAttention
 	m.detailOpen, m.hl, m.offset = false, "", 0
 	rows := m.visible()
 	target := w.origin
@@ -92,10 +94,6 @@ func (m *Model) closeWaves() {
 		m.specs, m.cursor = []store.Spec{target}, 0
 		m.toggleAttention()
 		m.selectFoldedHeader(target)
-	case m.board:
-		m.board = false
-		m.specs, m.cursor = []store.Spec{target}, 0
-		m.toggleBoard()
 	default:
 		m.specs, m.cursor = rows, max(0, find(rows, target))
 		m.layout()
@@ -114,7 +112,7 @@ func (m *Model) reflowWaves() {
 	}
 	oldCur := m.cursor
 	p := m.wavePlan()
-	m.waves = &wavesState{epic: p.epic, origin: m.waves.origin, wasBoard: m.waves.wasBoard, wasAttention: m.waves.wasAttention}
+	m.waves = &wavesState{epic: p.epic, origin: m.waves.origin, wasAttention: m.waves.wasAttention}
 	m.specs = p.cards
 	if i := find(p.cards, old); had && i >= 0 {
 		m.cursor = i

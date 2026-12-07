@@ -15,14 +15,13 @@ type helpView uint8
 const (
 	viewList helpView = 1 << iota
 	viewDetail
-	viewBoard
 	viewAttention
 	viewWaves
 )
 
 const (
-	allViews  = viewList | viewDetail | viewBoard | viewAttention | viewWaves
-	listBoard = viewList | viewBoard | viewAttention
+	allViews  = viewList | viewDetail | viewAttention | viewWaves
+	listViews = viewList | viewAttention
 )
 
 // helpRow is one line of the help popup: a key, what it does, and the views it applies to.
@@ -33,7 +32,7 @@ type helpRow struct {
 }
 
 // legendRows explain the abbreviated cells of a list row, in row order, and head the
-// list view's popup; the board and detail panes have no such columns. Status letters are the
+// list view's popup; the detail pane has no such columns. Status letters are the
 // status filter keys, so the Filter row refers back here instead of spelling the words out again.
 var legendRows = []helpRow{
 	{viewList, "Columns", "project", "cut to 5 characters and … past 6; absent when scoped"},
@@ -44,21 +43,17 @@ var legendRows = []helpRow{
 }
 
 // helpRows is the one table the popup is built from and the footers are checked against. A key
-// handled in key or boardKey needs a row for each view it works in; TestHelpCoversEveryKey
+// handled in key or a view's key handler needs a row for each view it works in; TestHelpCoversEveryKey
 // fails otherwise.
 var helpRows = []helpRow{
 	{viewList, "Move", "j/k", "down / up"},
 	{viewAttention, "Move", "j/k", "down / up over headers and rows"},
-	{viewBoard, "Move", "h/l", "previous / next column"},
-	{viewBoard, "Move", "j/k", "down / up in the column"},
 	{viewDetail, "Move", "j/k", "scroll"},
 	{viewList, "Move", "g/G", "top / bottom"},
-	{viewBoard, "Move", "g/G", "top / bottom of the column"},
 	{viewAttention, "Move", "g/G", "first / last line"},
 	{viewList | viewDetail, "Move", "ctrl+d/u", "half page down / up in the detail"},
 	{viewList | viewDetail, "Move", "]/[", "next / previous dependency or child"},
 	{viewList, "Move", "enter", "open the spec, or jump to the highlighted dependency or child"},
-	{viewBoard, "Move", "enter", "open the spec"},
 	{viewWaves, "Move", "enter", "open the spec"},
 	{viewWaves, "Move", "h/l", "previous / next wave"},
 	{viewWaves, "Move", "j/k", "down / up in the wave"},
@@ -67,10 +62,10 @@ var helpRows = []helpRow{
 	{viewDetail, "Move", "enter", "jump to the highlighted dependency or child"},
 
 	{viewList, "Filter", "d/a/s/x/r", "by status (letters as S above); r is ready to start"},
-	{listBoard, "Filter", "/", "search"},
+	{listViews, "Filter", "/", "search"},
 	{viewList, "Filter", "esc", "clear the search, then the status, then the epic"},
-	{listBoard, "Filter", "E", "scope to the selected epic and its children; again to clear"},
-	{listBoard, "Filter", "p", "project"},
+	{listViews, "Filter", "E", "scope to the selected epic and its children; again to clear"},
+	{listViews, "Filter", "p", "project"},
 
 	{allViews, "Act", "v", "view read-only in $EDITOR"},
 	{allViews, "Act", "e", "edit on a scratch copy"},
@@ -78,11 +73,9 @@ var helpRows = []helpRow{
 	{allViews, "Act", "C", "edit the prompt in $EDITOR, then advance with Claude"},
 	{allViews, "Act", "y/Y", "copy slug / path"},
 
-	{viewList, "View", "b", "board"},
 	{viewList, "View", "n", "attention"},
-	{listBoard, "View", "w", "waves of an epic, or of the epic a child belongs to"},
+	{listViews, "View", "w", "waves of an epic, or of the epic a child belongs to"},
 	{viewWaves, "View", "w/esc", "back"},
-	{viewBoard, "View", "b/esc", "back to the list"},
 	{viewAttention, "View", "n/esc", "back to the list"},
 	{viewDetail, "View", "esc", "back"},
 	{allViews, "View", "?", "close this help"},
@@ -94,7 +87,6 @@ const (
 	footerHelp    = "d/a/s/x/r status · n attention · ]/[ deps · v view · e edit · y/Y copy · c advance · p project · ? help"
 	detailHelp    = "esc back · ]/[ deps · v view · e edit · y/Y copy · c advance · ? help"
 	attentionHelp = "n back · enter fold/open · v view · e edit · y/Y copy · c advance · p project · ? help"
-	boardHelp     = "h/l column · v view · e edit · y/Y copy · c advance · p project · ? help"
 	wavesHelp     = "h/l wave · j/k card · enter open · v view · e edit · y/Y copy · c advance · w back · ? help"
 
 	// helpOpenHelp is the footer while the help popup is open.
@@ -110,8 +102,6 @@ func (m Model) helpView() helpView {
 		return viewWaves
 	case m.attention:
 		return viewAttention
-	case m.board:
-		return viewBoard
 	}
 	return viewList
 }
@@ -121,8 +111,6 @@ func (m Model) footerHints() string {
 	switch m.helpView() {
 	case viewDetail:
 		return detailHelp
-	case viewBoard:
-		return boardHelp
 	case viewWaves:
 		return wavesHelp
 	case viewAttention:
