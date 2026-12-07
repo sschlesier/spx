@@ -60,10 +60,10 @@ func (m *Model) toggleEpic() tea.Cmd {
 	return nil
 }
 
-// epicRows puts the epic's own row first in the list and tree; the board and attention view
-// place it by status and state.
+// epicRows puts the epic's own row first in the list and tree; the attention view
+// places it by state.
 func (m Model) epicRows(rows []store.Spec) []store.Spec {
-	if m.epic == nil || m.board || m.attention {
+	if m.epic == nil || m.attention {
 		return rows
 	}
 	i := slices.IndexFunc(rows, func(s store.Spec) bool { return s.Project == m.epic.project && s.Slug == m.epic.slug })

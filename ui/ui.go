@@ -51,7 +51,6 @@ type Model struct {
 
 	width, height int
 	detailOpen    bool             // narrow layout only: detail shown full-width
-	board         bool             // draw one column per live status instead of the list
 	attention     bool             // list the live specs grouped by the attention each needs, instead of the list
 	waves         *wavesState      // an epic's children in dependency waves instead of the list; nil when closed
 	flipped       [groupCount]bool // per attention group, whether its fold differs from its default
@@ -168,8 +167,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	case loadedMsg:
 		return m.loaded(msg)
-	case editorDoneMsg:
-		return m.editorDone(msg)
 	case viewDoneMsg:
 		return m.viewDone(msg)
 	case scratchEditMsg:
@@ -209,9 +206,6 @@ func (m Model) visible() []store.Spec {
 		return m.wavePlan().cards
 	}
 	rows := m.flat()
-	if m.board {
-		return boardRows(rows)
-	}
 	if m.attention {
 		return m.attentionRows(rows)
 	}
@@ -227,7 +221,7 @@ func (m Model) visible() []store.Spec {
 // one) and the query leave, the matches best first.
 func (m Model) flat() []store.Spec {
 	filter := m.filter
-	if m.board || m.attention {
+	if m.attention {
 		filter = ""
 	}
 	var out []store.Spec
@@ -324,7 +318,7 @@ func (m *Model) setFilter(status string) {
 
 // firstMatch is the index of the first row that isn't a context row, or 0.
 func (m Model) firstMatch(rows []store.Spec) int {
-	if m.board || m.attention {
+	if m.attention {
 		return 0
 	}
 	keys := m.matchingKeys()
@@ -356,9 +350,6 @@ func (m *Model) show(rows []store.Spec, fallback int) {
 		old = m.specs[m.cursor]
 	}
 	m.specs = rows
-	if m.board && had {
-		fallback = fallbackRow(rows, colOf(old.Status))
-	}
 	if i := find(rows, old); had && i >= 0 {
 		m.cursor = i
 		m.scrollList()
@@ -394,9 +385,9 @@ func (m *Model) selectRow(i int) {
 	m.detail.GotoTop()
 }
 
-// split reports the list-and-detail layout. The board and the attention view use the whole width, so it never splits.
+// split reports the list-and-detail layout. The attention view uses the whole width, so it never splits.
 func (m Model) split() bool {
-	return m.width >= SplitWidth && !m.board && !m.attention && m.waves == nil
+	return m.width >= SplitWidth && !m.attention && m.waves == nil
 }
 
 func (m Model) detailVisible() bool { return m.split() || m.detailOpen }
@@ -431,10 +422,6 @@ func (m *Model) scrollList() {
 	}
 	if m.attention {
 		m.scrollAttention()
-		return
-	}
-	if m.board {
-		m.scrollBoard()
 		return
 	}
 	h := m.bodyHeight()

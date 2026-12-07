@@ -25,7 +25,6 @@ func TestHelpLegendExplainsEveryColumnInTheListView(t *testing.T) {
 func TestHelpLegendIsOnlyInTheListView(t *testing.T) {
 	for name, m := range map[string]Model{
 		"detail": press(t, start(t, fixture(5), 80, 24), "enter"),
-		"board":  board(t, boardSpecs(), 120, 30),
 	} {
 		if got := ansi.Strip(press(t, m, "?").helpPopup()); strings.Contains(got, "Columns") {
 			t.Errorf("%s popup has the column legend:\n%s", name, got)

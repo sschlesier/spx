@@ -65,7 +65,7 @@ func TestEditOnlyAgentLineDiffersCommitsNothingAndKeepsApproval(t *testing.T) {
 		"missing":  approvedSpec,
 		"reworded": strings.Replace(stamped(approvedSpec), "STOP", "please", 1),
 	} {
-		res, err := Edit(root, specAt(root, "approved", "full"), []byte(in))
+		res, err := EditBase(root, specAt(root, "approved", "full"), []byte(in), "")
 		if err != nil || !res.Unchanged || res.Demoted {
 			t.Errorf("%s: res=%+v err=%v", name, res, err)
 		}
@@ -76,7 +76,7 @@ func TestEditOnlyAgentLineDiffersCommitsNothingAndKeepsApproval(t *testing.T) {
 func TestEditStampsALegacySpecWithoutDemotingIt(t *testing.T) {
 	root := approvedStore(t)
 	h := head(t, root)
-	res, err := Edit(root, specAt(root, "approved", "full"), []byte(approvedSpec))
+	res, err := EditBase(root, specAt(root, "approved", "full"), []byte(approvedSpec), "")
 	if err != nil || res.Unchanged || res.Demoted {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -91,7 +91,7 @@ func TestAmendStampsTheAgentLine(t *testing.T) {
 	root := startedStore(t)
 	in := strings.Replace(startedSpec, "title: Started one", "agent: x\ntitle: Started one", 1)
 	in = strings.Replace(in, "Outcome here.", "Outcome there.", 1)
-	if _, err := Amend(root, specAt(root, "started", "s"), []byte(in), "r", now); err != nil {
+	if _, err := AmendBase(root, specAt(root, "started", "s"), []byte(in), "r", "", now); err != nil {
 		t.Fatal(err)
 	}
 	if got := readSpec(t, root); strings.Count(got, "agent:") != 1 || !strings.HasPrefix(got, "---\n"+agentLine+"\n") {

@@ -32,7 +32,6 @@ func TestHelpOpensInEveryView(t *testing.T) {
 		"list":      start(t, fixture(5), 120, 30),
 		"narrow":    start(t, fixture(5), 80, 24),
 		"detail":    press(t, start(t, fixture(5), 80, 24), "enter"),
-		"board":     board(t, boardSpecs(), 120, 30),
 		"attention": press(t, start(t, fixture(5), 120, 30), "n"),
 	}
 	for name, m := range views {
@@ -76,7 +75,7 @@ func TestHelpSwallowsOtherKeys(t *testing.T) {
 	}
 	closed := press(t, open, "?")
 	if closed.cursor != before.cursor || closed.filter != before.filter || closed.query != before.query ||
-		closed.board != before.board || closed.detailOpen != before.detailOpen {
+		closed.detailOpen != before.detailOpen {
 		t.Errorf("state changed while help was open: cursor %d filter %q query %q",
 			closed.cursor, closed.filter, closed.query)
 	}
@@ -96,24 +95,15 @@ func TestHelpDoesNothingWhileTypingOrPicking(t *testing.T) {
 
 func helpText(m Model) string { return ansi.Strip(m.helpPopup()) }
 
-func TestHelpPopupListAndBoardText(t *testing.T) {
+func TestHelpPopupListText(t *testing.T) {
 	list := helpText(start(t, fixture(5), 120, 30))
 	for _, want := range []string{"Help", "Move", "Filter", "Act", "View", "j/k", "down / up", "d/a/s/x/r", "q/ctrl+c", "quit"} {
 		if !strings.Contains(list, want) {
 			t.Errorf("list help lacks %q:\n%s", want, list)
 		}
 	}
-	if strings.Contains(list, "h/l") || strings.Contains(list, "b/esc") {
-		t.Errorf("list help shows board keys:\n%s", list)
-	}
-	b := helpText(board(t, boardSpecs(), 120, 30))
-	for _, want := range []string{"h/l", "previous / next column", "b/esc", "back to the list", "y/Y", "quit"} {
-		if !strings.Contains(b, want) {
-			t.Errorf("board help lacks %q:\n%s", want, b)
-		}
-	}
-	if strings.Contains(b, "d/a/s/x/r") || strings.Contains(b, "tree") {
-		t.Errorf("board help shows list-only keys:\n%s", b)
+	if strings.Contains(list, "h/l") {
+		t.Errorf("list help shows column keys:\n%s", list)
 	}
 }
 
@@ -121,7 +111,6 @@ func TestHelpPopupFitsAndIsCentered(t *testing.T) {
 	for name, m := range map[string]Model{
 		"list":   start(t, fixture(5), 80, 24),
 		"detail": press(t, start(t, fixture(5), 80, 24), "enter"),
-		"board":  board(t, boardSpecs(), 80, 24),
 	} {
 		p := m.helpPopup()
 		if h := len(strings.Split(p, "\n")); h > 24 {
@@ -150,10 +139,7 @@ func TestFooterStrings(t *testing.T) {
 	if got, want := footer(press(t, start(t, fixture(5), 80, 24), "enter")), "esc back · ]/[ deps · v view · e edit · y/Y copy · c advance · ? help"; got != want {
 		t.Errorf("detail footer %q, want %q", got, want)
 	}
-	if got, want := footer(board(t, boardSpecs(), 200, 30)), "h/l column · v view · e edit · y/Y copy · c advance · p project · ? help"; got != want {
-		t.Errorf("board footer %q, want %q", got, want)
-	}
-	for _, f := range []string{footerHelp, detailHelp, boardHelp, attentionHelp} {
+	for _, f := range []string{footerHelp, detailHelp, attentionHelp} {
 		for _, gone := range []string{"j/k", "g/G", "ctrl+d/u", "quit", "enter", "tree", "filter"} {
 			if f == attentionHelp && gone == "enter" {
 				continue // the spec fixes this footer's enter fold/open
@@ -170,7 +156,6 @@ func TestHelpHintSurvivesANarrowWidth(t *testing.T) {
 		for name, m := range map[string]Model{
 			"list":   start(t, fixture(5), w, 24),
 			"detail": press(t, start(t, fixture(5), w, 24), "enter"),
-			"board":  board(t, boardSpecs(), w, 24),
 		} {
 			if f := strings.TrimRight(footer(m), " "); !strings.HasSuffix(f, "? help") {
 				t.Errorf("%s at %d columns: footer %q lost ? help", name, w, f)
@@ -184,7 +169,7 @@ func TestFooterHintsAreInTheHelp(t *testing.T) {
 	for _, c := range []struct {
 		view helpView
 		foot string
-	}{{viewList, footerHelp}, {viewDetail, detailHelp}, {viewBoard, boardHelp}, {viewAttention, attentionHelp}} {
+	}{{viewList, footerHelp}, {viewDetail, detailHelp}, {viewAttention, attentionHelp}} {
 		for _, hint := range strings.Split(c.foot, " · ") {
 			key := strings.Fields(hint)[0]
 			if !helpHas(c.view, key) {
@@ -269,10 +254,9 @@ func TestHelpCoversEveryKey(t *testing.T) {
 			}
 		}
 	}
-	board := caseKeys(funcDecl(t, "board.go", "boardKey"))
 	attention := caseKeys(funcDecl(t, "attention.go", "attentionKey"))
 	waves := caseKeys(funcDecl(t, "waves.go", "wavesKey"))
-	for name, ks := range map[string][]string{"global": global, "list": list, "detail": detail, "board": board, "attention": attention, "waves": waves} {
+	for name, ks := range map[string][]string{"global": global, "list": list, "detail": detail, "attention": attention, "waves": waves} {
 		if len(ks) == 0 {
 			t.Fatalf("found no %s keys in the handlers; the test no longer matches their shape", name)
 		}
@@ -280,9 +264,9 @@ func TestHelpCoversEveryKey(t *testing.T) {
 
 	// Aliases and no-ops that need no row of their own.
 	skip := map[string]bool{"down": true, "up": true}
-	boardNoop := map[string]bool{"b": true, "d": true, "a": true, "s": true, "x": true, "r": true}
-	// Global keys that do nothing on the board, which has no detail pane.
-	boardNone := map[string]bool{"]": true, "[": true, "enter": true, "ctrl+d": true, "ctrl+u": true}
+	attentionNoop := map[string]bool{"d": true, "a": true, "s": true, "x": true, "r": true}
+	// Global keys that do nothing in the attention and waves views, which have no detail pane.
+	noDetail := map[string]bool{"]": true, "[": true, "enter": true, "ctrl+d": true, "ctrl+u": true}
 
 	check := func(view helpView, label string, ks []string, except map[string]bool) {
 		for _, k := range ks {
@@ -296,13 +280,11 @@ func TestHelpCoversEveryKey(t *testing.T) {
 	}
 	check(viewList, "global", global, nil)
 	check(viewDetail, "global", global, nil)
-	check(viewBoard, "global", global, boardNone)
 	check(viewList, "list", list, nil)
 	check(viewDetail, "detail", detail, nil)
-	check(viewBoard, "board", board, boardNoop)
-	check(viewAttention, "global", global, boardNone)
-	check(viewAttention, "attention", attention, boardNoop)
-	check(viewWaves, "global", global, boardNone)
+	check(viewAttention, "global", global, noDetail)
+	check(viewAttention, "attention", attention, attentionNoop)
+	check(viewWaves, "global", global, noDetail)
 	check(viewWaves, "waves", waves, nil)
 
 	// The table has no row for a view it cannot be opened in.

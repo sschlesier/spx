@@ -20,16 +20,11 @@ type EditResult struct {
 	Demoted   bool // the approval was cleared and the spec moved to draft/
 }
 
-// Edit replaces spec's content with data and commits it as "<project>: refine <slug>". data
-// must have frontmatter with a usable title, keep the stored Log entries in order and the spx-owned fields as stored. On an approved
-// spec, a change to the Outcome paragraph or an approval section clears approved: and moves it
-// to draft/.
-func Edit(root string, spec store.Spec, data []byte) (EditResult, error) {
-	return EditBase(root, spec, data, "")
-}
-
-// EditBase is Edit that refuses with a store conflict, changing nothing, when base is not empty
-// and is not the stored spec's revision.
+// EditBase replaces spec's content with data and commits it as "<project>: refine <slug>". data
+// must have frontmatter with a usable title, keep the stored Log entries in order and the spx-owned
+// fields as stored. On an approved spec, a change to the Outcome paragraph or an approval section
+// clears approved: and moves it to draft/. It refuses with a store conflict, changing nothing, when
+// base is not empty and is not the stored spec's revision.
 func EditBase(root string, spec store.Spec, data []byte, base string) (EditResult, error) {
 	if !slices.Contains(EditStatuses, spec.Status) {
 		return EditResult{}, statusError(spec, "edit", EditStatuses)

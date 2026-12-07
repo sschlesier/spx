@@ -468,7 +468,7 @@ func (m *Model) attentionKey(k string) bool {
 			m.detailOpen = true
 			m.layout()
 		}
-	case "b", "d", "a", "s", "x", "r":
+	case "d", "a", "s", "x", "r":
 	default:
 		return false
 	}

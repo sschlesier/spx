@@ -128,17 +128,6 @@ func TestJumpToAnotherProjectFromAttentionWidensTheScope(t *testing.T) {
 	}
 }
 
-func TestJumpThatCannotLandLeavesTheScope(t *testing.T) {
-	m := press(t, qualModel(t, "p"), "b")
-	if !m.board {
-		t.Fatal("board not shown")
-	}
-	m.jump(dspec("q", store.Dropped, "gone"))
-	if m.scope != "p" {
-		t.Errorf("scope = %q", m.scope)
-	}
-}
-
 func TestEnterOnASameProjectEntryKeepsTheScope(t *testing.T) {
 	m := press(t, depsModel(t, 140).WithScope("p", []string{"p", "q"}), "]", "enter")
 	if m.scope != "p" {

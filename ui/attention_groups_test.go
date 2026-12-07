@@ -294,20 +294,6 @@ func TestAttentionRoundTripWithEveryGroupFoldedKeepsTheListSelection(t *testing.
 	}
 }
 
-func TestBoardJumpsToAnEpicTheAttentionViewHides(t *testing.T) {
-	umbrella := attSpec("zq", "approved", "", "", "")
-	umbrella.Type = "epic"
-	kid := attSpec("kid", "approved", "", "", "", "zq")
-	kid.Parent = "zq"
-	m := board(t, []store.Spec{umbrella, kid}, 120, 30)
-	m.jump(kid)
-	m.cycleHighlight(1)
-	m.jumpHighlight()
-	if selected(m) != "zq" || m.notice != "" {
-		t.Errorf("selected %q notice %q", selected(m), m.notice)
-	}
-}
-
 func TestAttentionEnterOnTheNoteFoldsNothing(t *testing.T) {
 	umbrella := attSpec("zq", "approved", "", "", "")
 	umbrella.Type = "epic"

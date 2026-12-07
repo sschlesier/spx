@@ -247,7 +247,7 @@ func TestWavesIgnoresOtherViewKeys(t *testing.T) {
 	before := screen(m)
 	for _, k := range []string{"d", "a", "s", "x", "r", "t", "b", "n", "p", "/"} {
 		m = press(t, m, k)
-		if m.waves == nil || m.board || m.attention || m.typing || m.picking || m.filter != "" || screen(m) != before {
+		if m.waves == nil || m.attention || m.typing || m.picking || m.filter != "" || screen(m) != before {
 			t.Fatalf("%q changed the view:\n%s", k, screen(m))
 		}
 	}
@@ -299,8 +299,7 @@ func TestWavesCloseReturnsToTheOriginatingViewWithTheEpicSelected(t *testing.T) 
 		setup func(Model) Model
 		check func(Model) bool
 	}{
-		{"list", func(m Model) Model { return m }, func(m Model) bool { return !m.board && !m.attention }},
-		{"board", func(m Model) Model { return press(t, m, "b") }, func(m Model) bool { return m.board }},
+		{"list", func(m Model) Model { return m }, func(m Model) bool { return !m.attention }},
 		{"attention", func(m Model) Model { return press(t, m, "n") }, func(m Model) bool { return m.attention }},
 	} {
 		for _, closeKey := range []string{"w", "esc"} {
@@ -320,7 +319,7 @@ func TestWavesCloseReturnsToTheOriginatingViewWithTheEpicSelected(t *testing.T) 
 			}
 			m = press(t, m, closeKey)
 			if m.waves != nil || !c.check(m) {
-				t.Errorf("%s/%s: waves %v, view flags board %v attention %v", c.name, closeKey, m.waves, m.board, m.attention)
+				t.Errorf("%s/%s: waves %v, attention %v", c.name, closeKey, m.waves, m.attention)
 				continue
 			}
 			want := "a/e"
@@ -467,7 +466,7 @@ func TestWavesHelpAndFooter(t *testing.T) {
 	if f := footer(m); !strings.Contains(f, "w back") {
 		t.Errorf("footer %q", f)
 	}
-	if !helpHas(viewList, "w") || !helpHas(viewBoard, "w") || !helpHas(viewAttention, "w") || !helpHas(viewWaves, "w") {
+	if !helpHas(viewList, "w") || !helpHas(viewAttention, "w") || !helpHas(viewWaves, "w") {
 		t.Error("w is missing from a help view")
 	}
 }

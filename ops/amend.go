@@ -14,15 +14,10 @@ type AmendResult struct {
 	Unchanged bool // the file matched the stored spec; nothing was committed
 }
 
-// Amend replaces a started spec's content with data, logs "Amended: <reason>" and commits it as
-// "<project>: amend <slug>". data follows Edit's rules: a usable title, the stored Log entries
-// unchanged and in order, and approved, status, accepted, pr and path as stored.
-func Amend(root string, spec store.Spec, data []byte, reason string, now time.Time) (AmendResult, error) {
-	return AmendBase(root, spec, data, reason, "", now)
-}
-
-// AmendBase is Amend that refuses with a store conflict, changing nothing, when base is not empty
-// and is not the stored spec's revision.
+// AmendBase replaces a started spec's content with data, logs "Amended: <reason>" and commits it as
+// "<project>: amend <slug>". data follows EditBase's rules: a usable title, the stored Log entries
+// unchanged and in order, and approved, status, accepted, pr and path as stored. It refuses with a
+// store conflict, changing nothing, when base is not empty and is not the stored spec's revision.
 func AmendBase(root string, spec store.Spec, data []byte, reason, base string, now time.Time) (AmendResult, error) {
 	if err := requireStarted(spec, "amend"); err != nil {
 		return AmendResult{}, err

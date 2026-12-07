@@ -78,7 +78,7 @@ func TestEveryListRowStartsWithItsStateGlyph(t *testing.T) {
 		{Project: "p", Status: "dropped", Slug: "e", Title: "E", Priority: 1},
 	}
 	want := map[string]string{"A": "●", "B": "◐", "C": "⊘", "D": "○", "E": " "}
-	got := Rows(specs, specs, nil)
+	got := listRows(specs, specs, nil)
 	for i, s := range specs {
 		if !strings.HasPrefix(got[i], want[s.Title]+" p ") {
 			t.Errorf("%s: row %q, want glyph %q", s.Title, got[i], want[s.Title])
@@ -130,7 +130,7 @@ func TestGlyphIsColouredByStateAndRowsStayPlain(t *testing.T) {
 	if !strings.Contains(lines[1], "\x1b[32m○") {
 		t.Errorf("ready glyph: %q", lines[1])
 	}
-	for i, r := range Rows(specs, specs, nil) {
+	for i, r := range listRows(specs, specs, nil) {
 		if strings.Contains(r, "\x1b") {
 			t.Errorf("Rows[%d] has colour: %q", i, r)
 		}

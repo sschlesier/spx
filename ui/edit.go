@@ -19,10 +19,7 @@ const clipboardWait = 2 * time.Second // longest a clipboard tool may run
 // noticeTime is how long a footer notice lasts without a key press. Tests shorten it.
 var noticeTime = 3 * time.Second
 
-type (
-	editorDoneMsg struct{ err error }
-	noticeMsg     struct{ gen int }
-)
+type noticeMsg struct{ gen int }
 
 // editorCommand is the argv that opens path: $VISUAL, else $EDITOR, else vi, split on
 // whitespace, with path last. A blank variable counts as unset.
@@ -85,14 +82,12 @@ func editorExec(path string) *exec.Cmd {
 	return exec.Command(argv[0], argv[1:]...)
 }
 
-func editorFinished(err error) tea.Msg { return editorDoneMsg{err} }
-
 // editorDone reloads the store after the editor exits, so the edited spec shows its new
 // content.
-func (m Model) editorDone(msg editorDoneMsg) (tea.Model, tea.Cmd) {
+func (m Model) editorDone(err error) (tea.Model, tea.Cmd) {
 	notice := ""
-	if msg.err != nil {
-		notice = "editor failed: " + msg.err.Error()
+	if err != nil {
+		notice = "editor failed: " + err.Error()
 	}
 	return m.resumed(notice)
 }

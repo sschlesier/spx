@@ -231,7 +231,7 @@ func TestCheckNeedsAStartedSpec(t *testing.T) {
 func TestAmendReplacesContentLogsAndCommits(t *testing.T) {
 	root := startedStore(t)
 	in := strings.Replace(startedSpec, "Outcome here.", "A better outcome.", 1)
-	res, err := Amend(root, specAt(root, "started", "s"), []byte(in), "user agreed", now)
+	res, err := AmendBase(root, specAt(root, "started", "s"), []byte(in), "user agreed", "", now)
 	if err != nil || res.Unchanged {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -244,7 +244,7 @@ func TestAmendReplacesContentLogsAndCommits(t *testing.T) {
 func TestAmendKeepsLogAppendsAndNewLogLinesSurvive(t *testing.T) {
 	root := startedStore(t)
 	in := startedSpec + "- 2026-10-02: a note\n"
-	if _, err := Amend(root, specAt(root, "started", "s"), []byte(in), "r", now); err != nil {
+	if _, err := AmendBase(root, specAt(root, "started", "s"), []byte(in), "r", "", now); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasSuffix(readSpec(t, root), "- 2026-10-02: a note\n- 2026-10-12: Amended: r\n") {
@@ -269,13 +269,13 @@ func TestAmendRefusals(t *testing.T) {
 		"no title":         {strings.Replace(startedSpec, "title: Started one", "title:", 1), CodeUsage},
 		"no frontmatter":   {"just text\n", CodeUsage},
 	} {
-		if _, err := Amend(root, s, []byte(tt.in), "r", now); CodeOf(err) != tt.code {
+		if _, err := AmendBase(root, s, []byte(tt.in), "r", "", now); CodeOf(err) != tt.code {
 			t.Errorf("%s: err=%v, want code %d", name, err, tt.code)
 		}
 	}
-	_, err := Amend(root, s, []byte(startedSpec), "a\nb", now)
+	_, err := AmendBase(root, s, []byte(startedSpec), "a\nb", "", now)
 	wantCode(t, err, CodeUsage)
-	_, err = Amend(root, specAt(root, "draft", "one"), []byte(sample), "r", now)
+	_, err = AmendBase(root, specAt(root, "draft", "one"), []byte(sample), "r", "", now)
 	wantCode(t, err, CodeWrongStatus)
 	untouched(t, root, headBefore)
 }
@@ -285,7 +285,7 @@ func TestAmendUnchangedCommitsNothing(t *testing.T) {
 	write(t, filepath.Join(root, "p/started/s.md"), stamped(startedSpec))
 	gitIn(t, root, "commit", "-q", "-am", "stamp")
 	headBefore := head(t, root)
-	res, err := Amend(root, specAt(root, "started", "s"), []byte(startedSpec), "r", now)
+	res, err := AmendBase(root, specAt(root, "started", "s"), []byte(startedSpec), "r", "", now)
 	if err != nil || !res.Unchanged {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}

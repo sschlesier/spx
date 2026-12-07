@@ -73,7 +73,7 @@ func TestEditDemotesOnAnApprovalChange(t *testing.T) {
 			root := approvedStore(t)
 			h := head(t, root)
 			in := strings.Replace(approvedSpec, c[0], c[1], 1)
-			res, err := Edit(root, specAt(root, "approved", "full"), []byte(in))
+			res, err := EditBase(root, specAt(root, "approved", "full"), []byte(in), "")
 			if err != nil || !res.Demoted {
 				t.Fatalf("res=%+v err=%v", res, err)
 			}
@@ -105,7 +105,7 @@ func TestEditKeepsApprovalOnOtherChanges(t *testing.T) {
 			root := approvedStore(t)
 			h := head(t, root)
 			in := strings.Replace(approvedSpec, c[0], c[1], 1)
-			res, err := Edit(root, specAt(root, "approved", "full"), []byte(in))
+			res, err := EditBase(root, specAt(root, "approved", "full"), []byte(in), "")
 			if err != nil || res.Demoted || res.Unchanged {
 				t.Fatalf("res=%+v err=%v", res, err)
 			}
@@ -124,7 +124,7 @@ func TestEditADraftReplacesItInPlace(t *testing.T) {
 	if in == sample {
 		t.Fatal("sample has no Body")
 	}
-	res, err := Edit(root, specAt(root, "draft", "one"), []byte(in))
+	res, err := EditBase(root, specAt(root, "draft", "one"), []byte(in), "")
 	if err != nil || res.Demoted {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -139,7 +139,7 @@ func TestEditUnchangedCommitsNothing(t *testing.T) {
 	write(t, filepath.Join(root, "p/approved/full.md"), stamped(approvedSpec))
 	gitIn(t, root, "commit", "-q", "-am", "stamp")
 	h := head(t, root)
-	res, err := Edit(root, specAt(root, "approved", "full"), []byte(approvedSpec))
+	res, err := EditBase(root, specAt(root, "approved", "full"), []byte(approvedSpec), "")
 	if err != nil || !res.Unchanged {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
@@ -160,7 +160,7 @@ func TestEditRefusesALogRewrite(t *testing.T) {
 			root := approvedStore(t)
 			h := head(t, root)
 			in := strings.Replace(approvedSpec, c[0], c[1], 1)
-			_, err := Edit(root, specAt(root, "approved", "full"), []byte(in))
+			_, err := EditBase(root, specAt(root, "approved", "full"), []byte(in), "")
 			wantCode(t, err, CodeWrongStatus)
 			if !strings.Contains(err.Error(), "Log") {
 				t.Errorf("message: %v", err)
@@ -178,7 +178,7 @@ func TestEditRefusesContentWithoutFrontmatterOrTitle(t *testing.T) {
 		"no title":       "---\ntype: bug\n---\n\nBody\n",
 		"unusable title": "---\ntitle: \"!!!\"\n---\n\nBody\n",
 	} {
-		_, err := Edit(root, specAt(root, "draft", "two"), []byte(in))
+		_, err := EditBase(root, specAt(root, "draft", "two"), []byte(in), "")
 		if CodeOf(err) != CodeUsage {
 			t.Errorf("%s: code %d (%v), want 2", name, CodeOf(err), err)
 		}
@@ -199,20 +199,20 @@ func TestEditOwnedFields(t *testing.T) {
 				h = head(t, root)
 			}
 			changed := strings.Replace(stored, key+": ", key+": \"changed\" # ", 1)
-			_, err := Edit(root, specAt(root, "approved", "full"), []byte(changed))
+			_, err := EditBase(root, specAt(root, "approved", "full"), []byte(changed), "")
 			wantCode(t, err, CodeWrongStatus)
 			if !strings.Contains(err.Error(), key+":") {
 				t.Errorf("message: %v", err)
 			}
 			untouched(t, root, h)
 			unchanged := strings.Replace(stored, "Context: why.", "Context: why not.", 1)
-			if _, err := Edit(root, specAt(root, "approved", "full"), []byte(unchanged)); err != nil {
+			if _, err := EditBase(root, specAt(root, "approved", "full"), []byte(unchanged), ""); err != nil {
 				t.Errorf("unchanged %s refused: %v", key, err)
 			}
 		})
 	}
 	root := newStore(t)
-	_, err := Edit(root, specAt(root, "draft", "two"), []byte("---\ntitle: Two\nstatus: in-progress\n---\n\nBody\n"))
+	_, err := EditBase(root, specAt(root, "draft", "two"), []byte("---\ntitle: Two\nstatus: in-progress\n---\n\nBody\n"), "")
 	wantCode(t, err, CodeWrongStatus)
 }
 
@@ -223,7 +223,7 @@ func TestEditWrongStatus(t *testing.T) {
 	gitIn(t, root, "commit", "-q", "-m", "s")
 	h := head(t, root)
 	for _, spec := range []struct{ status, slug string }{{"started", "s"}, {"done", "old"}, {"dropped", "gone"}} {
-		_, err := Edit(root, specAt(root, spec.status, spec.slug), []byte("---\ntitle: X\n---\n"))
+		_, err := EditBase(root, specAt(root, spec.status, spec.slug), []byte("---\ntitle: X\n---\n"), "")
 		wantCode(t, err, CodeWrongStatus)
 		if !strings.Contains(err.Error(), "is "+spec.status) || !strings.Contains(err.Error(), "draft or approved") {
 			t.Errorf("message: %v", err)

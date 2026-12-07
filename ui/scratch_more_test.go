@@ -14,16 +14,9 @@ func tea_size(w, h int) tea.Msg { return tea.WindowSizeMsg{Width: w, Height: h} 
 
 func keyRune(r rune) tea.Msg { return tea.KeyPressMsg{Code: r, Text: string(r)} }
 
-func TestViewWorksInTheBoardAndTheNarrowDetail(t *testing.T) {
+func TestViewWorksInTheNarrowDetail(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
 	_, m := newScratchEnv(t, "draft", "true")
-	b := press(t, m, "b")
-	if !b.board {
-		t.Fatal("board did not open")
-	}
-	if got, cmd := pressCmd(t, b, "v"); cmd == nil || isNotice(cmd) || got.notice != "" {
-		t.Errorf("board: cmd %v notice %q", cmd, got.notice)
-	}
 	narrow := send(t, m, tea_size(80, 20))
 	narrow = press(t, narrow, "enter")
 	if !narrow.detailOpen {
@@ -34,16 +27,10 @@ func TestViewWorksInTheBoardAndTheNarrowDetail(t *testing.T) {
 	}
 }
 
-func TestEditStartsInTheBoardAndTheNarrowDetail(t *testing.T) {
+func TestEditStartsInTheNarrowDetail(t *testing.T) {
 	_, m := newScratchEnv(t, "draft", "true")
-	b := press(t, m, "b")
-	b, cmd := pressCmd(t, b, "e")
-	if cmd == nil || b.sc == nil {
-		t.Fatal("board: e did not start an edit")
-	}
-	b.sc.cleanup()
 	narrow := press(t, send(t, m, tea_size(80, 20)), "enter")
-	narrow, cmd = pressCmd(t, narrow, "e")
+	narrow, cmd := pressCmd(t, narrow, "e")
 	if cmd == nil || narrow.sc == nil {
 		t.Fatal("detail: e did not start an edit")
 	}

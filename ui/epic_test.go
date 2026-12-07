@@ -196,28 +196,10 @@ func TestEpicDroppedChildUnderDroppedFilter(t *testing.T) {
 	}
 }
 
-func TestEpicTreeBoardAttentionApplyWithin(t *testing.T) {
+func TestEpicTreeAndAttentionApplyWithin(t *testing.T) {
 	m, _ := pressE(t, selectSlug(t, scopeModel(t, ""), "ep"))
 	if got := listed(m); !reflect.DeepEqual(got, []string{"ep", "c-a", "c-b"}) {
 		t.Errorf("tree %v", got)
-	}
-	board := press(t, m, "b")
-	if !board.board || board.epic == nil {
-		t.Fatal("board lost the scope")
-	}
-	for _, s := range board.specs {
-		if !slices.Contains([]string{"ep", "c-a", "c-b"}, s.Slug) {
-			t.Errorf("board lists %s", s.Slug)
-		}
-	}
-	if !slices.ContainsFunc(board.specs, func(s store.Spec) bool { return s.Slug == "ep" }) {
-		t.Error("board lacks the epic")
-	}
-	if b, _ := pressE(t, board); b.epic != nil || !b.board {
-		t.Errorf("board E: epic %v board %v", b.epic, b.board)
-	}
-	if b := press(t, board, "esc"); b.board || b.epic == nil {
-		t.Errorf("board esc: board %v epic %v", b.board, b.epic)
 	}
 	att := press(t, m, "n")
 	if !att.attention {
@@ -324,25 +306,7 @@ func TestEpicKeepsStoreOrderInItsAttentionGroup(t *testing.T) {
 	}
 }
 
-func TestEpicSitsByStatusInBoardNotFirst(t *testing.T) {
-	all := scopeFixture()
-	for i := range all {
-		if all[i].Slug == "c-a" {
-			all[i].Status = "started"
-		}
-	}
-	m, _ := pressE(t, selectSlug(t, scopeModelOf(t, all, ""), "ep"))
-	// c-a comes before the epic in the store, and both are in the started column
-	if got := listed(press(t, m, "b")); !reflect.DeepEqual(got, []string{"c-b", "c-a", "ep"}) {
-		t.Errorf("board order %v", got)
-	}
-}
-
-func TestEpicFromBoardAndAttention(t *testing.T) {
-	b := selectSlug(t, press(t, scopeModel(t, ""), "b"), "c-b")
-	if b, _ = pressE(t, b); b.epic == nil || !b.board || selected(b) != "c-b" {
-		t.Errorf("board: epic %v selected %s", b.epic, selected(b))
-	}
+func TestEpicFromAttention(t *testing.T) {
 	a := press(t, scopeModel(t, ""), "n")
 	for j, l := range a.attLines() {
 		if l.spec >= 0 && a.specs[l.spec].Slug == "c-a" {
