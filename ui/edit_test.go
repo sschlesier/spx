@@ -100,7 +100,7 @@ func TestEditorDoneReloadsKeepsSelectionAndClampsScroll(t *testing.T) {
 	if selected(m) != "spec-03" || m.detail.YOffset() == 0 {
 		t.Fatalf("setup: selected %s offset %d", selected(m), m.detail.YOffset())
 	}
-	next, cmd := m.Update(editorDoneMsg{})
+	next, cmd := m.Update(viewDoneMsg{})
 	m = next.(Model)
 	if cmd == nil || m.loads != 1 || m.editLoad != 1 {
 		t.Fatalf("editor exit issued %d loads (editLoad %d), want 1", m.loads, m.editLoad)
@@ -124,7 +124,7 @@ func TestEditorDoneKeepsAnUnchangedSpecScroll(t *testing.T) {
 	specs := draftSpecs(6)
 	m := press(t, start(t, specs, 120, 20), "j", "ctrl+d", "ctrl+d")
 	off := m.detail.YOffset()
-	next, _ := m.Update(editorDoneMsg{})
+	next, _ := m.Update(viewDoneMsg{})
 	m = reload(t, next.(Model), slices.Clone(specs))
 	if selected(m) != "spec-01" || m.detail.YOffset() != off || off == 0 {
 		t.Errorf("selected %s offset %d, want spec-01 at %d", selected(m), m.detail.YOffset(), off)
@@ -134,7 +134,7 @@ func TestEditorDoneKeepsAnUnchangedSpecScroll(t *testing.T) {
 func TestEditorDoneWithAGoneSpecFollowsTheReloadRule(t *testing.T) {
 	specs := draftSpecs(4)
 	m := press(t, start(t, specs, 120, 20), "j", "j")
-	next, _ := m.Update(editorDoneMsg{})
+	next, _ := m.Update(viewDoneMsg{})
 	m = reload(t, next.(Model), slices.Delete(slices.Clone(specs), 2, 3))
 	if selected(m) != "spec-03" {
 		t.Errorf("selected %s, want the row at the same index (spec-03)", selected(m))
@@ -143,7 +143,7 @@ func TestEditorDoneWithAGoneSpecFollowsTheReloadRule(t *testing.T) {
 
 func TestEditorFailureShowsNoticeAndStillReloads(t *testing.T) {
 	m := start(t, draftSpecs(2), 120, 20)
-	next, cmd := m.Update(editorDoneMsg{errors.New("exit status 1")})
+	next, cmd := m.Update(viewDoneMsg{err: errors.New("exit status 1")})
 	m = next.(Model)
 	if m.notice != "editor failed: exit status 1" {
 		t.Errorf("notice %q", m.notice)
@@ -155,7 +155,7 @@ func TestEditorFailureShowsNoticeAndStillReloads(t *testing.T) {
 
 func TestLoadFailureAfterTheEditorKeepsTheListAndShowsTheError(t *testing.T) {
 	m := start(t, draftSpecs(3), 120, 20)
-	next, _ := m.Update(editorDoneMsg{})
+	next, _ := m.Update(viewDoneMsg{})
 	next, _ = next.(Model).Update(loadedMsg{seq: 1, err: errors.New("permission denied")})
 	m = next.(Model)
 	if m.notice != "spx: permission denied" {
@@ -353,15 +353,5 @@ func TestCopiedNoticeDropsControlCharacters(t *testing.T) {
 	m := press(t, start(t, specs, 120, 20), "y")
 	if strings.ContainsRune(m.notice, '\x1b') || m.notice != "copied proj/a[31mb" {
 		t.Errorf("notice %q, want the control character dropped", m.notice)
-	}
-}
-
-func TestEditorFinishedWrapsTheExitError(t *testing.T) {
-	boom := errors.New("exit status 1")
-	if got := editorFinished(boom); got != (editorDoneMsg{boom}) {
-		t.Errorf("got %v, want the error in an editorDoneMsg", got)
-	}
-	if got := editorFinished(nil); got != (editorDoneMsg{}) {
-		t.Errorf("got %v, want an empty editorDoneMsg", got)
 	}
 }

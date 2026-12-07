@@ -167,8 +167,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	case loadedMsg:
 		return m.loaded(msg)
-	case editorDoneMsg:
-		return m.editorDone(msg)
 	case viewDoneMsg:
 		return m.viewDone(msg)
 	case scratchEditMsg:

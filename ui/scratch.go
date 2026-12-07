@@ -102,7 +102,7 @@ func (m Model) viewSelected() (tea.Model, tea.Cmd) {
 
 func (m Model) viewDone(msg viewDoneMsg) (tea.Model, tea.Cmd) {
 	_ = os.RemoveAll(msg.dir)
-	return m.editorDone(editorDoneMsg{msg.err})
+	return m.editorDone(msg.err)
 }
 
 // openEditor handles `e`: edit the selected spec on a scratch copy.
