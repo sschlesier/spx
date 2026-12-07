@@ -367,7 +367,7 @@ func Rows(shown, all, done []store.Spec) []string {
 	return rows(shown, glyphs(shown, all, done), nil, true)
 }
 
-// glyphColors is the ANSI colour (of the terminal's 16) of each state's glyph in the list view.
+// glyphColors is the ANSI colour (of the terminal's 16) of each state's glyph in the list and attention views.
 var glyphColors = map[StateKind]color.Color{
 	StateNeedsMe: lipgloss.Color("3"),
 	StateWorking: lipgloss.Color("4"),

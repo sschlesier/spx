@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"spx/store"
@@ -25,18 +26,19 @@ const (
 	groupCount
 )
 
-// attGroups is each group's header glyph and name, the summary line's word for it, and
-// whether it starts folded.
+// attGroups is each group's header glyph and name, the summary line's word for it, the state
+// whose color the header glyph takes, and whether it starts folded.
 var attGroups = [groupCount]struct {
 	glyph, name, word string
+	color             StateKind
 	folded            bool
 }{
-	groupDecide:  {"●", "DECIDE", "to decide", false},
-	groupStart:   {"○", "START NEXT", "ready", false},
-	groupApprove: {"✎", "APPROVE", "to approve", false},
-	groupWorking: {"◐", "AGENT WORKING", "agent working", false},
-	groupNotYet:  {"…", "NOT YET", "not yet", true},
-	groupBlocked: {"⊘", "BLOCKED", "blocked", true},
+	groupDecide:  {"●", "DECIDE", "to decide", StateNeedsMe, false},
+	groupStart:   {"○", "START NEXT", "ready", StateReady, false},
+	groupApprove: {"✎", "APPROVE", "to approve", StateNeedsMe, false},
+	groupWorking: {"◐", "AGENT WORKING", "agent working", StateWorking, false},
+	groupNotYet:  {"…", "NOT YET", "not yet", StateNone, true},
+	groupBlocked: {"⊘", "BLOCKED", "blocked", StateBlocked, true},
 }
 
 // The spec field of an attLine that isn't a spec.
@@ -514,12 +516,13 @@ func padCells(s string, w int) string {
 	return s + strings.Repeat(" ", max(0, w-ansi.StringWidth(s)))
 }
 
-// attRow is the plain text of spec line s in a view w cells wide: the title, in APPROVE
-// followed by the unmet dependency, and the age at the right edge. When the title can't have
-// both, the dependency is fitted first.
+// attRow is the plain text of spec line s in a view w cells wide: the state glyph, the reason
+// or status, the title, in APPROVE followed by the unmet dependency, and the age at the right
+// edge. When the title can't have both, the dependency is fitted first.
 func (m Model) attRow(s store.Spec, projW, w int) string {
 	group, first, _ := attPlace(s, m.all, m.done)
-	head := padCells(printable(first), reasonCells) + "  "
+	kind, _ := State(s, m.all, m.done)
+	head := kind.Glyph() + " " + padCells(printable(first), reasonCells) + "  "
 	if m.scope == "" {
 		head += padCells(projectCell(printable(s.Project)), projW) + "  "
 	}
@@ -595,22 +598,27 @@ func (m Model) attentionView() string {
 	for i := m.aoff; i < min(len(lines), m.aoff+h); i++ {
 		ln := lines[i]
 		var text string
-		style := dimStyle
+		var kind StateKind // whose color the line's first rune, its glyph, takes
+		base := lipgloss.NewStyle()
 		switch {
 		case ln.spec == attNote:
-			text = "Nothing to decide."
+			text, base = "Nothing to decide.", dimStyle
 		case ln.spec == attHeader:
-			text, style = m.attHeaderText(ln.group, counts[ln.group]), titleStyle
+			text, base = m.attHeaderText(ln.group, counts[ln.group]), titleStyle
+			kind = attGroups[ln.group].color
 		default:
-			text, style = m.attRow(m.specs[ln.spec], projW, w), titleStyle.Bold(false)
+			text = m.attRow(m.specs[ln.spec], projW, w)
+			kind, _ = State(m.specs[ln.spec], m.all, m.done)
 		}
 		text = ansi.Truncate(text, w, "…")
 		if i == m.sel && ln.spec != attNote {
-			text = selectedStyle.Render(padCells(text, w))
-		} else if ln.spec == attNote {
-			text = dimStyle.Render(text)
-		} else if ln.spec == attHeader {
-			text = style.Render(text)
+			text, base = padCells(text, w), selectedStyle
+		}
+		if c, ok := glyphColors[kind]; ok {
+			glyph, rest := splitFirstRune(text)
+			text = base.Foreground(c).Render(glyph) + base.Render(rest)
+		} else {
+			text = base.Render(text)
 		}
 		out = append(out, text)
 	}

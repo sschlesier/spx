@@ -284,7 +284,7 @@ func TestAttentionRowsReasonStatusAndAge(t *testing.T) {
 	age("work", "today") // a date in the future
 	age("blocked", "40d")
 	age("review", "2d")
-	if line := lineWith(t, m, "Title accept"); strings.TrimRight(line, " ") != "Accept    proj  Title accept" {
+	if line := lineWith(t, m, "Title accept"); strings.TrimRight(line, " ") != "● Accept    proj  Title accept" {
 		t.Errorf("a spec with no Log entry shows %q", line)
 	}
 }
@@ -724,13 +724,13 @@ func TestAttentionReloadClearsHighlightWhenSelectionGoes(t *testing.T) {
 }
 
 func TestAttentionTitleMinimumIsTwelveCells(t *testing.T) {
-	// The head is 8+2+4+2 = 16 cells and the age "5d" with its gap takes 4: width 32 leaves 12.
+	// The head is 2+8+2+4+2 = 18 cells and the age "5d" with its gap takes 4: width 34 leaves 12.
 	specs := attSpecs()
 	specs[1].Title = strings.Repeat("a", 30)
-	if line := lineWith(t, attModel(t, specs, 32, 30), "aaaa"); !strings.HasSuffix(strings.TrimRight(line, " "), "…  5d") {
+	if line := lineWith(t, attModel(t, specs, 34, 30), "aaaa"); !strings.HasSuffix(strings.TrimRight(line, " "), "…  5d") {
 		t.Errorf("12 cells for the title should keep the age: %q", line)
 	}
-	if line := lineWith(t, attModel(t, specs, 31, 30), "aaaa"); strings.Contains(line, "5d") {
+	if line := lineWith(t, attModel(t, specs, 33, 30), "aaaa"); strings.Contains(line, "5d") {
 		t.Errorf("11 cells for the title should drop the age: %q", line)
 	}
 }

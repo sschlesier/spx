@@ -161,20 +161,20 @@ func TestAttentionDependencyNoteNarrow(t *testing.T) {
 	s := refined(attSpec("x", "draft", "", "2026-11-15", "", "gone"))
 	s.Title = strings.Repeat("a", 40)
 	row := func(w int) string { return lineWith(t, attModel(t, []store.Spec{s}, w, 30), "aaaa") }
-	// The head is 16 cells, "  ← gone" 8 and "  5d" 4.
-	if line := row(40); !strings.Contains(line, "aaaaaaaaaaa…  ← gone  5d") || len([]rune(line)) != 40 {
+	// The head is 18 cells, "  ← gone" 8 and "  5d" 4.
+	if line := row(42); !strings.Contains(line, "aaaaaaaaaaa…  ← gone  5d") || len([]rune(line)) != 42 {
 		t.Errorf("12 cells for the title: %q", line)
 	}
-	for _, w := range []int{39, 36} { // no room for both: the note stays
+	for _, w := range []int{41, 38} { // no room for both: the note stays
 		if line := row(w); strings.Contains(line, "5d") || !strings.HasSuffix(strings.TrimRight(line, " "), "…  ← gone") {
 			t.Errorf("width %d: %q, want the note without the age", w, line)
 		}
 	}
-	if line := row(35); strings.Contains(line, "←") || !strings.HasSuffix(line, "…  5d") {
+	if line := row(37); strings.Contains(line, "←") || !strings.HasSuffix(line, "…  5d") {
 		t.Errorf("11 cells for the title beside the note: %q, want the age", line)
 	}
 	s.LastLog = store.LogEntry{}
-	if line := row(36); !strings.HasSuffix(strings.TrimRight(line, " "), "…  ← gone") {
+	if line := row(38); !strings.HasSuffix(strings.TrimRight(line, " "), "…  ← gone") {
 		t.Errorf("without an age: %q", line)
 	}
 	s.Title = "short"
