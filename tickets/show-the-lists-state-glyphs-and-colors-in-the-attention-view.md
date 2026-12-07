@@ -6,7 +6,7 @@ priority: 2
 depends-on: []
 parent:
 approved: "Scott Schlesier, 2026-12-06: n attention view rows show the list's state glyph and color, and group header glyphs are colored; no query highlighting (4 criteria). Cold read: not run"
-status: in-review
+status: done
 ---
 
 The attention view (`n`) marks specs with the same state glyphs and colors as the list, so I can read whose turn it is the same way in both views.
@@ -41,3 +41,5 @@ Query match highlighting is not added to the attention view. [you]
 - 2026-12-06: Started on branch attention-state-glyphs
 - 2026-12-06: Status: in-review
 - 2026-12-06: Review round 1 dismissed: at width 1 the truncation mark takes the glyph's color; cosmetic, no line gets wider
+- 2026-12-06: Review round 1 decision D1: leave the state glyph legend out of the attention view's help
+- 2026-12-06: Status: done: Reviewed round 1: attention rows and group headers show the list's state glyphs and colors; 4/4 criteria verified
