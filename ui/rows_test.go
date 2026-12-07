@@ -155,7 +155,7 @@ func TestFilterMapsMatchesPastMultibyteAndControlCharacters(t *testing.T) {
 func TestListWithoutAQueryHasNoYellowAndReadsAsTheRows(t *testing.T) {
 	specs := twoSpecs("One", "Two")
 	lines := listLines(start(t, specs, 80, 20))
-	for i, row := range Rows(specs, specs, nil) {
+	for i, row := range listRows(specs, specs, nil) {
 		if got, _ := spans(lines[i]); len(got) != 0 {
 			t.Errorf("row %d yellow %q", i, got)
 		}
@@ -179,7 +179,7 @@ func TestListRowsStartWithTheSharedRows(t *testing.T) {
 		{Project: "p", Status: "draft", Slug: "one", Title: "One", Type: "feature", Priority: 2},
 		{Project: "pq", Status: "approved", Slug: "two", Title: "Two", Priority: 1},
 	}
-	rows := Rows(specs, specs, nil)
+	rows := listRows(specs, specs, nil)
 	m := start(t, specs, 200, 20)
 	lines := strings.Split(screen(m), "\n")
 	for _, row := range rows {
@@ -198,7 +198,7 @@ func TestRowsDropControlCharactersInEveryCell(t *testing.T) {
 		{Project: "p\x1b[0m", Status: "draft", Priority: 1, Type: "bu\ng", Title: "T\tx"},
 		{Project: "q", Status: "draft", Priority: 1, Type: "\n", Title: "U"},
 	}
-	got := Rows(specs, specs, nil)
+	got := listRows(specs, specs, nil)
 	want := []string{
 		"● p[0m d b P1 Tx",
 		"● q    d - P1 U",
@@ -222,7 +222,7 @@ func TestRowsFormatsUntruncatedAlignedRowsStartingWithTheProject(t *testing.T) {
 		{Project: "a", Status: "draft", Priority: 1, Type: "bug", Title: "First"},
 		{Project: "bb", Status: "approved", Priority: store.NoPriority, Title: long + "\x1b[31m"},
 	}
-	got := Rows(shown, shown, nil)
+	got := listRows(shown, shown, nil)
 	want := []string{
 		"● a  d b P1 First",
 		"○ bb a - -  " + long + "[31m",
@@ -248,4 +248,19 @@ func stateOfGlyph(g string) StateKind {
 		}
 	}
 	return StateNone
+}
+
+// textRows is the list's rows without the terminal-width cut or any styling.
+func textRows(shown []store.Spec, glyphs, prefixes []string, showProject bool) []string {
+	layout := layoutRows(shown, glyphs, prefixes, showProject)
+	out := make([]string, len(layout))
+	for i, l := range layout {
+		out[i] = l.text
+	}
+	return out
+}
+
+// listRows is textRows with each spec's state glyph and its project. all and done are as for State.
+func listRows(shown, all, done []store.Spec) []string {
+	return textRows(shown, glyphs(shown, all, done), nil, true)
 }

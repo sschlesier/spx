@@ -354,13 +354,6 @@ func highlight(row string, marked map[int]bool, base lipgloss.Style) string {
 	return out.String()
 }
 
-// Rows formats shown as list rows, one per spec, without the terminal-width cut or any styling.
-// Column widths come from shown.
-// all and done are as for State.
-func Rows(shown, all, done []store.Spec) []string {
-	return rows(shown, glyphs(shown, all, done), nil, true)
-}
-
 // glyphColors is the ANSI colour (of the terminal's 16) of each state's glyph in the list and attention views.
 var glyphColors = map[StateKind]color.Color{
 	StateNeedsMe: lipgloss.Color("3"),
@@ -375,7 +368,7 @@ func splitFirstRune(s string) (string, string) {
 }
 
 // StatusRows formats shown as the lines `spx -d/-a/-s/-r` print: full words, project first,
-// columns widened to the longest value shown. The list uses the compact Rows instead.
+// columns widened to the longest value shown. The list uses compact rows instead.
 func StatusRows(shown []store.Spec) []string {
 	projectW, statusW, typeW, countW := 0, len("approved"), len("feature"), 0
 	projects, statuses, types, counts := make([]string, len(shown)), make([]string, len(shown)), make([]string, len(shown)), make([]string, len(shown))
@@ -410,16 +403,6 @@ func padRunes(s string, w int) string {
 		return s + strings.Repeat(" ", w-n)
 	}
 	return s
-}
-
-// rows is Rows with glyphs and with prefixes[i], when given, starting row i's title.
-func rows(shown []store.Spec, glyphs, prefixes []string, showProject bool) []string {
-	layout := layoutRows(shown, glyphs, prefixes, showProject)
-	out := make([]string, len(layout))
-	for i, l := range layout {
-		out[i] = l.text
-	}
-	return out
 }
 
 // rowLayout is a plain list row and the byte offsets where its project, type and title cells start.

@@ -223,10 +223,3 @@ func TestTreeEnterOpensTheSelectedChild(t *testing.T) {
 		t.Errorf("enter on an indented row:\n%s", screen(m))
 	}
 }
-
-func TestRowsWithoutPrefixesMatchTheSharedRows(t *testing.T) {
-	specs := family()
-	if got, want := rows(specs, glyphs(specs, specs, nil), nil, true), Rows(specs, specs, nil); !reflect.DeepEqual(got, want) {
-		t.Errorf("got %q want %q", got, want)
-	}
-}
