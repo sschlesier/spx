@@ -40,3 +40,4 @@ Query match highlighting is not added to the attention view. [you]
 - 2026-12-06: Approved: Scott Schlesier, 2026-12-06: n attention view rows show the list's state glyph and color, and group header glyphs are colored; no query highlighting (4 criteria). Cold read: not run
 - 2026-12-06: Started on branch attention-state-glyphs
 - 2026-12-06: Status: in-review
+- 2026-12-06: Review round 1 dismissed: at width 1 the truncation mark takes the glyph's color; cosmetic, no line gets wider
