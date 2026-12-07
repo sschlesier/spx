@@ -91,7 +91,7 @@ func TestAmendStampsTheAgentLine(t *testing.T) {
 	root := startedStore(t)
 	in := strings.Replace(startedSpec, "title: Started one", "agent: x\ntitle: Started one", 1)
 	in = strings.Replace(in, "Outcome here.", "Outcome there.", 1)
-	if _, err := Amend(root, specAt(root, "started", "s"), []byte(in), "r", now); err != nil {
+	if _, err := AmendBase(root, specAt(root, "started", "s"), []byte(in), "r", "", now); err != nil {
 		t.Fatal(err)
 	}
 	if got := readSpec(t, root); strings.Count(got, "agent:") != 1 || !strings.HasPrefix(got, "---\n"+agentLine+"\n") {
