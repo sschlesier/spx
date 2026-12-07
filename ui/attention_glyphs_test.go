@@ -78,6 +78,13 @@ func TestAttentionSelectionKeepsTheGlyphColor(t *testing.T) {
 	check("Title review", "\x1b[7;33m●\x1b[m\x1b[7m Review")
 }
 
+func TestAttentionNothingToDecideStaysFaint(t *testing.T) {
+	m := attModel(t, attSpecs()[:1], 80, 30) // only the ready spec
+	if got := attLineWith(t, m, "Nothing to decide."); got != "\x1b[2mNothing to decide.\x1b[m" {
+		t.Errorf("note %q, want it faint", got)
+	}
+}
+
 func TestAttentionNarrowRowsWithGlyphAgeAndNote(t *testing.T) {
 	s := refined(attSpec("x", "draft", "", "2026-11-15", "", "gone"))
 	s.Title = strings.Repeat("a", 40)
