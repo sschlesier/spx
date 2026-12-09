@@ -64,3 +64,4 @@ Don't touch: the spec file format, the `agent` frontmatter line, or `dropped/` h
 - 2026-12-09: Approved: Scott Schlesier, 2026-12-09: Project named by repo folder by default; .spx pins override; keyed .spx; lazy .repo migration on any store write; safety-only name checks. Cold read: pass (before final revision)
 - 2026-12-09: Started on branch project-name-by-repo-folder
 - 2026-12-09: Status: in-review: Implemented on branch project-name-by-repo-folder; go vet and go test pass
+- 2026-12-09: Review round 1 dismissals: equivalent mutants (duplicate .spx path in Apply, empty-main guard in CurrentProject, empty-project guard in checkoutRoot); per-command rename tests cover log, drop, new, start, adopt, repo --set, the rest share Store.Apply, the only commit site.
