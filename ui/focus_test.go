@@ -249,6 +249,9 @@ func TestAttentionViewTabEnterAndEscFocusTheSpec(t *testing.T) {
 			t.Fatalf("esc: specFocus %v, attention %v", m.specFocus, m.attention)
 		}
 	}
+	if m := press(t, attFocusModel(t, 120), "l"); !m.specFocus {
+		t.Fatal("l on a spec line did not focus the spec")
+	}
 	m := press(t, attFocusModel(t, 120), "tab", "tab")
 	if m.specFocus || !m.attention {
 		t.Fatalf("tab back: specFocus %v, attention %v", m.specFocus, m.attention)
@@ -261,6 +264,9 @@ func TestAttentionViewTabEnterAndEscFocusTheSpec(t *testing.T) {
 	folded := m.folded(line.group)
 	if m = press(t, m, "tab"); m.specFocus {
 		t.Fatal("tab on a group header focused the spec")
+	}
+	if got := press(t, m, "l"); got.specFocus || got.folded(line.group) == folded {
+		t.Fatalf("l on a header: specFocus %v, want it to fold like enter", got.specFocus)
 	}
 	if m = press(t, m, "enter"); m.specFocus || m.folded(line.group) == folded {
 		t.Fatalf("enter on a header: specFocus %v, folded %v (was %v)", m.specFocus, m.folded(line.group), folded)

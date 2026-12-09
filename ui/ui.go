@@ -390,8 +390,6 @@ func (m Model) split() bool {
 	return m.width >= SplitWidth && !m.attention && m.waves == nil
 }
 
-func (m Model) detailVisible() bool { return m.split() || m.specFocus }
-
 // listWidth is the list pane's width; in the split layout the detail gets the rest,
 // less one column for the separator.
 func (m Model) listWidth() int {
