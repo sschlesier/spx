@@ -204,15 +204,26 @@ func RepoGuess(root, project string) string {
 	return "~/src/" + project
 }
 
+// migration is one project's legacy .repo moving to .spx in a commit. An empty .repo is only
+// deleted: there is no path to carry over.
+type migration struct {
+	project string
+	empty   bool
+}
+
 // migratingProjects are the projects among paths whose pin is still in the legacy .repo file and
-// can be moved to .spx in the commit: no .spx, and no uncommitted change on either file.
-func (s Store) migratingProjects(paths []string) []string {
-	var out []string
+// can be moved to .spx in the commit: no .spx, and no uncommitted change on either file. A .repo
+// that holds something other than an absolute path (after ~ expansion) fails with a store
+// conflict naming the file, so the commit is refused.
+func (s Store) migratingProjects(paths []string) ([]migration, error) {
+	var out []migration
+	seen := map[string]bool{}
 	for _, p := range paths {
 		project, _, nested := strings.Cut(filepath.ToSlash(p), "/")
-		if !nested || project == "" || slices.Contains(out, project) {
+		if !nested || project == "" || seen[project] {
 			continue
 		}
+		seen[project] = true
 		if _, err := os.Lstat(filepath.Join(s.Root, project, LegacyRepoFile)); err != nil {
 			continue
 		}
@@ -223,23 +234,34 @@ func (s Store) migratingProjects(paths []string) []string {
 		if status, err := s.git("status", "--porcelain", "--untracked-files=all", "--", legacy, current); err != nil || status != "" {
 			continue
 		}
-		out = append(out, project)
+		line, _ := recordedRepo(s.Root, project)
+		if line == "" {
+			out = append(out, migration{project: project, empty: true})
+			continue
+		}
+		home, _ := os.UserHomeDir()
+		if !filepath.IsAbs(ExpandHome(line, home)) && !slices.Contains(paths, current) {
+			return nil, fail(CodeConflict, "%s is not a path: %q; put an absolute path in it (spx repo --set %s <path>) or delete the file", legacy, line, project)
+		}
+		out = append(out, migration{project: project})
 	}
-	return out
+	return out, nil
 }
 
-// migrate moves project's .repo to .spx as a repo: line.
-func (s Store) migrate(project string) error {
-	legacy := filepath.Join(s.Root, project, LegacyRepoFile)
-	line, _ := recordedRepo(s.Root, project)
-	current := filepath.Join(s.Root, project, RepoFile)
-	if _, err := os.Lstat(current); err != nil {
-		if err := os.WriteFile(current, []byte(repoKey+": "+line+"\n"), 0o644); err != nil {
-			return fail(CodeTool, "writing %s: %v", filepath.Join(project, RepoFile), err)
+// migrate moves project's .repo to .spx as a repo: line, or just deletes an empty .repo.
+func (s Store) migrate(m migration) error {
+	legacy := filepath.Join(s.Root, m.project, LegacyRepoFile)
+	if !m.empty {
+		line, _ := recordedRepo(s.Root, m.project)
+		current := filepath.Join(s.Root, m.project, RepoFile)
+		if _, err := os.Lstat(current); err != nil {
+			if err := os.WriteFile(current, []byte(repoKey+": "+line+"\n"), 0o644); err != nil {
+				return fail(CodeTool, "writing %s: %v", filepath.Join(m.project, RepoFile), err)
+			}
 		}
 	}
 	if err := os.Remove(legacy); err != nil {
-		return fail(CodeTool, "removing %s: %v", filepath.Join(project, LegacyRepoFile), err)
+		return fail(CodeTool, "removing %s: %v", filepath.Join(m.project, LegacyRepoFile), err)
 	}
 	return nil
 }

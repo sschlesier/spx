@@ -129,11 +129,14 @@ func (snap snapshot) restore() {
 // before. Call Check first. A project among paths whose pin is still in the legacy .repo has it
 // moved to .spx in the same commit.
 func (s Store) Apply(msg string, paths []string, change func() error) error {
-	migrating := s.migratingProjects(paths)
-	for _, project := range migrating {
-		paths = append(paths, filepath.Join(project, LegacyRepoFile))
-		if !slices.Contains(paths, filepath.Join(project, RepoFile)) {
-			paths = append(paths, filepath.Join(project, RepoFile))
+	migrating, err := s.migratingProjects(paths)
+	if err != nil {
+		return err
+	}
+	for _, m := range migrating {
+		paths = append(paths, filepath.Join(m.project, LegacyRepoFile))
+		if !m.empty && !slices.Contains(paths, filepath.Join(m.project, RepoFile)) {
+			paths = append(paths, filepath.Join(m.project, RepoFile))
 		}
 	}
 	var snaps []snapshot
@@ -154,8 +157,8 @@ func (s Store) Apply(msg string, paths []string, change func() error) error {
 		rollback()
 		return err
 	}
-	for _, project := range migrating {
-		if err := s.migrate(project); err != nil {
+	for _, m := range migrating {
+		if err := s.migrate(m); err != nil {
 			rollback()
 			return err
 		}

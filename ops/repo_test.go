@@ -317,3 +317,45 @@ func TestSetRepoOnALegacyProjectMovesTheFile(t *testing.T) {
 		t.Errorf(".spx %q", got)
 	}
 }
+
+func TestApplyDeletesAnEmptyLegacyRepoWithoutWritingSpx(t *testing.T) {
+	root := newStore(t)
+	write(t, filepath.Join(root, "p/.repo"), "\n")
+	gitIn(t, root, "add", ".")
+	gitIn(t, root, "commit", "-q", "-m", "empty pin")
+	if err := Log(root, specAt(root, "draft", "one"), "note", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "p/.repo")); err == nil {
+		t.Error(".repo remains")
+	}
+	if _, err := os.Stat(filepath.Join(root, "p/.spx")); err == nil {
+		t.Error(".spx written for an empty pin")
+	}
+	if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); !strings.Contains(files, "p/.repo") {
+		t.Errorf("commit files %q", files)
+	}
+}
+
+func TestApplyRefusesABrokenLegacyRepoAndSetRepoFixesIt(t *testing.T) {
+	root := newStore(t)
+	write(t, filepath.Join(root, "p/.repo"), "not/absolute\n")
+	gitIn(t, root, "add", ".")
+	gitIn(t, root, "commit", "-q", "-m", "broken pin")
+	h := head(t, root)
+	err := Log(root, specAt(root, "draft", "one"), "note", time.Now())
+	wantCode(t, err, CodeConflict)
+	if !strings.Contains(err.Error(), "p/.repo is not a path") || !strings.Contains(err.Error(), "spx repo --set p") {
+		t.Errorf("message %q", err)
+	}
+	untouched(t, root, h)
+	if err := SetRepo(root, "p", "/fixed"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "p/.repo")); err == nil {
+		t.Error(".repo remains")
+	}
+	if got, _ := os.ReadFile(filepath.Join(root, "p/.spx")); string(got) != "repo: /fixed\n" {
+		t.Errorf(".spx %q", got)
+	}
+}
