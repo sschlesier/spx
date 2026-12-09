@@ -134,7 +134,7 @@ func TestEmptyQueryShowsTheNormalList(t *testing.T) {
 
 func TestQueryChangeSelectsTheFirstRowFromTheTop(t *testing.T) {
 	m := start(t, fixture(10), 120, 20)
-	m = press(t, m, "j", "j", "ctrl+d")
+	m = press(t, m, "j", "j", "tab", "ctrl+d", "tab")
 	if m.cursor != 2 || m.detail.YOffset() == 0 {
 		t.Fatalf("setup: cursor %d, detail offset %d", m.cursor, m.detail.YOffset())
 	}
@@ -181,7 +181,7 @@ func TestNarrowFooterDropsHintsToKeepQuit(t *testing.T) {
 	m := press(t, start(t, findable(), 80, 20), "d", "/")
 	m = press(t, typed(t, m, "zebra"), "enter")
 	got := footer(m)
-	want := "d/a/s/x/r status · n attention · ]/[ deps · v view · e edit · p project · ? help"
+	want := "tab spec · d/a/s/x/r status · n attention · ]/[ deps · p project · ? help"
 	if got != want {
 		t.Fatalf("footer %q, want %q", got, want)
 	}
@@ -359,7 +359,7 @@ func TestReopenedInputDoesNotKeepClearedText(t *testing.T) {
 func TestNarrowFooterWithAQueryKeepsTheFilterHint(t *testing.T) {
 	m := press(t, typed(t, press(t, start(t, findable(), 80, 20), "/"), "zebra"), "enter")
 	got := footer(m)
-	if !strings.HasPrefix(got, "d/a/s/x/r status") || !strings.HasSuffix(got, "· ? help") {
+	if !strings.HasPrefix(got, "tab spec · d/a/s/x/r status") || !strings.HasSuffix(got, "· ? help") {
 		t.Fatalf("footer %q", got)
 	}
 	if strings.Contains(got, "g/G") {

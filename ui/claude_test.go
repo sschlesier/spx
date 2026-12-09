@@ -185,7 +185,7 @@ func TestCWorksInTheNarrowListAndDetail(t *testing.T) {
 		t.Errorf("narrow list: notice %q", got.notice)
 	}
 	m = press(t, m, "enter")
-	if got := press(t, m, "c"); got.notice != "nothing to advance (done)" || !got.detailOpen {
+	if got := press(t, m, "c"); got.notice != "nothing to advance (done)" || !got.specFocus {
 		t.Errorf("narrow detail: notice %q", got.notice)
 	}
 }

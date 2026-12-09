@@ -145,10 +145,10 @@ func (m Model) entries() []depEntry {
 
 // cycleHighlight moves the highlight by dir through the entries, wrapping. Without a
 // highlight it starts at the first entry, or the last when going back.
-func (m *Model) cycleHighlight(dir int) {
+func (m *Model) cycleHighlight(dir int) bool {
 	entries := m.entries()
 	if len(entries) == 0 {
-		return
+		return false
 	}
 	i := slices.IndexFunc(entries, func(e depEntry) bool { return e.key == m.hl })
 	switch {
@@ -162,6 +162,7 @@ func (m *Model) cycleHighlight(dir int) {
 	m.hl = entries[i].key
 	m.renderDetail()
 	m.detail.GotoTop() // the sections are in the header, at the top
+	return true
 }
 
 // jumpHighlight selects the highlighted entry's spec. It reports whether there was a

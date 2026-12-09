@@ -86,7 +86,7 @@ func TestTopLineNeverExceedsTheWidth(t *testing.T) {
 
 func TestNarrowDetailKeepsTheTopLineAndHeight(t *testing.T) {
 	m := press(t, start(t, mixed(), 40, 20), "enter")
-	if !m.detailOpen {
+	if !m.specFocus {
 		t.Skip("detail did not open at this width")
 	}
 	lines := strings.Split(screen(m), "\n")

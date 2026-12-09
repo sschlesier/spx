@@ -133,8 +133,8 @@ func TestAttentionFindsChildrenBeyondTheScopeAndQuery(t *testing.T) {
 		t.Errorf("a query matching only a hidden epic:\n%s", out)
 	}
 	m = press(t, m, "enter", "j", "k", "g", "G", "enter", "v", "y")
-	if m.detailOpen || m.notice != "" || !m.noSelection() {
-		t.Errorf("keys on the note alone: detail %v notice %q", m.detailOpen, m.notice)
+	if m.specFocus || m.notice != "" || !m.noSelection() {
+		t.Errorf("keys on the note alone: detail %v notice %q", m.specFocus, m.notice)
 	}
 	if none := typed(t, press(t, groupModel(t, 140, 60, ""), "/"), "zzzzzz"); !strings.Contains(screen(none), `No specs match "zzzzzz"`) {
 		t.Errorf("no match:\n%s", screen(none))
@@ -300,8 +300,8 @@ func TestAttentionEnterOnTheNoteFoldsNothing(t *testing.T) {
 	kid := attSpec("kid", "approved", "", "", "")
 	kid.Parent = "zq"
 	m := typed(t, press(t, attModel(t, []store.Spec{umbrella, kid}, 140, 30), "/"), "zq")
-	if m = press(t, m, "enter", "enter"); m.folded(groupDecide) || m.detailOpen {
-		t.Errorf("DECIDE folded %v detail %v", m.folded(groupDecide), m.detailOpen)
+	if m = press(t, m, "enter", "enter"); m.folded(groupDecide) || m.specFocus {
+		t.Errorf("DECIDE folded %v detail %v", m.folded(groupDecide), m.specFocus)
 	}
 }
 
@@ -342,7 +342,7 @@ func TestAttentionReloadHidesAnEpicThatGainsAnOpenChild(t *testing.T) {
 	late := attSpec("late", "draft", "", "", "")
 	late.Parent = "e-finished"
 	m.apply(append(all, late), done)
-	if strings.Contains(strings.Join(listed(m), " "), "e-finished") || m.detailOpen {
-		t.Errorf("listed %v detailOpen %v", listed(m), m.detailOpen)
+	if strings.Contains(strings.Join(listed(m), " "), "e-finished") || m.specFocus {
+		t.Errorf("listed %v specFocus %v", listed(m), m.specFocus)
 	}
 }

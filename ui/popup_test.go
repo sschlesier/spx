@@ -341,13 +341,13 @@ func TestPopupOnlyPrintableTextAndBackspaceEditTheQuery(t *testing.T) {
 
 func TestEnterOnTheListDoesNotApplyWithoutThePopup(t *testing.T) {
 	m := press(t, scoped(t, "alpha", 80), "p", "esc", "enter")
-	if !m.detailOpen || m.scope != "alpha" {
-		t.Fatalf("detailOpen %v, scope %q", m.detailOpen, m.scope)
+	if !m.specFocus || m.scope != "alpha" {
+		t.Fatalf("specFocus %v, scope %q", m.specFocus, m.scope)
 	}
 }
 
 func TestApplyingANewScopeSelectsTheFirstRowFromTheTop(t *testing.T) {
-	m := press(t, scoped(t, "", 140), "j", "j", "ctrl+d", "ctrl+d")
+	m := press(t, scoped(t, "", 140), "j", "j", "tab", "ctrl+d", "ctrl+d", "tab")
 	if m.cursor == 0 || m.detail.YOffset() == 0 {
 		t.Fatalf("setup: cursor %d offset %d", m.cursor, m.detail.YOffset())
 	}
@@ -358,7 +358,7 @@ func TestApplyingANewScopeSelectsTheFirstRowFromTheTop(t *testing.T) {
 }
 
 func TestApplyingTheSameScopeChangesNothing(t *testing.T) {
-	m := press(t, scoped(t, "alpha", 140), "j", "ctrl+d")
+	m := press(t, scoped(t, "alpha", 140), "j", "tab", "ctrl+d")
 	cursor, off := m.cursor, m.detail.YOffset()
 	m = press(t, m, "p", "enter")
 	if m.cursor != cursor || m.detail.YOffset() != off || m.picking {
