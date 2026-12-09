@@ -44,7 +44,7 @@ var commands = []command{
 		Name:     "new",
 		Synopsis: `spx new <project> <file>`,
 		Effect:   "Add a finished draft written outside the store as a new spec in <project>/draft/ and commit it.",
-		Rule:     "Write the whole spec in a file outside the store first, then run this once. The slug comes from `title:` and is printed; it never changes. Leave the spx-filled fields empty (exit 2 otherwise). A new project folder is created only for a name of lowercase letters, digits and hyphens.",
+		Rule:     "Write the whole spec in a file outside the store first, then run this once. The slug comes from `title:` and is printed; it never changes. Leave the spx-filled fields empty (exit 2 otherwise). A project is named for the folder of its repo's main checkout, exactly as spelled (`Ready.API` stays `Ready.API`); a `<project>/.spx` file pins a project to another repo path. A new project folder is created for any name that is not empty, has no `/` and no leading `.`, and is not a command name.",
 		Usage: "usage: spx new <project> <file>\n" +
 			"<file> is the finished draft, with a title: in its frontmatter. Prints the new spec's slug.",
 		Run: runNew,
@@ -53,7 +53,7 @@ var commands = []command{
 		Name:     "repo",
 		Synopsis: "spx repo [project] | spx repo --set <project> <path>",
 		Effect:   "Print the path of a project's main checkout, or with --set record it in the store and commit it.",
-		Rule:     "Use to find the directory to start work in instead of guessing `~/src/<project>`. Without a project it uses the current checkout's project (exit 2 outside one, or when the store lacks it). The path is the one in `<project>/.repo`, else `~/src/<project>` when that exists; otherwise it exits 1 (`repo not found for <project>`, or `repo path missing: <path>` when the recorded directory is gone). `--set` records an existing directory (`~` and relative paths are resolved), replacing a stale one; `new` records it automatically from the project's main checkout.",
+		Rule:     "Use to find the directory to start work in instead of guessing `~/src/<project>`. Without a project it uses the current checkout's project (exit 2 outside one, or when the store lacks it). The path is the one in `<project>/.spx` (`repo: <path>`; the legacy `.repo` is read when there is no `.spx`), else `~/src/<project>` when that exists; otherwise it exits 1 (`repo not found for <project>`, or `repo path missing: <path>` when the recorded directory is gone). `--set` records an existing directory (`~` and relative paths are resolved), replacing a stale one; `new` and `start` record it automatically when the project is the current project of the checkout they run in.",
 		Usage: "usage: spx repo [project]\n" +
 			"       spx repo --set <project> <path>\n" +
 			"Prints the project's main checkout; without a project, the current checkout's project.\n" +
@@ -94,7 +94,7 @@ var commands = []command{
 		Name:     "start",
 		Synopsis: "spx start <slug> --branch <name>",
 		Effect:   "Start an approved spec: set its status to in-progress, log the branch, move it to started/ and commit it.",
-		Rule:     "Run when work on an approved spec begins, with the branch you work on. It first runs the sweep (a gh failure only warns), then needs the spec in approved/ and every `depends-on` in done/ (exit 3 otherwise). It sets `status: in-progress`, logs the branch and moves the spec to started/. Run from the project's main checkout or a worktree of it, it also records `<project>/.repo` when missing. The repo gets no copy yet: `spx place` writes it.",
+		Rule:     "Run when work on an approved spec begins, with the branch you work on. It first runs the sweep (a gh failure only warns), then needs the spec in approved/ and every `depends-on` in done/ (exit 3 otherwise). It sets `status: in-progress`, logs the branch and moves the spec to started/. Run from the project's main checkout or a worktree of it, it also records `<project>/.spx` when the project has no pin and is the current project. The repo gets no copy yet: `spx place` writes it.",
 		Usage: "usage: spx start <slug> --branch <name>\n" +
 			"<slug> is an approved spec in the current checkout's project, or <project>/<slug> from anywhere.\n" +
 			"<name> is the work branch, one word.",
@@ -245,9 +245,7 @@ func openStore(e env) (storeView, error) {
 		return storeView{}, ops.NotFound(err)
 	}
 	v := storeView{root: root, all: slices.Concat(specs, done), projects: projects}
-	if p := repoProject(e.dir); slices.Contains(projects, p) {
-		v.scope = p
-	}
+	v.scope = currentProject(root, projects, e.dir, e.stderr)
 	return v, nil
 }
 
@@ -309,7 +307,7 @@ func runNew(c command, args []string, e env) int {
 	if !slices.Contains(v.projects, project) {
 		if slices.Contains(commandNames, project) || !ops.ValidProjectName(project) {
 			fmt.Fprintf(e.stderr, "spx: no project %s, and it can't be created: a new project's name is "+
-				"lowercase letters, digits and hyphens, and not a command name\n", project)
+				"not empty, has no \"/\", doesn't start with \".\" and is not a command name\n", project)
 			return ops.CodeUsage
 		}
 	}
@@ -317,10 +315,7 @@ func runNew(c command, args []string, e env) int {
 	if err != nil {
 		return report(e, err)
 	}
-	checkout := ""
-	if main, ok := mainCheckout(e.dir); ok && filepath.Base(main) == project {
-		checkout = main
-	}
+	checkout := currentCheckout(e.dir, v, project)
 	slug, err := ops.NewRegistering(v.root, project, data, checkout)
 	if err != nil {
 		return report(e, err)
@@ -328,6 +323,20 @@ func runNew(c command, args []string, e env) int {
 	fmt.Fprintln(e.stdout, slug)
 	warnUnresolved(e, v, project, data)
 	return ops.CodeOK
+}
+
+// currentCheckout is the main checkout of the repo in dir when project is its current project,
+// and empty otherwise: the only case in which new and start pin the project to it.
+func currentCheckout(dir string, v storeView, project string) string {
+	main, ok := mainCheckout(dir)
+	if !ok {
+		return ""
+	}
+	home, _ := os.UserHomeDir()
+	if !ops.IsCurrentProject(v.root, v.projects, project, main, home) {
+		return ""
+	}
+	return main
 }
 
 // baseFlag splits a --base <rev> flag off args. ok is false for a --base without a value, an empty
@@ -519,10 +528,7 @@ func runStart(c command, args []string, e env) int {
 	if err != nil {
 		return report(e, err)
 	}
-	checkout := ""
-	if main, ok := mainCheckout(e.dir); ok && filepath.Base(main) == spec.Project {
-		checkout = main
-	}
+	checkout := currentCheckout(e.dir, v, spec.Project)
 	if err := ops.Start(v.root, v.all, spec, branch, checkout, time.Now()); err != nil {
 		return report(e, err)
 	}

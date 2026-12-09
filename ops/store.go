@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -125,8 +126,19 @@ func (snap snapshot) restore() {
 // Apply runs change, which edits the files at paths (relative to the root) and may create
 // them, then commits exactly those paths with msg. If change or the commit fails, the files
 // are restored, anything created is removed and the index is reset: the tree and HEAD are as
-// before. Call Check first.
+// before. Call Check first. A project among paths whose pin is still in the legacy .repo has it
+// moved to .spx in the same commit.
 func (s Store) Apply(msg string, paths []string, change func() error) error {
+	migrating, err := s.migratingProjects(paths)
+	if err != nil {
+		return err
+	}
+	for _, m := range migrating {
+		paths = append(paths, filepath.Join(m.project, LegacyRepoFile))
+		if !m.empty && !slices.Contains(paths, filepath.Join(m.project, RepoFile)) {
+			paths = append(paths, filepath.Join(m.project, RepoFile))
+		}
+	}
 	var snaps []snapshot
 	for _, p := range paths {
 		snap, err := takeSnapshot(filepath.Join(s.Root, p))
@@ -144,6 +156,12 @@ func (s Store) Apply(msg string, paths []string, change func() error) error {
 	if err := change(); err != nil {
 		rollback()
 		return err
+	}
+	for _, m := range migrating {
+		if err := s.migrate(m); err != nil {
+			rollback()
+			return err
+		}
 	}
 	if _, err := s.git(append([]string{"add", "--"}, paths...)...); err != nil {
 		rollback()

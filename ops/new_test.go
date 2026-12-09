@@ -173,14 +173,3 @@ func TestNewRemovesTheFileAndFolderWhenTheCommitFails(t *testing.T) {
 	}
 	untouched(t, root, h)
 }
-
-func TestValidProjectName(t *testing.T) {
-	for name, want := range map[string]bool{
-		"spx": true, "my-proj2": true, "9": true,
-		"": false, "-x": false, "Proj": false, "a_b": false, "a/b": false, ".git": false, "..": false, "a b": false,
-	} {
-		if got := ValidProjectName(name); got != want {
-			t.Errorf("ValidProjectName(%q) = %v", name, got)
-		}
-	}
-}

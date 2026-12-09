@@ -72,8 +72,8 @@ func TestStartMovesLogsAndCommitsOnlyThoseFiles(t *testing.T) {
 	if len(files) != 2 {
 		t.Errorf("committed paths: %v", files)
 	}
-	if _, err := os.Stat(filepath.Join(root, "p/.repo")); err == nil {
-		t.Error(".repo written outside the project's checkout")
+	if _, err := os.Stat(filepath.Join(root, "p/.spx")); err == nil {
+		t.Error(".spx written outside the project's checkout")
 	}
 	storeClean(t, root, git(t, root, "rev-parse", "HEAD"))
 }
@@ -88,8 +88,8 @@ func TestStartRegistersRepoInTheSameCommitOnlyWhenMissing(t *testing.T) {
 	if r.code != 0 {
 		t.Fatalf("%+v", r)
 	}
-	if read(t, filepath.Join(root, "p/.repo")) != main+"\n" {
-		t.Errorf(".repo = %q, want %q", read(t, filepath.Join(root, "p/.repo")), main)
+	if read(t, filepath.Join(root, "p/.spx")) != "repo: "+main+"\n" {
+		t.Errorf(".spx = %q, want %q", read(t, filepath.Join(root, "p/.spx")), main)
 	}
 	files := strings.Fields(git(t, root, "show", "--no-renames", "--name-only", "--format=", "HEAD"))
 	if len(files) != 3 || lastSubject(t, root) != "p: start work" {
@@ -99,16 +99,17 @@ func TestStartRegistersRepoInTheSameCommitOnlyWhenMissing(t *testing.T) {
 		t.Error("no commit")
 	}
 
-	// an existing .repo is never overwritten
-	os.WriteFile(filepath.Join(root, "p/.repo"), []byte("/elsewhere\n"), 0o644)
+	// an existing pin is never overwritten
+	os.Remove(filepath.Join(root, "p/.spx"))
+	os.WriteFile(filepath.Join(root, "p/.spx"), []byte("repo: /elsewhere\n"), 0o644)
 	git(t, root, "add", "-A")
 	git(t, root, "commit", "-qm", "repo")
 	addApproved(t, root, "p", "second", "[]")
 	if r := runCLI(t, main, "start", "second", "--branch", "b2"); r.code != 0 {
 		t.Fatalf("%+v", r)
 	}
-	if read(t, filepath.Join(root, "p/.repo")) != "/elsewhere\n" {
-		t.Error(".repo overwritten")
+	if read(t, filepath.Join(root, "p/.spx")) != "repo: /elsewhere\n" {
+		t.Error(".spx overwritten")
 	}
 	if files := strings.Fields(git(t, root, "show", "--no-renames", "--name-only", "--format=", "HEAD")); len(files) != 2 {
 		t.Errorf("paths %v", files)
@@ -207,8 +208,8 @@ func TestStartFromAnotherProjectsCheckoutWritesNoRepo(t *testing.T) {
 	if r := runCLI(t, other, "start", "work", "--branch", "b"); r.code != 0 {
 		t.Fatalf("%+v", r)
 	}
-	if _, err := os.Stat(filepath.Join(root, "p/.repo")); err == nil {
-		t.Error(".repo written from another project's checkout")
+	if _, err := os.Stat(filepath.Join(root, "p/.spx")); err == nil {
+		t.Error(".spx written from another project's checkout")
 	}
 	if files := strings.Fields(git(t, root, "show", "--no-renames", "--name-only", "--format=", "HEAD")); len(files) != 2 {
 		t.Errorf("paths %v", files)
