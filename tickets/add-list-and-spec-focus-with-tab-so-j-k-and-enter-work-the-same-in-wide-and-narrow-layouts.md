@@ -6,7 +6,7 @@ priority: 2
 depends-on: []
 parent:
 approved: "Scott Schlesier, 2026-12-09: Focus model: tab and h/l switch list/spec, j/k and ctrl+d/u,g/G act on focus, list-only keys inert while spec focused, accent separator + dimmed cursor (wide); waves keeps h/l for columns. Cold read: not run"
-status: in-review
+status: done
 ---
 
 In `spx`, either the list or the selected spec has focus: `tab` switches between them, and `j`/`k` move or scroll whichever has focus, in the wide (split) and narrow (single-pane) layouts alike, so I can read and scroll a long spec without remembering layout-specific keys.
@@ -59,3 +59,5 @@ Decisions:
 - 2026-12-09: Implemented on branch list-spec-focus-tab; vet and tests pass. Assumption: ]/[ also focus the spec in attention and waves; footers lead with a tab hint, so narrow footers drop v/e sooner.
 - 2026-12-09: Status: in-review
 - 2026-12-09: Review round 1: removed dead detailVisible, added attention l test; 3 equivalent mutants dismissed (keys.go canFocusSpec and hl guards, render.go split guard).
+- 2026-12-09: Review D1 (Scott Schlesier): tab footer hint goes last, dropped first when narrow.
+- 2026-12-09: Status: done: Reviewed round 1: 15/15 criteria verified, D1 answered (tab hint last)
