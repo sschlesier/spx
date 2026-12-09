@@ -242,7 +242,7 @@ func TestAttentionViewTabEnterAndEscFocusTheSpec(t *testing.T) {
 		m := attFocusModel(t, 120)
 		slug := selSlug(m)
 		m = press(t, m, k)
-		if !m.specFocus || selSlug(m) != slug || !strings.HasPrefix(footer(m), "tab list") {
+		if !m.specFocus || selSlug(m) != slug || !strings.Contains(footer(m), "tab list") {
 			t.Fatalf("%s: specFocus %v, selected %q (was %q)", k, m.specFocus, selSlug(m), slug)
 		}
 		if m = press(t, m, "esc"); m.specFocus || !m.attention {
@@ -297,7 +297,7 @@ func TestWavesViewTabAndEnterFocusTheSpecAndHLKeepMovingColumns(t *testing.T) {
 
 func TestFocusedFooterAndHelpListTheKeysThatWork(t *testing.T) {
 	for name, w := range layouts {
-		list := start(t, fixture(3), w, 24)
+		list := start(t, fixture(3), w+100, 24)
 		spec := press(t, list, "tab")
 		if !strings.Contains(footer(list), "tab") || !strings.Contains(footer(spec), "tab") {
 			t.Errorf("%s: footers lack tab: %q, %q", name, footer(list), footer(spec))

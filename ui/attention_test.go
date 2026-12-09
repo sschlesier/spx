@@ -655,7 +655,7 @@ func TestAttentionDependencyJump(t *testing.T) {
 
 func TestAttentionFooterAndHelp(t *testing.T) {
 	m := attModel(t, attSpecs(), 200, 30)
-	want := "tab spec · n back · enter fold/open · v view · e edit · y/Y copy · c advance · p project · ? help"
+	want := "n back · enter fold/open · v view · e edit · y/Y copy · c advance · tab spec · p project · ? help"
 	if got := footer(m); got != want {
 		t.Errorf("footer %q, want %q", got, want)
 	}

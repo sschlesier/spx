@@ -181,7 +181,7 @@ func TestNarrowFooterDropsHintsToKeepQuit(t *testing.T) {
 	m := press(t, start(t, findable(), 80, 20), "d", "/")
 	m = press(t, typed(t, m, "zebra"), "enter")
 	got := footer(m)
-	want := "tab spec · d/a/s/x/r status · n attention · ]/[ deps · p project · ? help"
+	want := "d/a/s/x/r status · n attention · ]/[ deps · v view · e edit · p project · ? help"
 	if got != want {
 		t.Fatalf("footer %q, want %q", got, want)
 	}
@@ -359,7 +359,7 @@ func TestReopenedInputDoesNotKeepClearedText(t *testing.T) {
 func TestNarrowFooterWithAQueryKeepsTheFilterHint(t *testing.T) {
 	m := press(t, typed(t, press(t, start(t, findable(), 80, 20), "/"), "zebra"), "enter")
 	got := footer(m)
-	if !strings.HasPrefix(got, "tab spec · d/a/s/x/r status") || !strings.HasSuffix(got, "· ? help") {
+	if !strings.HasPrefix(got, "d/a/s/x/r status") || !strings.HasSuffix(got, "· ? help") {
 		t.Fatalf("footer %q", got)
 	}
 	if strings.Contains(got, "g/G") {

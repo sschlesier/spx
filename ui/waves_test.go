@@ -428,7 +428,7 @@ func TestWavesRenderedWide(t *testing.T) {
 			t.Errorf("line %d:\n got %q\nwant %q", i, got[i], w)
 		}
 	}
-	if f := footer(m); !strings.HasPrefix(f, "tab spec · h/l wave") || !strings.HasSuffix(strings.TrimSpace(f), "? help") {
+	if f := footer(m); !strings.HasPrefix(f, "h/l wave") || !strings.HasSuffix(strings.TrimSpace(f), "? help") {
 		t.Errorf("footer %q", f)
 	}
 }

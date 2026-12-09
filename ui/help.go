@@ -86,10 +86,10 @@ var helpRows = []helpRow{
 
 // Footer hints, joined by " · ".
 const (
-	footerHelp    = "tab spec · d/a/s/x/r status · n attention · ]/[ deps · v view · e edit · y/Y copy · c advance · p project · ? help"
-	detailHelp    = "tab list · ]/[ deps · v view · e edit · y/Y copy · c advance · ? help"
-	attentionHelp = "tab spec · n back · enter fold/open · v view · e edit · y/Y copy · c advance · p project · ? help"
-	wavesHelp     = "tab spec · h/l wave · j/k card · enter open · v view · e edit · y/Y copy · c advance · w back · ? help"
+	footerHelp    = "d/a/s/x/r status · n attention · ]/[ deps · v view · e edit · y/Y copy · c advance · tab spec · p project · ? help"
+	detailHelp    = "]/[ deps · v view · e edit · y/Y copy · tab list · c advance · ? help"
+	attentionHelp = "n back · enter fold/open · v view · e edit · y/Y copy · c advance · tab spec · p project · ? help"
+	wavesHelp     = "h/l wave · j/k card · enter open · v view · e edit · y/Y copy · c advance · tab spec · w back · ? help"
 
 	// helpOpenHelp is the footer while the help popup is open.
 	helpOpenHelp = "? or esc close"
