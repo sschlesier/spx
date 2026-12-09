@@ -3,6 +3,9 @@
 ## 2.3.0
 
 - Split the attention view (`n`) into DECIDE, START NEXT, APPROVE, AGENT WORKING, NOT YET and BLOCKED: drafts without acceptance criteria wait in NOT YET, APPROVE rows name an unfinished dependency, epics show only when ready to close or split (or to answer, review or accept), and the view opens on a spec row
+- Show the list's state glyphs and colors in the attention view
+- Name projects by the folder of their repo's main checkout, with `<project>/.spx` (`repo: <path>`) as the override that pins a project to a repo; a legacy `.repo` is still read and is renamed to `.spx` the next time a command commits under that project (an empty one is deleted, a broken one stops the command with exit 4 until `spx repo --set` replaces it)
+- Remove the board view
 
 ## 2.2.0
 
