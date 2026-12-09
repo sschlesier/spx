@@ -1,13 +1,22 @@
 package ops
 
 import (
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
-// RepoFile is the name of the file under <root>/<project>/ that records the project's main checkout.
-const RepoFile = ".repo"
+// RepoFile is the name of the file under <root>/<project>/ that pins the project to its main
+// checkout, as a "repo: <path>" line. LegacyRepoFile is the older name, one bare path line, still
+// read when there is no RepoFile.
+const (
+	RepoFile       = ".spx"
+	LegacyRepoFile = ".repo"
+	repoKey        = "repo"
+)
 
 // ExpandHome expands a leading "~" or "~/" in p to home. "~user" is left alone.
 func ExpandHome(p, home string) string {
@@ -25,9 +34,27 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// recordedRepo is the first line of <root>/<project>/.repo, trimmed, and whether the file exists.
+// repoLineKey reports whether line is the repo: line of a .spx file, and its value.
+func repoLineKey(line string) (string, bool) {
+	key, val, ok := strings.Cut(strings.TrimSuffix(line, "\r"), ":")
+	if !ok || strings.TrimSpace(key) != repoKey {
+		return "", false
+	}
+	return strings.TrimSpace(val), true
+}
+
+// recordedRepo is the path pinned for project, as written, and whether there is one: the repo:
+// line of <root>/<project>/.spx, else the first line of .repo when there is no .spx.
 func recordedRepo(root, project string) (string, bool) {
-	data, err := os.ReadFile(filepath.Join(root, project, RepoFile))
+	if data, err := os.ReadFile(filepath.Join(root, project, RepoFile)); err == nil {
+		for _, line := range strings.Split(string(data), "\n") {
+			if val, ok := repoLineKey(line); ok {
+				return val, true
+			}
+		}
+		return "", false
+	}
+	data, err := os.ReadFile(filepath.Join(root, project, LegacyRepoFile))
 	if err != nil {
 		return "", false
 	}
@@ -35,8 +62,79 @@ func recordedRepo(root, project string) (string, bool) {
 	return strings.TrimSpace(strings.TrimSuffix(line, "\r")), true
 }
 
-// Repo is the main checkout of a project in the store: the path recorded in .repo, or
-// <home>/src/<project> when there is none and that directory exists. A recorded path that is
+// usablePin is the directory project is pinned to, when its pin names an existing directory.
+func usablePin(root, project, home string) (string, bool) {
+	line, ok := recordedRepo(root, project)
+	if !ok {
+		return "", false
+	}
+	path := ExpandHome(line, home)
+	if !filepath.IsAbs(path) || !isDir(path) {
+		return "", false
+	}
+	return path, true
+}
+
+func sameDir(a, b string) bool {
+	ia, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	ib, err := os.Stat(b)
+	return err == nil && os.SameFile(ia, ib)
+}
+
+// CurrentProject is the project, among projects, for the main checkout at main: the one pinned to
+// that same directory, else the one named for the checkout's folder when it has no usable pin.
+// Two projects pinned to one directory match nothing, and a warning on warn names both. It reads
+// files only.
+func CurrentProject(root string, projects []string, main, home string, warn io.Writer) string {
+	if main == "" {
+		return ""
+	}
+	var pinned []string
+	for _, p := range projects {
+		if dir, ok := usablePin(root, p, home); ok && sameDir(dir, main) {
+			pinned = append(pinned, p)
+		}
+	}
+	switch len(pinned) {
+	case 1:
+		return pinned[0]
+	case 0:
+		name := filepath.Base(main)
+		if slices.Contains(projects, name) {
+			if _, ok := usablePin(root, name, home); !ok {
+				return name
+			}
+		}
+		return ""
+	}
+	fmt.Fprintf(warn, "spx: projects %s are pinned to the same directory, %s; none is the current project\n", strings.Join(pinned, " and "), main)
+	return ""
+}
+
+// IsCurrentProject reports whether project, which may not be in the store yet, is the current
+// project for the main checkout at main.
+func IsCurrentProject(root string, projects []string, project, main, home string) bool {
+	if !slices.Contains(projects, project) {
+		projects = append(slices.Clone(projects), project)
+	}
+	return CurrentProject(root, projects, main, home, io.Discard) == project
+}
+
+// HasPin reports whether project already has a pin file, of either name.
+func HasPin(root, project string) bool {
+	for _, name := range []string{RepoFile, LegacyRepoFile} {
+		if _, err := os.Lstat(filepath.Join(root, project, name)); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// Repo is the main checkout of a project in the store: the pinned path, or
+// <home>/src/<project> when there is no pin and that directory exists. A pinned path that is
 // relative, empty or not a directory fails with "repo path missing"; no path at all fails with
 // "repo not found". Both exit 1.
 func Repo(root, project, home string) (string, error) {
@@ -57,12 +155,14 @@ func Repo(root, project, home string) (string, error) {
 }
 
 // SetRepo records path (absolute, an existing directory; the caller checks) as the project's
-// main checkout and commits it as "<project>: map repo". It replaces an existing .repo, and
-// does nothing when the content is unchanged.
+// main checkout in <project>/.spx and commits it as "<project>: map repo". It replaces the repo:
+// line of an existing .spx and keeps its other lines, and does nothing when the file is already
+// as wanted.
 func SetRepo(root, project, path string) error {
 	rel := filepath.Join(project, RepoFile)
-	content := path + "\n"
-	if old, err := os.ReadFile(filepath.Join(root, rel)); err == nil && string(old) == content {
+	old, err := os.ReadFile(filepath.Join(root, rel))
+	content := setRepoLine(string(old), path)
+	if err == nil && string(old) == content {
 		return nil
 	}
 	s := Store{Root: root}
@@ -77,10 +177,69 @@ func SetRepo(root, project, path string) error {
 	})
 }
 
-// RepoGuess is the path Repo looks for: the line recorded in .repo, else ~/src/<project>.
+// setRepoLine is a .spx file's text with its repo: line set to path, added when there is none.
+func setRepoLine(text, path string) string {
+	line := repoKey + ": " + path
+	lines := strings.Split(text, "\n")
+	for i, l := range lines {
+		if _, ok := repoLineKey(l); ok {
+			lines[i] = line
+			return strings.Join(lines, "\n")
+		}
+	}
+	if text == "" {
+		return line + "\n"
+	}
+	if !strings.HasSuffix(text, "\n") {
+		text += "\n"
+	}
+	return text + line + "\n"
+}
+
+// RepoGuess is the path Repo looks for: the path pinned in .spx (or .repo), else ~/src/<project>.
 func RepoGuess(root, project string) string {
 	if line, ok := recordedRepo(root, project); ok {
 		return line
 	}
 	return "~/src/" + project
+}
+
+// migratingProjects are the projects among paths whose pin is still in the legacy .repo file and
+// can be moved to .spx in the commit: no .spx, and no uncommitted change on either file.
+func (s Store) migratingProjects(paths []string) []string {
+	var out []string
+	for _, p := range paths {
+		project, _, nested := strings.Cut(filepath.ToSlash(p), "/")
+		if !nested || project == "" || slices.Contains(out, project) {
+			continue
+		}
+		if _, err := os.Lstat(filepath.Join(s.Root, project, LegacyRepoFile)); err != nil {
+			continue
+		}
+		if _, err := os.Lstat(filepath.Join(s.Root, project, RepoFile)); err == nil {
+			continue
+		}
+		legacy, current := filepath.Join(project, LegacyRepoFile), filepath.Join(project, RepoFile)
+		if status, err := s.git("status", "--porcelain", "--untracked-files=all", "--", legacy, current); err != nil || status != "" {
+			continue
+		}
+		out = append(out, project)
+	}
+	return out
+}
+
+// migrate moves project's .repo to .spx as a repo: line.
+func (s Store) migrate(project string) error {
+	legacy := filepath.Join(s.Root, project, LegacyRepoFile)
+	line, _ := recordedRepo(s.Root, project)
+	current := filepath.Join(s.Root, project, RepoFile)
+	if _, err := os.Lstat(current); err != nil {
+		if err := os.WriteFile(current, []byte(repoKey+": "+line+"\n"), 0o644); err != nil {
+			return fail(CodeTool, "writing %s: %v", filepath.Join(project, RepoFile), err)
+		}
+	}
+	if err := os.Remove(legacy); err != nil {
+		return fail(CodeTool, "removing %s: %v", filepath.Join(project, LegacyRepoFile), err)
+	}
+	return nil
 }

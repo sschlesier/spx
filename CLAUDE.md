@@ -53,9 +53,17 @@ Invariants:
   for each merged pull request), then pushes `main` (never forced) to the store's `origin`, else its only remote, warning on stderr if the push fails or times out (15 s) and keeping the commit (later commits in that process are not pushed; git and ssh never prompt); never stashes, and restores the tree on failure. The TUI itself never writes
   under the store root: `e` edits a copy in a temporary directory and commits it only by starting this
   binary's `spx edit` or `spx amend` (and `spx reopen` for a dropped spec), and only a Claude session the
-  user starts with `c`, `C` or `a` may write otherwise. `<project>/.repo` (one line: the project's main checkout
-  path, written by `repo --set` and by `new` and `start`, which commit it with the draft or the start) is the one
-  non-spec file spx writes under the store root; it is never listed. The one write outside the
+  user starts with `c`, `C` or `a` may write otherwise. A project is named by default for the folder its repo's main
+  checkout has on disk, exactly as spelled; `<project>/.spx` (`repo: <path>` lines, of which spx reads and writes
+  only that one) pins a project to a repo path, so any repo can be matched to a project whatever either is called.
+  The current project for a checkout is the one pinned to the same directory (compared as the same directory),
+  else the one named for the folder when it has no usable pin; two projects pinned to one directory match
+  neither, with a warning on stderr. `repo --set` writes `.spx`, and `new` and `start` write it only when the
+  project is the current project of the checkout they run in and has no pin, committed with the draft or the
+  start. A legacy `<project>/.repo` (one bare path line) is read when there is no `.spx`, and is renamed to
+  `.spx` in the commit of any command that commits a change under that project (unless it has uncommitted
+  changes). `.spx` is the one non-spec file spx writes under the store root; it is never listed. A new
+  project's name may be anything that is not empty, has no `/` and no leading `.`, and is not a command name. The one write outside the
   store root is `spx place <slug> [--dir <repo>]`: it overwrites `<repo>/<ticket folder>/<slug>.md`
   (`tickets/`, or `Ticket folder:` from the repo's AGENTS.md or CLAUDE.md) with the started
   spec's text, creating the folder, and nothing else in the repo; it commits nothing.

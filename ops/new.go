@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -20,11 +19,12 @@ var templateFields = []struct{ key, line string }{
 	{"approved", "approved:"},
 }
 
-var projectName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
-
-// ValidProjectName reports whether name may become a new project folder: lowercase letters,
-// digits and hyphens, not starting with a hyphen.
-func ValidProjectName(name string) bool { return projectName.MatchString(name) }
+// ValidProjectName reports whether name may become a new project folder: it is whatever the
+// repo's folder is called, so only what would break the store's layout is refused: an empty
+// name, a "/", and a leading ".", which covers "." and "..".
+func ValidProjectName(name string) bool {
+	return name != "" && !strings.ContainsRune(name, '/') && !strings.HasPrefix(name, ".")
+}
 
 // checkContent checks content coming in through new or edit: it must have frontmatter with a
 // title that makes a slug. It returns the frontmatter and that slug.
@@ -70,8 +70,9 @@ func New(root, project string, data []byte) (string, error) {
 	return NewRegistering(root, project, data, "")
 }
 
-// NewRegistering is New that also writes <project>/.repo with repo in the same commit, when
-// repo is not empty and the project has no .repo yet. An existing .repo is never overwritten.
+// NewRegistering is New that also writes <project>/.spx pinning the project to repo in the same
+// commit, when repo is not empty and the project has no pin yet. An existing pin is never
+// overwritten.
 func NewRegistering(root, project string, data []byte, repo string) (string, error) {
 	base, err := CheckDraft(data)
 	if err != nil {
@@ -84,7 +85,7 @@ func NewRegistering(root, project string, data []byte, repo string) (string, err
 	rel := filepath.Join(project, "draft", slug+".md")
 	paths := []string{rel}
 	repoRel := filepath.Join(project, RepoFile)
-	if _, statErr := os.Lstat(filepath.Join(root, repoRel)); repo != "" && os.IsNotExist(statErr) {
+	if repo != "" && !HasPin(root, project) {
 		paths = append(paths, repoRel)
 	}
 	s := Store{Root: root}
@@ -97,7 +98,7 @@ func NewRegistering(root, project string, data []byte, repo string) (string, err
 			if err := os.MkdirAll(filepath.Join(root, project), 0o755); err != nil {
 				return fail(CodeTool, "creating %s: %v", project, err)
 			}
-			if err := os.WriteFile(filepath.Join(root, repoRel), []byte(repo+"\n"), 0o644); err != nil {
+			if err := os.WriteFile(filepath.Join(root, repoRel), []byte(repoKey+": "+repo+"\n"), 0o644); err != nil {
 				return fail(CodeTool, "writing %s: %v", repoRel, err)
 			}
 		}

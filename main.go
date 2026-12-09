@@ -12,6 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"spx/ops"
 	"spx/store"
 	"spx/ui"
 )
@@ -122,8 +123,8 @@ func run(args []string, stdout, stderr io.Writer, dir string, start func(tea.Mod
 			fmt.Fprintf(stderr, "spx: unknown project: %s (known: %s)\n", scope, known)
 			return 1
 		}
-	} else if p := repoProject(dir); slices.Contains(projects, p) {
-		scope = p
+	} else {
+		scope = currentProject(root, projects, dir, stderr)
 	}
 	var done []store.Spec
 	if done, err = store.LoadDone(root); err != nil {
@@ -152,17 +153,16 @@ func run(args []string, stdout, stderr io.Writer, dir string, start func(tea.Mod
 	return 0
 }
 
-// repoProject is the name of the main checkout's folder for the git checkout or worktree in
-// dir, which is what the store names a project after. It is empty outside a repo, or when git
-// is missing.
-func repoProject(dir string) string {
-	cmd := exec.Command("git", "rev-parse", "--path-format=absolute", "--git-common-dir")
-	cmd.Dir = dir
-	out, err := cmd.Output()
-	if err != nil {
+// currentProject is the project, among projects, for the checkout or worktree in dir: the one
+// pinned to its main checkout's directory, else the one named for that folder. It is empty outside
+// a repo, and when two projects are pinned to one directory (a warning on stderr names both).
+func currentProject(root string, projects []string, dir string, stderr io.Writer) string {
+	main, ok := mainCheckout(dir)
+	if !ok {
 		return ""
 	}
-	return filepath.Base(filepath.Dir(strings.TrimSpace(string(out))))
+	home, _ := os.UserHomeDir()
+	return ops.CurrentProject(root, projects, main, home, stderr)
 }
 
 // mainCheckout is the main checkout's path for the git checkout or worktree in dir. It reports

@@ -84,10 +84,10 @@ func splitFlags(args []string, names ...string) (pos []string, flags map[string]
 	return pos, flags, true
 }
 
-// checkoutRoot is the top-level of the git checkout or worktree in dir, when its project name
-// is project.
-func checkoutRoot(dir, project string) (string, bool) {
-	if project == "" || repoProject(dir) != project {
+// checkoutRoot is the top-level of the git checkout or worktree in dir, when project is its
+// current project.
+func checkoutRoot(dir string, v storeView, project string) (string, bool) {
+	if project == "" || v.scope != project {
 		return "", false
 	}
 	cmd := exec.Command("git", "rev-parse", "--show-toplevel")
@@ -108,7 +108,7 @@ func runPlace(c command, args []string, e env) int {
 	if d, set := flags["--dir"]; set && d == "" {
 		return usageError(c, e)
 	}
-	_, spec, err := resolve(e, pos[0])
+	v, spec, err := resolve(e, pos[0])
 	if err != nil {
 		return report(e, err)
 	}
@@ -118,7 +118,7 @@ func runPlace(c command, args []string, e env) int {
 		if info, err := os.Stat(repo); err != nil || !info.IsDir() {
 			return report(e, ops.NotFound(fmt.Errorf("not a directory: %s", repo)))
 		}
-	} else if repo, ok = checkoutRoot(e.dir, spec.Project); !ok {
+	} else if repo, ok = checkoutRoot(e.dir, v, spec.Project); !ok {
 		return report(e, ops.WrongStatus(fmt.Errorf("not in a checkout of %s; pass --dir <repo> to say where to place %s", spec.Project, spec.Slug)))
 	}
 	dest, err := ops.Place(spec, repo)
@@ -149,7 +149,7 @@ func runAccept(c command, args []string, e env) int {
 	if err != nil {
 		return report(e, err)
 	}
-	repo, _ := checkoutRoot(e.dir, spec.Project)
+	repo, _ := checkoutRoot(e.dir, v, spec.Project)
 	warn := func(msg string) { fmt.Fprintf(e.stderr, "spx: warning: %s\n", msg) }
 	if err := ops.Accept(v.root, spec, flags["--pr"], pos[1], round, repo, time.Now(), warn); err != nil {
 		return report(e, err)

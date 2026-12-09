@@ -74,7 +74,7 @@ func TestNewCommandProjectNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir, name := draftFile(t, "---\ntitle: T\n---\n")
-	for _, project := range []string{"log", "new", "Bad", "a/b", "..", ".git", "-x"} {
+	for _, project := range []string{"log", "new", "a/b", "..", ".git", "."} {
 		h := gitOut(t, root, "rev-parse", "HEAD")
 		if r := runCLI(t, dir, "new", project, name); r.code != 2 || !strings.Contains(r.stderr, "can't be created") {
 			t.Errorf("%q: code=%d stderr=%q", project, r.code, r.stderr)
