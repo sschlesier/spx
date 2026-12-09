@@ -34,7 +34,7 @@ Out of scope:
 - [x] `.spx` holds `key: value` lines and spx reads and writes only `repo: <path>`; `spx new`, `spx start` and `spx repo --set` write it, never `.repo`. A `.repo` keeps its one bare path line and is read as the repo path. [you]
 - [x] Every command that commits a change under a project holding a `.repo` and no `.spx` also renames it to `.spx`, as a `repo: <path>` line, in that same commit. That covers each project the commit touches (both, for `adopt` and `detach`). Read-only commands never write. [you]
 - [x] Finding the current project reads files only: it starts no process beyond the `git rev-parse` it runs today and writes nothing. [repo]
-- [ ] `spx help --skill` and `CLAUDE.md` name `.spx` as the pin file (with `.repo` mentioned only as the legacy name read as a fallback) and state the new naming rule. [repo]
+- [x] `spx help --skill` and `CLAUDE.md` name `.spx` as the pin file (with `.repo` mentioned only as the legacy name read as a fallback) and state the new naming rule. [repo]
 
 ## Verification
 
