@@ -6,7 +6,7 @@ priority: 3
 depends-on: []
 parent:
 approved: "Scott Schlesier, 2026-12-09: Project named by repo folder by default; .spx pins override; keyed .spx; lazy .repo migration on any store write; safety-only name checks. Cold read: pass (before final revision)"
-status: in-review
+status: done
 ---
 
 A project in the store is named by default for the folder its repo's main checkout has on disk, exactly as spelled there, and a `.spx` file in the project's store folder can pin the project to a different repo path, so any repo can be matched to a project whatever either is called.
@@ -66,3 +66,4 @@ Don't touch: the spec file format, the `agent` frontmatter line, or `dropped/` h
 - 2026-12-09: Status: in-review: Implemented on branch project-name-by-repo-folder; go vet and go test pass
 - 2026-12-09: Review round 1 dismissals: equivalent mutants (duplicate .spx path in Apply, empty-main guard in CurrentProject, empty-project guard in checkoutRoot); per-command rename tests cover log, drop, new, start, adopt, repo --set, the rest share Store.Apply, the only commit site.
 - 2026-12-09: Review round 1, D1 decided by Scott: an empty legacy .repo is deleted on migration (no .spx written); a .repo that is not an absolute path stops the command with exit 4 and a message naming the file; spx repo --set replaces it.
+- 2026-12-09: Status: done: Reviewed round 1: 13/13 criteria verified; D1 decided (empty .repo deleted, broken .repo exits 4)
