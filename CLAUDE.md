@@ -62,7 +62,8 @@ Invariants:
   project is the current project of the checkout they run in and has no pin, committed with the draft or the
   start. A legacy `<project>/.repo` (one bare path line) is read when there is no `.spx`, and is renamed to
   `.spx` in the commit of any command that commits a change under that project (unless it has uncommitted
-  changes). `.spx` is the one non-spec file spx writes under the store root; it is never listed. A new
+  changes; an empty `.repo` is just deleted, and one that isn't an absolute path stops the command with
+  exit 4 until `spx repo --set` replaces it). `.spx` is the one non-spec file spx writes under the store root; it is never listed. A new
   project's name may be anything that is not empty, has no `/` and no leading `.`, and is not a command name. The one write outside the
   store root is `spx place <slug> [--dir <repo>]`: it overwrites `<repo>/<ticket folder>/<slug>.md`
   (`tickets/`, or `Ticket folder:` from the repo's AGENTS.md or CLAUDE.md) with the started
