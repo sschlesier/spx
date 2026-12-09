@@ -457,3 +457,29 @@ func TestDropAlsoMovesALegacyPin(t *testing.T) {
 		t.Errorf(".spx = %q", got)
 	}
 }
+
+func TestAdoptMovesBothProjectsLegacyPins(t *testing.T) {
+	root := gitStore(t)
+	os.MkdirAll(filepath.Join(root, "q", "draft"), 0o755)
+	os.WriteFile(filepath.Join(root, "q", "draft", "epic.md"), []byte("---\ntitle: Epic\ntype: epic\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n"), 0o644)
+	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("/p-repo\n"), 0o644)
+	os.WriteFile(filepath.Join(root, "q", ".repo"), []byte("/q-repo\n"), 0o644)
+	commitAll(t, root, "legacy pins")
+	if r := runCLI(t, t.TempDir(), "adopt", "p/one", "q/epic"); r.code != 0 {
+		t.Fatalf("%+v", r)
+	}
+	for project, want := range map[string]string{"p": "repo: /p-repo\n", "q": "repo: /q-repo\n"} {
+		if _, err := os.Stat(filepath.Join(root, project, ".repo")); err == nil {
+			t.Errorf("%s/.repo remains", project)
+		}
+		if got, _ := os.ReadFile(filepath.Join(root, project, ".spx")); string(got) != want {
+			t.Errorf("%s/.spx = %q", project, got)
+		}
+	}
+	files, _ := exec.Command("git", "-C", root, "show", "--no-renames", "--name-only", "--format=", "HEAD").Output()
+	for _, f := range []string{"p/.repo", "p/.spx", "q/.repo", "q/.spx"} {
+		if !strings.Contains(string(files), f) {
+			t.Errorf("commit lacks %s: %q", f, files)
+		}
+	}
+}

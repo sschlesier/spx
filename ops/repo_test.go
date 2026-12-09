@@ -146,6 +146,10 @@ func TestRepoReadsSpxFileAndItWinsOverRepo(t *testing.T) {
 	if got := RepoGuess(root, "p"); got != b {
 		t.Errorf("guess: %q", got)
 	}
+	write(t, filepath.Join(root, "p/.spx"), "other: x\n repo : "+a+"\n")
+	if got, err := Repo(root, "p", home); err != nil || got != a {
+		t.Errorf("spaces around the key: %q, %v", got, err)
+	}
 	write(t, filepath.Join(root, "p/.spx"), "other: x\n")
 	if _, err := Repo(root, "p", home); err == nil {
 		t.Error(".spx without a repo: line fell back to .repo")
