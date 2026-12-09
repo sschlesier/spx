@@ -58,3 +58,4 @@ Decisions:
 - 2026-12-09: Started on branch list-spec-focus-tab
 - 2026-12-09: Implemented on branch list-spec-focus-tab; vet and tests pass. Assumption: ]/[ also focus the spec in attention and waves; footers lead with a tab hint, so narrow footers drop v/e sooner.
 - 2026-12-09: Status: in-review
+- 2026-12-09: Review round 1: removed dead detailVisible, added attention l test; 3 equivalent mutants dismissed (keys.go canFocusSpec and hl guards, render.go split guard).
