@@ -17,8 +17,12 @@ import (
 
 var (
 	selectedStyle = lipgloss.NewStyle().Reverse(true)
-	titleStyle    = lipgloss.NewStyle().Bold(true)
-	dimStyle      = lipgloss.NewStyle().Faint(true)
+	// restingStyle is the selected row while the list does not have focus.
+	restingStyle = lipgloss.NewStyle().Reverse(true).Faint(true)
+	// accentStyle draws the separator between the panes while the spec has focus.
+	accentStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
+	titleStyle  = lipgloss.NewStyle().Bold(true)
+	dimStyle    = lipgloss.NewStyle().Faint(true)
 )
 
 func header(s store.Spec, width int, state string, deps []string) string {
@@ -116,11 +120,15 @@ func (m Model) render() string {
 	switch {
 	case m.split():
 		sep := strings.TrimSuffix(strings.Repeat("│\n", m.bodyHeight()), "\n")
+		sepStyle := dimStyle
+		if m.specFocus {
+			sepStyle = accentStyle
+		}
 		body = lipgloss.JoinHorizontal(lipgloss.Top,
 			fit(m.listView(), m.listWidth(), m.bodyHeight()),
-			dimStyle.Render(sep),
+			sepStyle.Render(sep),
 			fit(m.detail.View(), m.detail.Width(), m.bodyHeight()))
-	case m.detailOpen:
+	case m.specFocus:
 		body = fit(m.detail.View(), m.width, m.bodyHeight())
 	case m.waves != nil:
 		body = fit(m.wavesView(), m.width, m.bodyHeight())
@@ -269,6 +277,9 @@ func (m Model) listView() string {
 		}
 		if i == m.cursor {
 			base = selectedStyle
+			if m.split() && m.specFocus {
+				base = restingStyle
+			}
 		}
 		var marked map[int]bool
 		if m.query != "" {

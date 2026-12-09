@@ -351,7 +351,7 @@ func (m *Model) showAttention(rows []store.Spec, snap attSnapshot) {
 		m.hl = ""
 	}
 	if !kept && hadSpec {
-		m.detailOpen = false
+		m.specFocus = false
 	}
 	m.scrollAttention()
 	m.renderDetail()
@@ -457,7 +457,7 @@ func (m *Model) attentionKey(k string) bool {
 		m.setSel(snapLine(m.attLines(), 0))
 	case "G":
 		m.setSel(snapLine(m.attLines(), len(m.attLines())-1))
-	case "enter":
+	case "enter", "l":
 		l, ok := m.selectedLine()
 		switch {
 		case !ok:
@@ -465,8 +465,7 @@ func (m *Model) attentionKey(k string) bool {
 			m.flipped[l.group] = !m.flipped[l.group]
 			m.scrollAttention()
 		case l.spec >= 0:
-			m.detailOpen = true
-			m.layout()
+			m.focusSpec()
 		}
 	case "d", "a", "s", "x", "r":
 	default:

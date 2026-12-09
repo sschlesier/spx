@@ -22,6 +22,11 @@ var keys = map[string]tea.KeyPressMsg{
 	"up":        {Code: tea.KeyUp},
 	"enter":     {Code: tea.KeyEnter},
 	"esc":       {Code: tea.KeyEscape},
+	"tab":       {Code: tea.KeyTab},
+	"h":         {Code: 'h', Text: "h"},
+	"l":         {Code: 'l', Text: "l"},
+	"]":         {Code: ']', Text: "]"},
+	"[":         {Code: '[', Text: "["},
 	"q":         {Code: 'q', Text: "q"},
 	"d":         {Code: 'd', Text: "d"},
 	"a":         {Code: 'a', Text: "a"},
@@ -178,14 +183,14 @@ func TestNarrowLayoutListThenDetail(t *testing.T) {
 	}
 }
 
-func TestWideLayoutIgnoresEnterAndEsc(t *testing.T) {
+func TestWideLayoutFocusesWithEnterAndReturnsWithEsc(t *testing.T) {
 	m := press(t, start(t, fixture(3), 120, 30), "enter")
-	if m.detailOpen {
-		t.Fatal("enter opened the detail in the split layout")
+	if !m.specFocus || !strings.Contains(screen(m), "│") {
+		t.Fatal("enter did not focus the spec with both panes shown")
 	}
 	m = press(t, m, "j", "esc", "j")
-	if m.detailOpen || m.cursor != 2 {
-		t.Fatalf("detailOpen=%v cursor=%d", m.detailOpen, m.cursor)
+	if m.specFocus || m.cursor != 1 {
+		t.Fatalf("specFocus=%v cursor=%d, want focus back on the list and one row moved", m.specFocus, m.cursor)
 	}
 }
 
@@ -202,12 +207,20 @@ func TestSplitStartsAt100Columns(t *testing.T) {
 	}
 }
 
-func TestResizeToWideClosesFullWidthDetail(t *testing.T) {
+func TestResizeKeepsFocus(t *testing.T) {
 	m := press(t, start(t, fixture(3), 80, 20), "enter")
 	m = send(t, m, tea.WindowSizeMsg{Width: 120, Height: 20})
-	m = press(t, m, "j")
-	if m.detailOpen || m.cursor != 1 {
-		t.Fatalf("after resize to wide: detailOpen=%v cursor=%d", m.detailOpen, m.cursor)
+	if !m.specFocus {
+		t.Fatal("resize to wide lost the spec focus")
+	}
+	m = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 20})
+	if !m.specFocus || m.cursor != 0 {
+		t.Fatalf("resize back to narrow: specFocus=%v cursor=%d", m.specFocus, m.cursor)
+	}
+	m = press(t, m, "esc")
+	m = send(t, m, tea.WindowSizeMsg{Width: 120, Height: 20})
+	if m.specFocus {
+		t.Fatal("resize to wide gave the spec focus")
 	}
 }
 
@@ -261,8 +274,7 @@ func TestLongTypeShowsItsFirstLetterAndKeepsTitlesAligned(t *testing.T) {
 }
 
 func TestHalfPageScrollAndResetOnSelect(t *testing.T) {
-	m := start(t, fixture(3), 120, 20)
-	m = press(t, m, "ctrl+d")
+	m := press(t, start(t, fixture(3), 120, 20), "tab", "ctrl+d")
 	if m.detail.YOffset() == 0 {
 		t.Fatal("ctrl+d should scroll the detail")
 	}
@@ -274,7 +286,7 @@ func TestHalfPageScrollAndResetOnSelect(t *testing.T) {
 	if m.detail.YOffset() != half {
 		t.Errorf("ctrl+u: offset %d, want %d", m.detail.YOffset(), half)
 	}
-	m = press(t, m, "j")
+	m = press(t, m, "tab", "j")
 	if m.detail.YOffset() != 0 {
 		t.Errorf("selecting another spec should reset scroll, offset %d", m.detail.YOffset())
 	}

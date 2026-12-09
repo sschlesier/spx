@@ -41,36 +41,38 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.advanceEdit()
 	case "y", "Y":
 		return m.copySelected(k == "Y")
+	case "tab":
+		m.toggleFocus()
+		return m, nil
 	case "]", "[":
-		if m.detailVisible() {
-			m.cycleHighlight(map[string]int{"]": 1, "[": -1}[k])
-		}
-		return m, nil
-	case "enter":
-		if m.detailVisible() && m.hl != "" {
-			if ok, cmd := m.jumpHighlight(); ok {
-				return m, cmd
-			}
-		}
-	case "ctrl+d":
-		if m.detailVisible() {
-			m.detail.HalfPageDown()
-		}
-		return m, nil
-	case "ctrl+u":
-		if m.detailVisible() {
-			m.detail.HalfPageUp()
+		if m.canFocusSpec() && m.cycleHighlight(map[string]int{"]": 1, "[": -1}[k]) {
+			m.specFocus = true
+			m.layout()
 		}
 		return m, nil
 	}
-	if m.detailOpen {
+	if m.specFocus {
 		switch k {
-		case "esc":
-			m.detailOpen = false
+		case "esc", "h":
+			m.specFocus = false
+			m.layout()
+		case "enter":
+			if m.hl != "" {
+				_, cmd := m.jumpHighlight()
+				return m, cmd
+			}
 		case "j", "down":
 			m.detail.ScrollDown(1)
 		case "k", "up":
 			m.detail.ScrollUp(1)
+		case "ctrl+d":
+			m.detail.HalfPageDown()
+		case "ctrl+u":
+			m.detail.HalfPageUp()
+		case "g":
+			m.detail.GotoTop()
+		case "G":
+			m.detail.GotoBottom()
 		}
 		return m, nil
 	}
@@ -94,11 +96,8 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.selectRow(0)
 	case "G":
 		m.selectRow(len(m.specs) - 1)
-	case "enter":
-		if !m.split() && len(m.specs) > 0 {
-			m.detailOpen = true
-			m.layout()
-		}
+	case "enter", "l":
+		m.focusSpec()
 	case "p":
 		m.picking = true
 		m.pickName = m.scope
@@ -182,4 +181,25 @@ func (m *Model) stepSelection(by int) {
 		return
 	}
 	m.selectRow(m.cursor + by)
+}
+
+// canFocusSpec reports that a spec is selected for the spec pane to show.
+func (m Model) canFocusSpec() bool { return !m.noSelection() }
+
+// focusSpec gives the spec the keys when one is selected.
+func (m *Model) focusSpec() {
+	if m.canFocusSpec() {
+		m.specFocus = true
+		m.layout()
+	}
+}
+
+// toggleFocus moves the keys between the list and the spec; with no spec selected they stay on the list.
+func (m *Model) toggleFocus() {
+	if m.specFocus {
+		m.specFocus = false
+		m.layout()
+		return
+	}
+	m.focusSpec()
 }

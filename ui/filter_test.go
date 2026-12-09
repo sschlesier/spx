@@ -119,7 +119,7 @@ func TestFooterWithAndWithoutFilter(t *testing.T) {
 }
 
 func TestFilterKeepsASurvivingSelectionAndScroll(t *testing.T) {
-	m := press(t, start(t, mixed(), 120, 20), "j", "j", "j", "j", "j", "ctrl+d", "ctrl+d")
+	m := press(t, start(t, mixed(), 120, 20), "j", "j", "j", "j", "j", "tab", "ctrl+d", "ctrl+d", "tab")
 	off := m.detail.YOffset()
 	if selected(m) != "spec-05" || off == 0 {
 		t.Fatalf("setup: selected %s offset %d", selected(m), off)
@@ -141,7 +141,7 @@ func TestFilterKeepsASurvivingSelectionAndScroll(t *testing.T) {
 }
 
 func TestFilterSelectsTheFirstRowWhenTheSpecGoes(t *testing.T) {
-	m := press(t, start(t, mixed(), 120, 20), "j", "j", "j", "ctrl+d")
+	m := press(t, start(t, mixed(), 120, 20), "j", "j", "j", "tab", "ctrl+d", "tab")
 	if selected(m) != "spec-03" || m.detail.YOffset() == 0 {
 		t.Fatalf("setup: selected %s offset %d", selected(m), m.detail.YOffset())
 	}
@@ -163,7 +163,7 @@ func TestFilterWithNoMatches(t *testing.T) {
 	if f := top(m); !strings.HasPrefix(f, "all projects › approved") || !strings.HasSuffix(f, "0 shown") {
 		t.Errorf("top line %q", f)
 	}
-	m = press(t, m, "j", "G", "ctrl+d", "a")
+	m = press(t, m, "j", "G", "tab", "ctrl+d", "tab", "a")
 	if got := len(m.specs); got != 3 || selected(m) != "spec-00" {
 		t.Fatalf("toggling off listed %v, selected row %d", listed(m), m.cursor)
 	}
@@ -176,12 +176,12 @@ func TestStatusKeysIgnoredInTheFullWidthDetail(t *testing.T) {
 	m := press(t, start(t, mixed(), 80, 30), "enter")
 	for _, k := range []string{"d", "a", "s", "x"} {
 		m = press(t, m, k)
-		if m.filter != "" || !m.detailOpen {
-			t.Fatalf("%s in the full-width detail set filter %q (open %v)", k, m.filter, m.detailOpen)
+		if m.filter != "" || !m.specFocus {
+			t.Fatalf("%s in the full-width detail set filter %q (open %v)", k, m.filter, m.specFocus)
 		}
 	}
 	m = press(t, m, "esc")
-	if m.detailOpen || m.filter != "" {
+	if m.specFocus || m.filter != "" {
 		t.Fatal("esc should return to the list")
 	}
 }
@@ -196,8 +196,8 @@ func TestUnreadableNoticeComesBeforeTheFilter(t *testing.T) {
 
 func TestEscFromTheFullWidthDetailKeepsTheFilter(t *testing.T) {
 	m := press(t, start(t, mixed(), 80, 30), "d", "enter", "esc")
-	if m.detailOpen || m.filter != "draft" {
-		t.Fatalf("open %v filter %q, want the list with the draft filter", m.detailOpen, m.filter)
+	if m.specFocus || m.filter != "draft" {
+		t.Fatalf("open %v filter %q, want the list with the draft filter", m.specFocus, m.filter)
 	}
 }
 

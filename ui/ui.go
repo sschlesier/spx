@@ -50,7 +50,7 @@ type Model struct {
 	pickIn   textinput.Model // the popup's query; its text narrows the entries
 
 	width, height int
-	detailOpen    bool             // narrow layout only: detail shown full-width
+	specFocus     bool             // the spec has the keys; otherwise the list does. In the narrow layout the focused pane fills the width
 	attention     bool             // list the live specs grouped by the attention each needs, instead of the list
 	waves         *wavesState      // an epic's children in dependency waves instead of the list; nil when closed
 	flipped       [groupCount]bool // per attention group, whether its fold differs from its default
@@ -359,7 +359,7 @@ func (m *Model) show(rows []store.Spec, fallback int) {
 		return
 	}
 	m.cursor, m.hl = max(0, min(fallback, len(rows)-1)), ""
-	m.detailOpen = false
+	m.specFocus = false
 	m.scrollList()
 	m.renderDetail()
 	m.detail.GotoTop()
@@ -390,8 +390,6 @@ func (m Model) split() bool {
 	return m.width >= SplitWidth && !m.attention && m.waves == nil
 }
 
-func (m Model) detailVisible() bool { return m.split() || m.detailOpen }
-
 // listWidth is the list pane's width; in the split layout the detail gets the rest,
 // less one column for the separator.
 func (m Model) listWidth() int {
@@ -405,7 +403,6 @@ func (m Model) bodyHeight() int { return max(1, m.height-3) }
 
 func (m *Model) layout() {
 	if m.split() {
-		m.detailOpen = false
 		m.detail.SetWidth(m.width - m.listWidth() - 1)
 	} else {
 		m.detail.SetWidth(m.width)

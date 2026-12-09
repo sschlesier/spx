@@ -136,11 +136,11 @@ func TestBackwardWithoutHighlightStartsAtTheLast(t *testing.T) {
 }
 
 func TestHighlightClearsWhenTheSelectionChanges(t *testing.T) {
-	m := press(t, depsModel(t, 140), "]", "j")
+	m := press(t, depsModel(t, 140), "]", "esc", "j")
 	if m.hl != "" {
 		t.Errorf("highlight %q survived j", m.hl)
 	}
-	m = press(t, m, "k", "enter")
+	m = press(t, m, "k", "enter", "enter")
 	if selected(m) != "main" {
 		t.Errorf("enter without a highlight moved the selection to %s", selected(m))
 	}
@@ -220,15 +220,14 @@ func TestDuplicateSlugUsesTheFirstSpec(t *testing.T) {
 
 func TestDependencyKeysWorkInTheNarrowDetail(t *testing.T) {
 	m := depsModel(t, 80)
-	if m = press(t, m, "]"); m.hl != "" {
-		t.Errorf("] highlighted %q while only the list shows", m.hl)
+	if m = press(t, m, "]"); m.hl == "" || !m.specFocus {
+		t.Errorf("] with the list focused: highlight %q, specFocus %v, want it to highlight and focus the spec", m.hl, m.specFocus)
 	}
-	m = press(t, m, "enter") // opens the detail
-	m = press(t, m, "]", "enter")
-	if selected(m) != "s1-spec" || !m.detailOpen {
-		t.Errorf("selected %s, detailOpen %v", selected(m), m.detailOpen)
+	m = press(t, m, "enter") // jumps to the highlighted dependency
+	if selected(m) != "s1-spec" || !m.specFocus {
+		t.Errorf("selected %s, specFocus %v", selected(m), m.specFocus)
 	}
-	if !strings.Contains(footer(m), "]/[ deps") {
+	if m = press(t, m, "esc", "enter"); !strings.Contains(footer(m), "]/[ deps") {
 		t.Errorf("narrow detail footer lacks the hint: %q", footer(m))
 	}
 }
@@ -315,12 +314,11 @@ func TestJumpEmptiesTheFilterInputWhenItClearsTheQuery(t *testing.T) {
 	}
 }
 
-func TestEnterWithAStaleHighlightOpensTheDetailWhenOnlyTheListShows(t *testing.T) {
-	m := press(t, depsModel(t, 140), "]")
-	m = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 40})
+func TestEnterWithAStaleHighlightFocusesTheSpecWithoutJumping(t *testing.T) {
+	m := press(t, depsModel(t, 140), "]", "esc")
 	m = press(t, m, "enter")
-	if selected(m) != "main" || !m.detailOpen {
-		t.Errorf("selected %s, detailOpen %v", selected(m), m.detailOpen)
+	if selected(m) != "main" || !m.specFocus {
+		t.Errorf("selected %s, specFocus %v", selected(m), m.specFocus)
 	}
 }
 

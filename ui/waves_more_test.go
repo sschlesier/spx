@@ -128,8 +128,8 @@ func TestWavesReloadClosesTheDetailOfAChildThatLeft(t *testing.T) {
 	all, done := wavesFixture()
 	m := openWaves(t, all, done, "e")
 	m = press(t, m, "l", "l", "enter")
-	if !m.detailOpen || selRef(m) != "c/ui" {
-		t.Fatalf("detail %v on %s", m.detailOpen, selRef(m))
+	if !m.specFocus || selRef(m) != "c/ui" {
+		t.Fatalf("detail %v on %s", m.specFocus, selRef(m))
 	}
 	var next []store.Spec
 	for _, s := range all {
@@ -139,7 +139,7 @@ func TestWavesReloadClosesTheDetailOfAChildThatLeft(t *testing.T) {
 		next = append(next, s)
 	}
 	m = send(t, m, loadedMsg{seq: 1, specs: next, done: done})
-	if m.detailOpen {
+	if m.specFocus {
 		t.Error("the detail of a child that left stayed open")
 	}
 }
@@ -150,8 +150,8 @@ func TestWavesDependencyJumpStaysInsideTheEpic(t *testing.T) {
 	m := New("/store", all, styles.AsciiStyle).WithDone(done).WithScope("a", []string{"a", "b", "c"})
 	m = send(t, m, tea.WindowSizeMsg{Width: 140, Height: 40})
 	m = press(t, m, "w", "l", "j", "enter")
-	if selRef(m) != "a/side" || !m.detailOpen {
-		t.Fatalf("on %s, detail %v", selRef(m), m.detailOpen)
+	if selRef(m) != "a/side" || !m.specFocus {
+		t.Fatalf("on %s, detail %v", selRef(m), m.specFocus)
 	}
 	// side depends on a/base (a card) and c/outside (not in the epic).
 	m = press(t, m, "]", "]", "enter")

@@ -148,8 +148,8 @@ func TestAttentionListFallsBackToFirstRow(t *testing.T) {
 }
 
 func TestAttentionDoesNothingElsewhere(t *testing.T) {
-	if m := press(t, start(t, attSpecs(), 80, 24), "enter", "n"); m.attention || !m.detailOpen {
-		t.Errorf("n in the open detail: attention=%v detailOpen=%v", m.attention, m.detailOpen)
+	if m := press(t, start(t, attSpecs(), 80, 24), "enter", "n"); m.attention || !m.specFocus {
+		t.Errorf("n in the open detail: attention=%v specFocus=%v", m.attention, m.specFocus)
 	}
 	if m := press(t, start(t, attSpecs(), 120, 30), "?", "n"); m.attention || !m.helping {
 		t.Error("n got through the help popup")
@@ -426,15 +426,15 @@ func TestAttentionEnterOpensDetailAndEscReturns(t *testing.T) {
 	m = press(t, m, "j", "j")
 	want := selSlug(m)
 	m = press(t, m, "enter")
-	if !m.detailOpen || !strings.Contains(screen(m), "Body of "+want) {
+	if !m.specFocus || !strings.Contains(screen(m), "Body of "+want) {
 		t.Fatalf("enter did not open the detail of %q:\n%s", want, screen(m))
 	}
 	if m.detail.Width() != 120 {
 		t.Errorf("detail width %d, want the full width", m.detail.Width())
 	}
 	m = press(t, m, "esc")
-	if m.detailOpen || !m.attention || selSlug(m) != want {
-		t.Errorf("after esc: detailOpen %v attention %v selected %q", m.detailOpen, m.attention, selSlug(m))
+	if m.specFocus || !m.attention || selSlug(m) != want {
+		t.Errorf("after esc: specFocus %v attention %v selected %q", m.specFocus, m.attention, selSlug(m))
 	}
 }
 
@@ -635,10 +635,15 @@ func TestAttentionDependencyJump(t *testing.T) {
 	specs[2].DependsOn = []string{"ready"}
 	m := attModel(t, specs, 120, 30)
 	m = press(t, m, "G", "enter", "j", "enter") // unfold BLOCKED, open its spec
-	if !m.detailOpen || selSlug(m) != "blocked" {
-		t.Fatalf("setup: detailOpen %v selected %q", m.detailOpen, selSlug(m))
+	if !m.specFocus || selSlug(m) != "blocked" {
+		t.Fatalf("setup: specFocus %v selected %q", m.specFocus, selSlug(m))
 	}
 	m.flipped[groupStart] = true
+	for i, l := range m.attLines() {
+		if l.spec == m.cursor {
+			m.sel = i
+		}
+	}
 	if m = press(t, m, "]", "enter"); selSlug(m) != "ready" || m.folded(groupStart) {
 		t.Errorf("jump selected %q, START NEXT folded %v", selSlug(m), m.folded(groupStart))
 	}
@@ -650,7 +655,7 @@ func TestAttentionDependencyJump(t *testing.T) {
 
 func TestAttentionFooterAndHelp(t *testing.T) {
 	m := attModel(t, attSpecs(), 200, 30)
-	want := "n back · enter fold/open · v view · e edit · y/Y copy · c advance · p project · ? help"
+	want := "n back · enter fold/open · v view · e edit · y/Y copy · c advance · tab spec · p project · ? help"
 	if got := footer(m); got != want {
 		t.Errorf("footer %q, want %q", got, want)
 	}
@@ -682,8 +687,8 @@ func TestAttentionNarrowLayout(t *testing.T) {
 		}
 	}
 	m = press(t, m, "j", "enter")
-	if !m.detailOpen || m.detail.Width() != 30 {
-		t.Errorf("detailOpen %v width %d", m.detailOpen, m.detail.Width())
+	if !m.specFocus || m.detail.Width() != 30 {
+		t.Errorf("specFocus %v width %d", m.specFocus, m.detail.Width())
 	}
 }
 

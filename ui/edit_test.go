@@ -96,7 +96,7 @@ func isNotice(cmd tea.Cmd) bool {
 
 func TestEditorDoneReloadsKeepsSelectionAndClampsScroll(t *testing.T) {
 	specs := draftSpecs(6)
-	m := press(t, start(t, specs, 120, 20), "j", "j", "j", "ctrl+d", "ctrl+d", "ctrl+d")
+	m := press(t, start(t, specs, 120, 20), "j", "j", "j", "tab", "ctrl+d", "ctrl+d", "ctrl+d")
 	if selected(m) != "spec-03" || m.detail.YOffset() == 0 {
 		t.Fatalf("setup: selected %s offset %d", selected(m), m.detail.YOffset())
 	}
@@ -122,7 +122,7 @@ func TestEditorDoneReloadsKeepsSelectionAndClampsScroll(t *testing.T) {
 
 func TestEditorDoneKeepsAnUnchangedSpecScroll(t *testing.T) {
 	specs := draftSpecs(6)
-	m := press(t, start(t, specs, 120, 20), "j", "ctrl+d", "ctrl+d")
+	m := press(t, start(t, specs, 120, 20), "j", "tab", "ctrl+d", "ctrl+d")
 	off := m.detail.YOffset()
 	next, _ := m.Update(viewDoneMsg{})
 	m = reload(t, next.(Model), slices.Clone(specs))
@@ -290,7 +290,7 @@ func TestEditAndCopyWorkInNarrowListAndDetail(t *testing.T) {
 		t.Errorf("narrow list: y notice %q", got.notice)
 	}
 	m = press(t, m, "enter")
-	if !m.detailOpen {
+	if !m.specFocus {
 		t.Fatal("detail did not open")
 	}
 	if got := press(t, m, "Y"); got.notice != "copied /store/proj/draft/spec-00.md" {

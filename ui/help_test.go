@@ -75,7 +75,7 @@ func TestHelpSwallowsOtherKeys(t *testing.T) {
 	}
 	closed := press(t, open, "?")
 	if closed.cursor != before.cursor || closed.filter != before.filter || closed.query != before.query ||
-		closed.detailOpen != before.detailOpen {
+		closed.specFocus != before.specFocus {
 		t.Errorf("state changed while help was open: cursor %d filter %q query %q",
 			closed.cursor, closed.filter, closed.query)
 	}
@@ -133,10 +133,10 @@ func TestHelpPopupFitsAndIsCentered(t *testing.T) {
 }
 
 func TestFooterStrings(t *testing.T) {
-	if got, want := footer(start(t, fixture(5), 200, 30)), "d/a/s/x/r status · n attention · ]/[ deps · v view · e edit · y/Y copy · c advance · p project · ? help"; got != want {
+	if got, want := footer(start(t, fixture(5), 200, 30)), "d/a/s/x/r status · n attention · ]/[ deps · v view · e edit · y/Y copy · c advance · tab spec · p project · ? help"; got != want {
 		t.Errorf("list footer %q, want %q", got, want)
 	}
-	if got, want := footer(press(t, start(t, fixture(5), 80, 24), "enter")), "esc back · ]/[ deps · v view · e edit · y/Y copy · c advance · ? help"; got != want {
+	if got, want := footer(press(t, start(t, fixture(5), 80, 24), "enter")), "]/[ deps · v view · e edit · y/Y copy · tab list · c advance · ? help"; got != want {
 		t.Errorf("detail footer %q, want %q", got, want)
 	}
 	for _, f := range []string{footerHelp, detailHelp, attentionHelp} {
@@ -249,7 +249,7 @@ func TestHelpCoversEveryKey(t *testing.T) {
 			}
 			switches++
 		case *ast.IfStmt:
-			if sel, ok := st.Cond.(*ast.SelectorExpr); ok && sel.Sel.Name == "detailOpen" {
+			if sel, ok := st.Cond.(*ast.SelectorExpr); ok && sel.Sel.Name == "specFocus" {
 				detail = caseKeys(st.Body)
 			}
 		}
@@ -266,7 +266,7 @@ func TestHelpCoversEveryKey(t *testing.T) {
 	skip := map[string]bool{"down": true, "up": true}
 	attentionNoop := map[string]bool{"d": true, "a": true, "s": true, "x": true, "r": true}
 	// Global keys that do nothing in the attention and waves views, which have no detail pane.
-	noDetail := map[string]bool{"]": true, "[": true, "enter": true, "ctrl+d": true, "ctrl+u": true}
+	noDetail := map[string]bool{}
 
 	check := func(view helpView, label string, ks []string, except map[string]bool) {
 		for _, k := range ks {

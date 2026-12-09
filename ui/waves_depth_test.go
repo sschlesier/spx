@@ -151,7 +151,7 @@ func TestWavesRendered120Columns(t *testing.T) {
 			t.Errorf("line %d:\n got %q\nwant %q", i, got[i], w)
 		}
 	}
-	const next = "h/l wave · j/k card · enter open · v view · e edit · y/Y copy · c advance · w back · ? help"
+	const next = "h/l wave · j/k card · enter open · v view · e edit · y/Y copy · c advance · tab spec · w back · ? help"
 	if f := strings.TrimRight(footer(m), " "); f != next {
 		t.Errorf("footer %q", f)
 	}

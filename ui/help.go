@@ -48,17 +48,19 @@ var legendRows = []helpRow{
 var helpRows = []helpRow{
 	{viewList, "Move", "j/k", "down / up"},
 	{viewAttention, "Move", "j/k", "down / up over headers and rows"},
-	{viewDetail, "Move", "j/k", "scroll"},
+	{viewDetail, "Move", "j/k", "scroll a line"},
 	{viewList, "Move", "g/G", "top / bottom"},
 	{viewAttention, "Move", "g/G", "first / last line"},
-	{viewList | viewDetail, "Move", "ctrl+d/u", "half page down / up in the detail"},
-	{viewList | viewDetail, "Move", "]/[", "next / previous dependency or child"},
-	{viewList, "Move", "enter", "open the spec, or jump to the highlighted dependency or child"},
-	{viewWaves, "Move", "enter", "open the spec"},
+	{viewDetail, "Move", "g/G", "top / bottom"},
+	{viewDetail, "Move", "ctrl+d/u", "half page down / up"},
+	{allViews, "Move", "tab", "switch between the list and the spec"},
+	{allViews, "Move", "]/[", "next / previous dependency or child, and focus the spec"},
+	{viewList, "Move", "enter/l", "focus the spec"},
+	{viewWaves, "Move", "enter", "focus the spec"},
 	{viewWaves, "Move", "h/l", "previous / next wave"},
 	{viewWaves, "Move", "j/k", "down / up in the wave"},
 	{viewWaves, "Move", "g/G", "top / bottom of the wave"},
-	{viewAttention, "Move", "enter", "fold or unfold a group, or open the spec"},
+	{viewAttention, "Move", "enter/l", "fold or unfold a group, or focus the spec"},
 	{viewDetail, "Move", "enter", "jump to the highlighted dependency or child"},
 
 	{viewList, "Filter", "d/a/s/x/r", "by status (letters as S above); r is ready to start"},
@@ -77,17 +79,17 @@ var helpRows = []helpRow{
 	{listViews, "View", "w", "waves of an epic, or of the epic a child belongs to"},
 	{viewWaves, "View", "w/esc", "back"},
 	{viewAttention, "View", "n/esc", "back to the list"},
-	{viewDetail, "View", "esc", "back"},
+	{viewDetail, "View", "esc/h", "back to the list"},
 	{allViews, "View", "?", "close this help"},
 	{allViews, "View", "q/ctrl+c", "quit"},
 }
 
 // Footer hints, joined by " · ".
 const (
-	footerHelp    = "d/a/s/x/r status · n attention · ]/[ deps · v view · e edit · y/Y copy · c advance · p project · ? help"
-	detailHelp    = "esc back · ]/[ deps · v view · e edit · y/Y copy · c advance · ? help"
-	attentionHelp = "n back · enter fold/open · v view · e edit · y/Y copy · c advance · p project · ? help"
-	wavesHelp     = "h/l wave · j/k card · enter open · v view · e edit · y/Y copy · c advance · w back · ? help"
+	footerHelp    = "d/a/s/x/r status · n attention · ]/[ deps · v view · e edit · y/Y copy · c advance · tab spec · p project · ? help"
+	detailHelp    = "]/[ deps · v view · e edit · y/Y copy · tab list · c advance · ? help"
+	attentionHelp = "n back · enter fold/open · v view · e edit · y/Y copy · c advance · tab spec · p project · ? help"
+	wavesHelp     = "h/l wave · j/k card · enter open · v view · e edit · y/Y copy · c advance · tab spec · w back · ? help"
 
 	// helpOpenHelp is the footer while the help popup is open.
 	helpOpenHelp = "? or esc close"
@@ -96,7 +98,7 @@ const (
 // helpView is the view that has the keys now.
 func (m Model) helpView() helpView {
 	switch {
-	case m.detailOpen:
+	case m.specFocus:
 		return viewDetail
 	case m.waves != nil:
 		return viewWaves

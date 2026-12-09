@@ -232,12 +232,12 @@ func TestWavesMovementAndEnter(t *testing.T) {
 		t.Errorf("l to the last column: %s", got)
 	}
 	m = press(t, m, "enter")
-	if !m.detailOpen || !strings.Contains(screen(m), "Title sub") {
+	if !m.specFocus || !strings.Contains(screen(m), "Title sub") {
 		t.Errorf("enter didn't open the detail:\n%s", screen(m))
 	}
 	m = press(t, m, "esc")
-	if m.detailOpen || m.waves == nil {
-		t.Errorf("esc from the detail should return to the view: detailOpen %v waves %v", m.detailOpen, m.waves)
+	if m.specFocus || m.waves == nil {
+		t.Errorf("esc from the detail should return to the view: specFocus %v waves %v", m.specFocus, m.waves)
 	}
 }
 

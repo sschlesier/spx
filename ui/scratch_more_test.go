@@ -19,7 +19,7 @@ func TestViewWorksInTheNarrowDetail(t *testing.T) {
 	_, m := newScratchEnv(t, "draft", "true")
 	narrow := send(t, m, tea_size(80, 20))
 	narrow = press(t, narrow, "enter")
-	if !narrow.detailOpen {
+	if !narrow.specFocus {
 		t.Fatal("detail did not open")
 	}
 	if got, cmd := pressCmd(t, narrow, "v"); cmd == nil || isNotice(cmd) || got.notice != "" {

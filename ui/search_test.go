@@ -134,7 +134,7 @@ func TestEmptyQueryShowsTheNormalList(t *testing.T) {
 
 func TestQueryChangeSelectsTheFirstRowFromTheTop(t *testing.T) {
 	m := start(t, fixture(10), 120, 20)
-	m = press(t, m, "j", "j", "ctrl+d")
+	m = press(t, m, "j", "j", "tab", "ctrl+d", "tab")
 	if m.cursor != 2 || m.detail.YOffset() == 0 {
 		t.Fatalf("setup: cursor %d, detail offset %d", m.cursor, m.detail.YOffset())
 	}

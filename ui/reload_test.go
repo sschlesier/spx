@@ -83,7 +83,7 @@ func TestSelectionFollowsAMovedSpec(t *testing.T) {
 }
 
 func TestDeletedSpecSelectsTheSameIndex(t *testing.T) {
-	m := press(t, start(t, fixture(5), 120, 20), "j", "j", "ctrl+d")
+	m := press(t, start(t, fixture(5), 120, 20), "j", "j", "tab", "ctrl+d")
 	specs := fixture(5)
 	m = reload(t, m, append(specs[:2:2], specs[3:]...))
 	if m.cursor != 2 || selected(m) != "spec-03" {
@@ -113,7 +113,7 @@ func TestDeletedSpecSelectsTheSameIndex(t *testing.T) {
 }
 
 func TestUnchangedSpecKeepsScroll(t *testing.T) {
-	m := press(t, start(t, fixture(5), 120, 20), "j", "ctrl+d", "ctrl+d")
+	m := press(t, start(t, fixture(5), 120, 20), "j", "tab", "ctrl+d", "ctrl+d")
 	off := m.detail.YOffset()
 	specs := fixture(5)
 	specs[4].Title = "Edited elsewhere"
@@ -134,7 +134,7 @@ func TestUnchangedSpecKeepsScroll(t *testing.T) {
 }
 
 func TestChangedSpecClampsScroll(t *testing.T) {
-	m := press(t, start(t, fixture(3), 120, 20), "ctrl+d", "ctrl+d", "ctrl+d", "ctrl+d")
+	m := press(t, start(t, fixture(3), 120, 20), "tab", "ctrl+d", "ctrl+d", "ctrl+d", "ctrl+d")
 	if m.detail.YOffset() < 20 {
 		t.Fatalf("setup: offset %d", m.detail.YOffset())
 	}
@@ -150,7 +150,7 @@ func TestChangedSpecClampsScroll(t *testing.T) {
 }
 
 func TestNoChangeLeavesTheViewAlone(t *testing.T) {
-	m := press(t, start(t, fixture(5), 120, 20), "j", "ctrl+d")
+	m := press(t, start(t, fixture(5), 120, 20), "j", "tab", "ctrl+d")
 	before, off := m.View().Content, m.detail.YOffset()
 	m, cmd := reloaded(t, m, fixture(5))
 	if cmd != nil {
@@ -197,12 +197,12 @@ func TestFullWidthDetailAcrossReload(t *testing.T) {
 	specs := fixture(3)
 	specs[1].Title = "Still here"
 	m = reload(t, m, specs)
-	if !m.detailOpen || !strings.Contains(screen(m), "Still here") {
+	if !m.specFocus || !strings.Contains(screen(m), "Still here") {
 		t.Fatalf("detail should stay open on its edited spec:\n%s", screen(m))
 	}
 	specs = fixture(3)
 	m = reload(t, m, append(specs[:1:1], specs[2:]...))
-	if m.detailOpen || !strings.Contains(screen(m), "Spec number 00") {
+	if m.specFocus || !strings.Contains(screen(m), "Spec number 00") {
 		t.Fatalf("detail should close when its spec is gone:\n%s", screen(m))
 	}
 }

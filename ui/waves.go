@@ -62,7 +62,7 @@ func (m Model) openWaves() (tea.Model, tea.Cmd) {
 	}
 	m.waves = &wavesState{epic: epic, origin: sel, wasAttention: m.attention}
 	m.attention = false
-	m.detailOpen, m.hl, m.offset = false, "", 0
+	m.specFocus, m.hl, m.offset = false, "", 0
 	p := m.wavePlan()
 	m.specs, m.cursor = p.cards, 0
 	if p.pick != nil {
@@ -79,7 +79,7 @@ func (m *Model) closeWaves() {
 	w := m.waves
 	m.waves = nil
 	m.attention = w.wasAttention
-	m.detailOpen, m.hl, m.offset = false, "", 0
+	m.specFocus, m.hl, m.offset = false, "", 0
 	rows := m.visible()
 	target := w.origin
 	if find(rows, w.epic) >= 0 {
@@ -118,7 +118,7 @@ func (m *Model) reflowWaves() {
 		m.cursor = i
 	} else {
 		m.cursor, m.hl = max(0, min(oldCur, len(p.cards)-1)), ""
-		m.detailOpen = false
+		m.specFocus = false
 	}
 	m.scrollWaves()
 	m.renderDetail()
@@ -147,10 +147,7 @@ func (m *Model) wavesKey(k string) {
 			m.selectRow(m.wavePlan().cols[m.selWave()].hi - 1)
 		}
 	case "enter":
-		if len(m.specs) > 0 {
-			m.detailOpen = true
-			m.layout()
-		}
+		m.focusSpec()
 	}
 	m.scrollWaves()
 }
