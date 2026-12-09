@@ -403,3 +403,57 @@ func TestACommandThatWritesMovesALegacyPinToSpx(t *testing.T) {
 		t.Errorf(".spx = %q", got)
 	}
 }
+
+func commitAll(t *testing.T, root, msg string) {
+	t.Helper()
+	for _, args := range [][]string{{"add", "-A"}, {"commit", "-qm", msg}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+	}
+}
+
+func TestNewLeavesALegacyPinAlone(t *testing.T) {
+	root := gitStore(t)
+	main, _ := repo(t, "p")
+	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("/elsewhere\n"), 0o644)
+	commitAll(t, root, "legacy")
+	if r := runCLI(t, main, "new", "p", writeDraft(t, "Legacy")); r.code != 0 {
+		t.Fatalf("%+v", r)
+	}
+	if got, _ := os.ReadFile(filepath.Join(root, "p", ".spx")); string(got) != "repo: /elsewhere\n" {
+		t.Errorf(".spx = %q: the legacy pin was replaced or pinned again", got)
+	}
+}
+
+func TestBothPinFilesLeaveRepoAloneOnWrites(t *testing.T) {
+	root := gitStore(t)
+	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("/old\n"), 0o644)
+	os.WriteFile(filepath.Join(root, "p", ".spx"), []byte("repo: /new\n"), 0o644)
+	commitAll(t, root, "both")
+	if r := runCLI(t, t.TempDir(), "log", "p/one", "note"); r.code != 0 {
+		t.Fatalf("%+v", r)
+	}
+	if got, err := os.ReadFile(filepath.Join(root, "p", ".repo")); err != nil || string(got) != "/old\n" {
+		t.Errorf(".repo = %q, %v", got, err)
+	}
+	files, _ := exec.Command("git", "-C", root, "show", "--no-renames", "--name-only", "--format=", "HEAD").Output()
+	if strings.Contains(string(files), ".repo") || strings.Contains(string(files), ".spx") {
+		t.Errorf("commit files %q", files)
+	}
+}
+
+func TestDropAlsoMovesALegacyPin(t *testing.T) {
+	root := gitStore(t)
+	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("/somewhere\n"), 0o644)
+	commitAll(t, root, "legacy")
+	if r := runCLI(t, t.TempDir(), "drop", "p/one", "no"); r.code != 0 {
+		t.Fatalf("%+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(root, "p", ".repo")); err == nil {
+		t.Error(".repo remains")
+	}
+	if got, _ := os.ReadFile(filepath.Join(root, "p", ".spx")); string(got) != "repo: /somewhere\n" {
+		t.Errorf(".spx = %q", got)
+	}
+}
