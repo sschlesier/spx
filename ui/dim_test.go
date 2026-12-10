@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/glamour/v2/styles"
+	"github.com/charmbracelet/x/ansi"
 
 	"spx/store"
 )
@@ -51,8 +52,11 @@ func TestUnfocusedSelectedRowIsLowerContrastThanFocused(t *testing.T) {
 	if !strings.Contains(focused, "\x1b[7") {
 		t.Fatalf("focused selected row is not reverse video: %q", focused)
 	}
-	if !strings.Contains(row, "\x1b[7;2") {
-		t.Fatalf("unfocused selected row is not reverse + faint: %q", row)
+	if !strings.Contains(row, "\x1b[1;4") || strings.Contains(row, "[7") || strings.Contains(row, ";7") {
+		t.Fatalf("unfocused selected row is not bold + underline without reverse: %q", row)
+	}
+	if strings.Contains(next, "\x1b[1;4") {
+		t.Fatalf("unselected row is bold + underline: %q", next)
 	}
 	if strings.Contains(next, ";7") || strings.Contains(next, "[7") {
 		t.Fatalf("unselected row looks selected: %q", next)
@@ -77,6 +81,7 @@ func contextRowModel(t *testing.T, width int) Model {
 	specs := []store.Spec{
 		{Project: "proj", Status: "draft", Slug: "epic", Title: "Umbrella", Type: "epic", Priority: 2},
 		{Project: "proj", Status: "draft", Slug: "kid", Title: "Zebra kid", Type: "feature", Parent: "epic", Priority: 2},
+		{Project: "proj", Status: "draft", Slug: "kid2", Title: "Zebra two", Type: "feature", Parent: "epic", Priority: 3},
 	}
 	m := New("/store", specs, styles.AsciiStyle)
 	m.query = "zebra"
@@ -89,10 +94,10 @@ func TestUnfocusedListKeepsFilterDimmingAndMarks(t *testing.T) {
 	var umbrella, kid string
 	for _, l := range bodyLines(m.render()) {
 		l, _ = panes(l)
-		switch {
-		case strings.Contains(l, "Umbrella"):
+		switch plain := ansi.Strip(l); {
+		case strings.Contains(plain, "Umbrella"):
 			umbrella = l
-		case strings.Contains(l, "Zebra"):
+		case strings.Contains(plain, "Zebra two"): // the selected row is "Zebra kid"
 			kid = l
 		}
 	}
@@ -108,7 +113,7 @@ func TestUnfocusedListKeepsFilterDimmingAndMarks(t *testing.T) {
 	if !strings.Contains(kid, "33mZebra") {
 		t.Fatalf("filter match mark is lost: %q", kid)
 	}
-	if !strings.Contains(kid, "2;33m●") {
+	if !strings.Contains(kid, "\x1b[33m●") {
 		t.Fatalf("state glyph color is lost: %q", kid)
 	}
 }

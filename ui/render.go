@@ -20,7 +20,7 @@ import (
 var (
 	selectedStyle = lipgloss.NewStyle().Reverse(true)
 	// restingStyle is the selected row while the list does not have focus.
-	restingStyle = lipgloss.NewStyle().Reverse(true).Faint(true)
+	restingStyle = lipgloss.NewStyle().Bold(true).Underline(true)
 	// accentStyle draws the separator between the panes while the spec has focus.
 	accentStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	titleStyle  = lipgloss.NewStyle().Bold(true)
