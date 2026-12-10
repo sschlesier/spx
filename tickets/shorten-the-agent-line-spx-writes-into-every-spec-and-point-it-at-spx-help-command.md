@@ -6,7 +6,7 @@ priority: 2
 depends-on: [add-spx-help-brief-and-spx-help-command-so-agents-read-a-short-guide-instead-of-the-whole-one]
 parent:
 approved: "Scott Schlesier, 2026-12-09: New agent: line names spx help <command> and --brief, requires neither, drops --skill; no sweep of existing specs. Cold read: not run"
-status: in-review
+status: done
 ---
 
 Every spec spx writes carries a short `agent:` line that tells an agent to use `spx` for store steps and to look up one command with `spx help <command>`, instead of an instruction to run the whole `spx help --skill` guide first.
@@ -36,3 +36,4 @@ Every spec spx writes carries a short `agent:` line that tells an agent to use `
 - 2026-12-09: Started on branch shorten-agent-line
 - 2026-12-09: Implemented on branch shorten-agent-line; go vet, go test and go build pass.
 - 2026-12-09: Status: in-review
+- 2026-12-09: Status: done: Reviewed round 1: all five criteria verified; cold verify found one test weakened by the new text, fixed
