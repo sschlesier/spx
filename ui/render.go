@@ -18,12 +18,8 @@ import (
 
 var (
 	selectedStyle = lipgloss.NewStyle().Reverse(true)
-	// restingStyle is the selected row while the list does not have focus: a soft terminal-relative
-	// background (ANSI bright black) in place of reverse video.
-	restingStyle = lipgloss.NewStyle().Background(lipgloss.Color("8")).Faint(true)
-	// mutedStyle is a non-matching row in the list while the list does not have focus; faint
-	// alone would not set it apart from the matching rows.
-	mutedStyle = lipgloss.NewStyle().Faint(true).Foreground(lipgloss.Color("8"))
+	// restingStyle is the selected row while the list does not have focus.
+	restingStyle = lipgloss.NewStyle().Reverse(true).Faint(true)
 	// accentStyle draws the separator between the panes while the spec has focus.
 	accentStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	titleStyle  = lipgloss.NewStyle().Bold(true)
@@ -132,9 +128,9 @@ func (m Model) render() string {
 		list := fit(m.listView(), m.listWidth(), m.bodyHeight())
 		detail := fit(m.detail.View(), m.detail.Width(), m.bodyHeight())
 		if m.specFocus {
-			list = fainted(list)
+			list = tinted(list)
 		} else {
-			detail = fainted(detail)
+			detail = tinted(detail)
 		}
 		body = lipgloss.JoinHorizontal(lipgloss.Top, list, sepStyle.Render(sep), detail)
 	case m.specFocus:
@@ -283,9 +279,6 @@ func (m Model) listView() string {
 		base := lipgloss.NewStyle()
 		if !matching[specKey{m.specs[i].Project, m.specs[i].Slug}] {
 			base = dimStyle
-			if m.split() && m.specFocus {
-				base = mutedStyle
-			}
 		}
 		if i == m.cursor {
 			base = selectedStyle
@@ -560,18 +553,21 @@ func prefixAt(prefixes []string, i int) string {
 	return ""
 }
 
-// faintEnds matches an SGR sequence that ends faint: a reset (with or without further
-// parameters) or the normal-intensity code.
-var faintEnds = regexp.MustCompile(`\x1b\[(?:0?|0;[0-9;]*|22)m`)
+// tintEnds matches an SGR sequence that ends a background tint: a reset (with or without
+// further parameters) or the default-background code.
+var tintEnds = regexp.MustCompile(`\x1b\[(?:0?|0;[0-9;]*|49)m`)
 
-// fainted draws every line of s faint, re-asserting faint after each sequence inside the line
-// that ends it.
-func fainted(s string) string {
-	const on = "\x1b[2m"
+// tintOn sets the unfocused pane's background to ANSI bright black, which follows the
+// terminal's theme.
+const tintOn = "\x1b[100m"
+
+// tinted fills every line of s with the tint, re-asserting it after each sequence inside the
+// line that ends it.
+func tinted(s string) string {
 	lines := strings.Split(s, "\n")
 	for i, l := range lines {
-		l = faintEnds.ReplaceAllStringFunc(l, func(seq string) string { return seq + on })
-		lines[i] = on + l + "\x1b[0m"
+		l = tintEnds.ReplaceAllStringFunc(l, func(seq string) string { return seq + tintOn })
+		lines[i] = tintOn + l + "\x1b[0m"
 	}
 	return strings.Join(lines, "\n")
 }
