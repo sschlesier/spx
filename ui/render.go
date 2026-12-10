@@ -129,7 +129,7 @@ func (m Model) render() string {
 		list := fit(m.listView(), m.listWidth(), m.bodyHeight())
 		detail := fit(m.detail.View(), m.detail.Width(), m.bodyHeight())
 		if m.specFocus {
-			list = tinted(list)
+			list = dimmed(list)
 		}
 		body = lipgloss.JoinHorizontal(lipgloss.Top, list, sepStyle.Render(sep), detail)
 	case m.specFocus:
@@ -555,49 +555,62 @@ func prefixAt(prefixes []string, i int) string {
 // sgrSeq matches an SGR sequence and captures its parameters.
 var sgrSeq = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
 
-// dropsTint reports that an SGR parameter list leaves the background at the terminal's default:
-// it resets (empty or 0) or selects the default background (49), and no background is set after.
-func dropsTint(params string) bool {
-	dropped := false
+// stripForeground returns an SGR parameter list without its foreground colors (backgrounds and
+// attributes stay), and whether the list resets (empty or 0), which also drops the grey.
+func stripForeground(params string) (kept string, reset bool) {
 	f := strings.Split(params, ";")
+	var out []string
 	for i := 0; i < len(f); i++ {
-		switch n, _ := strconv.Atoi(f[i]); {
-		case f[i] == "" || n == 0 || n == 49:
-			dropped = true
-		case n >= 40 && n <= 47 || n >= 100 && n <= 107:
-			dropped = false
-		case n == 48:
-			dropped = false
-			i += 2 // 48;5;n
-			if i-1 < len(f) && f[i-1] == "2" {
-				i += 2 // 48;2;r;g;b
+		n, _ := strconv.Atoi(f[i])
+		switch {
+		case f[i] == "" || n == 0:
+			reset = true
+			out = append(out, f[i])
+		case n == 38 || n == 48:
+			j := i + 1
+			if j < len(f) && f[j] == "5" {
+				j += 2 // 5;n
+			} else if j < len(f) && f[j] == "2" {
+				j += 4 // 2;r;g;b
 			}
-		case n == 38:
-			i += 2 // 38;5;n
-			if i-1 < len(f) && f[i-1] == "2" {
-				i += 2 // 38;2;r;g;b
+			j = min(j, len(f))
+			if n == 48 {
+				out = append(out, f[i:j]...)
 			}
+			i = j - 1
+		case n >= 30 && n <= 39 || n >= 90 && n <= 97:
+		default:
+			out = append(out, f[i])
 		}
 	}
-	return dropped
+	return strings.Join(out, ";"), reset
 }
 
-// tintOn sets the unfocused list's background to ANSI bright black, which follows the
-// terminal's theme.
-const tintOn = "\x1b[100m"
+// dimOn sets the unfocused list's text to a flat grey; its background is left alone.
+const dimOn = "\x1b[38;5;244m"
 
-// tinted fills every line of s with the tint, re-asserting it after each sequence inside the
-// line that leaves the background at the default.
-func tinted(s string) string {
+// dimmed paints every foreground in s the same grey, so the unfocused list recedes without
+// touching its background. Attributes (bold, underline, faint) and backgrounds are kept; the
+// grey is re-asserted after each sequence that resets.
+func dimmed(s string) string {
 	lines := strings.Split(s, "\n")
 	for i, l := range lines {
 		l = sgrSeq.ReplaceAllStringFunc(l, func(seq string) string {
-			if dropsTint(sgrSeq.FindStringSubmatch(seq)[1]) {
-				return seq + tintOn
+			params := sgrSeq.FindStringSubmatch(seq)[1]
+			kept, reset := stripForeground(params)
+			out := seq
+			if kept != params {
+				out = ""
+				if kept != "" {
+					out = "\x1b[" + kept + "m"
+				}
 			}
-			return seq
+			if reset {
+				out += dimOn
+			}
+			return out
 		})
-		lines[i] = tintOn + l + "\x1b[0m"
+		lines[i] = dimOn + l + "\x1b[0m"
 	}
 	return strings.Join(lines, "\n")
 }
