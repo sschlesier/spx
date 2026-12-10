@@ -65,7 +65,7 @@ func TestEditOnlyAgentLineDiffersCommitsNothingAndKeepsApproval(t *testing.T) {
 	h := head(t, root)
 	for name, in := range map[string]string{
 		"missing":  approvedSpec,
-		"reworded": strings.Replace(stamped(approvedSpec), "STOP", "please", 1),
+		"reworded": strings.Replace(stamped(approvedSpec), "Use spx", "please use spx", 1),
 	} {
 		res, err := EditBase(root, specAt(root, "approved", "full"), []byte(in), "")
 		if err != nil || !res.Unchanged || res.Demoted {
