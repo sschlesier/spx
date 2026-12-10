@@ -9,7 +9,7 @@ approved: "Scott Schlesier, 2026-12-09: Scott Schlesier, 2026-12-09: Tint only t
 accepted:
 pr:
 path:
-status: in-review
+status: done
 ---
 
 In `spx`'s split layout, only the list pane is ever drawn on the tinted background (while the spec has focus). The spec pane is always drawn normally, so its text stays easy to read while browsing the list.
@@ -48,3 +48,4 @@ The previous change tinted whichever pane lacked focus. While the list has focus
 - 2026-12-09: Started on branch tint-list-pane-only
 - 2026-12-09: Implemented: spec pane never tinted; list tinted only while spec has focus. go vet and go test pass.
 - 2026-12-09: Status: in-review
+- 2026-12-09: Status: done: Reviewed round 1: all criteria verified, no open items
