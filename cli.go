@@ -66,7 +66,7 @@ var commands = []command{
 	},
 	{
 		Name:     "edit",
-		Brief:    "replace a draft or approved spec from a file",
+		Brief:    "replace a draft or approved spec from a file; take `spx rev` before reading, pass --base",
 		Synopsis: `spx edit <slug> <file> [--base <rev>]`,
 		Effect:   "Replace a draft or approved spec's content with <file> and commit it.",
 		Rule:     "Refine a spec by editing a copy outside the store and passing it here. The file is the whole spec with a usable `title:` (exit 2 otherwise). Keep every existing Log line unchanged and in order, and the spx-filled fields as stored, or it exits 3. On an approved spec, changing the Outcome, Acceptance criteria, Design or Boundaries clears the approval and moves it to draft/. Take the spec's revision with `spx rev` before you read it and pass it as `--base`: if the spec changed since, nothing is written and it exits 4, so read the spec again and redo the edit.",
@@ -78,7 +78,7 @@ var commands = []command{
 	},
 	{
 		Name:     "rev",
-		Brief:    "print a spec's revision, for --base",
+		Brief:    "print a spec's revision, to pass as --base to edit or amend",
 		Synopsis: "spx rev <slug>",
 		Effect:   "Print the revision of the spec as stored now.",
 		Rule:     "Run before you read a spec you will hand back with `spx edit` or `spx amend`, and pass the revision as `--base`. It prints one line, changes whenever the stored file changes, and writes nothing. Dropped specs exit 1 like the other commands.",
@@ -161,7 +161,7 @@ var commands = []command{
 	},
 	{
 		Name:     "amend",
-		Brief:    "change a started spec (the user's yes)",
+		Brief:    "change a started spec (the user's yes); take `spx rev` before reading, pass --base",
 		Synopsis: `spx amend <slug> <file> "<reason>" [--base <rev>]`,
 		Effect:   "Replace a started spec's content with <file>, log why, and commit it.",
 		Rule:     "Run only after the user said yes to changing the Outcome, criteria, Design or Boundaries of a started spec; spx records the change, it never decides one. Edit a copy outside the store and pass it here with the reason as one line. Same file rules as `spx edit`, including `--base <rev>` from `spx rev`; a spec that is not started exits 3.",
