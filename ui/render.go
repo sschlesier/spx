@@ -17,8 +17,12 @@ import (
 
 var (
 	selectedStyle = lipgloss.NewStyle().Reverse(true)
-	// restingStyle is the selected row while the list does not have focus.
-	restingStyle = lipgloss.NewStyle().Reverse(true).Faint(true)
+	// restingStyle is the selected row while the list does not have focus: a soft terminal-relative
+	// background (ANSI bright black) in place of reverse video.
+	restingStyle = lipgloss.NewStyle().Background(lipgloss.Color("8")).Faint(true)
+	// mutedStyle is a non-matching row in the list while the list does not have focus; faint
+	// alone would not set it apart from the matching rows.
+	mutedStyle = lipgloss.NewStyle().Faint(true).Foreground(lipgloss.Color("8"))
 	// accentStyle draws the separator between the panes while the spec has focus.
 	accentStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	titleStyle  = lipgloss.NewStyle().Bold(true)
@@ -124,10 +128,14 @@ func (m Model) render() string {
 		if m.specFocus {
 			sepStyle = accentStyle
 		}
-		body = lipgloss.JoinHorizontal(lipgloss.Top,
-			fit(m.listView(), m.listWidth(), m.bodyHeight()),
-			sepStyle.Render(sep),
-			fit(m.detail.View(), m.detail.Width(), m.bodyHeight()))
+		list := fit(m.listView(), m.listWidth(), m.bodyHeight())
+		detail := fit(m.detail.View(), m.detail.Width(), m.bodyHeight())
+		if m.specFocus {
+			list = fainted(list)
+		} else {
+			detail = fainted(detail)
+		}
+		body = lipgloss.JoinHorizontal(lipgloss.Top, list, sepStyle.Render(sep), detail)
 	case m.specFocus:
 		body = fit(m.detail.View(), m.width, m.bodyHeight())
 	case m.waves != nil:
@@ -274,6 +282,9 @@ func (m Model) listView() string {
 		base := lipgloss.NewStyle()
 		if !matching[specKey{m.specs[i].Project, m.specs[i].Slug}] {
 			base = dimStyle
+			if m.split() && m.specFocus {
+				base = mutedStyle
+			}
 		}
 		if i == m.cursor {
 			base = selectedStyle
@@ -549,6 +560,18 @@ func prefixAt(prefixes []string, i int) string {
 }
 
 // fit pads or cuts s to exactly width x height cells, so panes line up when joined.
+// fainted draws every line of s faint, re-asserting faint after each reset inside the line.
+func fainted(s string) string {
+	const on = "\x1b[2m"
+	lines := strings.Split(s, "\n")
+	for i, l := range lines {
+		l = strings.ReplaceAll(l, "\x1b[0m", "\x1b[0m"+on)
+		l = strings.ReplaceAll(l, "\x1b[m", "\x1b[m"+on)
+		lines[i] = on + l + "\x1b[0m"
+	}
+	return strings.Join(lines, "\n")
+}
+
 func fit(s string, width, height int) string {
 	lines := strings.Split(s, "\n")
 	if len(lines) > height {
