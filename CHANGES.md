@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.1
+
+- Tint only the list pane in the split layout, never the spec pane
+- Dim the unfocused list's text instead of tinting its background
+
 ## 2.4.0
 
 - Add `tab` to move focus between the list and the spec, so j/k and enter work the same in the wide and narrow layouts
