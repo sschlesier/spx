@@ -21,15 +21,15 @@ func panes(l string) (list, spec string) {
 	return list, spec
 }
 
-func TestSplitTintsTheUnfocusedPane(t *testing.T) {
+func TestSplitTintsOnlyTheUnfocusedList(t *testing.T) {
 	m := start(t, fixture(3), 120, 20)
 	for _, l := range bodyLines(m.render())[:3] {
 		list, spec := panes(l)
 		if strings.Contains(list, tintOn) {
 			t.Fatalf("list focused: list tinted in %q", l)
 		}
-		if !strings.Contains(spec, tintOn) {
-			t.Fatalf("list focused: spec pane not tinted in %q", l)
+		if strings.Contains(spec, tintOn) {
+			t.Fatalf("list focused: spec pane tinted in %q", l)
 		}
 	}
 	for _, l := range bodyLines(press(t, m, "tab").render())[:3] {
