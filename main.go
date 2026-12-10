@@ -22,7 +22,7 @@ const (
 	description = "Browse the spec store in the terminal, limited to one project if named.\n" +
 		"-d, -a and -s print the draft, approved or started specs instead, one per line.\n" +
 		"-r prints the approved specs whose dependencies are all done.\n" +
-		"--version prints the version. spx help --skill prints a guide to the store for agents."
+		"--version prints the version. spx help --brief prints a short guide to the store for agents, spx help <command> one command's detail, spx help --skill the whole guide."
 )
 
 // version is the release tag, set at build time with -ldflags "-X main.version=<tag>".

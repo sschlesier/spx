@@ -19,16 +19,17 @@ type ExitCode struct {
 	Code    int
 	Name    string
 	Meaning string
+	Brief   string // what to do on this code, for `spx help --brief`
 }
 
 // ExitCodes lists every exit code once. The CLI maps errors with it and the agent guide renders it.
 var ExitCodes = []ExitCode{
-	{CodeOK, "success", "the command did what it says"},
-	{CodeNotFound, "not found", "the store, project, slug, or an input file given to a command does not exist"},
-	{CodeUsage, "usage error", "the arguments are wrong; the command's usage is printed"},
-	{CodeWrongStatus, "wrong status", "the transition isn't allowed from the spec's current status, or a precondition on the spec fails"},
-	{CodeConflict, "store conflict", "the store isn't a git repo, isn't on main, has a .git/index.lock, a touched path has an uncommitted change, or a --base is not the spec's current revision"},
-	{CodeTool, "tool failure", "git is missing, fails for another reason, or lacks configuration a command needs (such as user.name)"},
+	{CodeOK, "success", "the command did what it says", "carry on"},
+	{CodeNotFound, "not found", "the store, project, slug, or an input file given to a command does not exist", "check the slug or path with the user"},
+	{CodeUsage, "usage error", "the arguments are wrong; the command's usage is printed", "fix the arguments and rerun"},
+	{CodeWrongStatus, "wrong status", "the transition isn't allowed from the spec's current status, or a precondition on the spec fails", "report it; the status doesn't allow the step"},
+	{CodeConflict, "store conflict", "the store isn't a git repo, isn't on main, has a .git/index.lock, a touched path has an uncommitted change, or a --base is not the spec's current revision", "stale --base: rerun `spx rev`, reread, redo; else report"},
+	{CodeTool, "tool failure", "git is missing, fails for another reason, or lacks configuration a command needs (such as user.name)", "report it; git needs fixing first"},
 }
 
 // Error is a failure that carries the exit code the CLI reports.
