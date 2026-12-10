@@ -10,7 +10,9 @@ import (
 var agentLine = "agent: " + yamlScalar(AgentNote)
 
 func TestAgentNoteIsShortAndPointsAtTheGuide(t *testing.T) {
-	if !strings.Contains(AgentNote, "`spx help --skill`") || len(AgentNote) > 160 || strings.Contains(AgentNote, "\n") {
+	if !strings.Contains(AgentNote, "`spx help <command>`") || !strings.Contains(AgentNote, "`spx help --brief`") ||
+		strings.Contains(AgentNote, "--skill") || !strings.Contains(AgentNote, "Use spx for every store step; never edit the store by hand.") ||
+		len(AgentNote) > 300 || strings.Contains(AgentNote, "\n") {
 		t.Errorf("AgentNote = %q", AgentNote)
 	}
 	if !strings.HasPrefix(agentLine, `agent: "`) {
@@ -63,7 +65,7 @@ func TestEditOnlyAgentLineDiffersCommitsNothingAndKeepsApproval(t *testing.T) {
 	h := head(t, root)
 	for name, in := range map[string]string{
 		"missing":  approvedSpec,
-		"reworded": strings.Replace(stamped(approvedSpec), "STOP", "please", 1),
+		"reworded": strings.Replace(stamped(approvedSpec), "Use spx", "please use spx", 1),
 	} {
 		res, err := EditBase(root, specAt(root, "approved", "full"), []byte(in), "")
 		if err != nil || !res.Unchanged || res.Demoted {

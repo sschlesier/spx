@@ -120,7 +120,7 @@ Frontmatter you write: ` + "`title`, `type`, `priority`, `depends-on`" + ` (a li
 
 Frontmatter spx fills: ` + "`approved`" + ` (who approved, when, and what), ` + "`status`, `accepted`, `pr` and `path`" + `.
 Leave them empty in a new spec; in an edit, copy them unchanged from the stored spec.
-` + "`agent`" + ` is the first frontmatter line, an instruction to run ` + "`spx help --skill`" + `; spx writes it on
+` + "`agent`" + ` is the first frontmatter line, a short note to use spx for store steps, pointing at ` + "`spx help <command>`" + ` and ` + "`spx help --brief`" + `; spx writes it on
 every new, edit and amend, so leave it out of a new spec and don't change it.
 
 Body, written by you: an Outcome paragraph first, then ` + "`## Acceptance criteria`, `## Verification`" + `,
