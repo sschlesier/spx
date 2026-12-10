@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"image/color"
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -559,19 +560,23 @@ func prefixAt(prefixes []string, i int) string {
 	return ""
 }
 
-// fit pads or cuts s to exactly width x height cells, so panes line up when joined.
-// fainted draws every line of s faint, re-asserting faint after each reset inside the line.
+// faintEnds matches an SGR sequence that ends faint: a reset (with or without further
+// parameters) or the normal-intensity code.
+var faintEnds = regexp.MustCompile(`\x1b\[(?:0?|0;[0-9;]*|22)m`)
+
+// fainted draws every line of s faint, re-asserting faint after each sequence inside the line
+// that ends it.
 func fainted(s string) string {
 	const on = "\x1b[2m"
 	lines := strings.Split(s, "\n")
 	for i, l := range lines {
-		l = strings.ReplaceAll(l, "\x1b[0m", "\x1b[0m"+on)
-		l = strings.ReplaceAll(l, "\x1b[m", "\x1b[m"+on)
+		l = faintEnds.ReplaceAllStringFunc(l, func(seq string) string { return seq + on })
 		lines[i] = on + l + "\x1b[0m"
 	}
 	return strings.Join(lines, "\n")
 }
 
+// fit pads or cuts s to exactly width x height cells, so panes line up when joined.
 func fit(s string, width, height int) string {
 	lines := strings.Split(s, "\n")
 	if len(lines) > height {
