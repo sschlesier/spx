@@ -3,6 +3,8 @@ package ui
 import (
 	"fmt"
 	"image/color"
+	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -18,7 +20,7 @@ import (
 var (
 	selectedStyle = lipgloss.NewStyle().Reverse(true)
 	// restingStyle is the selected row while the list does not have focus.
-	restingStyle = lipgloss.NewStyle().Reverse(true).Faint(true)
+	restingStyle = lipgloss.NewStyle().Bold(true).Underline(true)
 	// accentStyle draws the separator between the panes while the spec has focus.
 	accentStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	titleStyle  = lipgloss.NewStyle().Bold(true)
@@ -124,10 +126,14 @@ func (m Model) render() string {
 		if m.specFocus {
 			sepStyle = accentStyle
 		}
-		body = lipgloss.JoinHorizontal(lipgloss.Top,
-			fit(m.listView(), m.listWidth(), m.bodyHeight()),
-			sepStyle.Render(sep),
-			fit(m.detail.View(), m.detail.Width(), m.bodyHeight()))
+		list := fit(m.listView(), m.listWidth(), m.bodyHeight())
+		detail := fit(m.detail.View(), m.detail.Width(), m.bodyHeight())
+		if m.specFocus {
+			list = tinted(list)
+		} else {
+			detail = tinted(detail)
+		}
+		body = lipgloss.JoinHorizontal(lipgloss.Top, list, sepStyle.Render(sep), detail)
 	case m.specFocus:
 		body = fit(m.detail.View(), m.width, m.bodyHeight())
 	case m.waves != nil:
@@ -546,6 +552,56 @@ func prefixAt(prefixes []string, i int) string {
 		return prefixes[i]
 	}
 	return ""
+}
+
+// sgrSeq matches an SGR sequence and captures its parameters.
+var sgrSeq = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
+
+// dropsTint reports that an SGR parameter list leaves the background at the terminal's default:
+// it resets (empty or 0) or selects the default background (49), and no background is set after.
+func dropsTint(params string) bool {
+	dropped := false
+	f := strings.Split(params, ";")
+	for i := 0; i < len(f); i++ {
+		switch n, _ := strconv.Atoi(f[i]); {
+		case f[i] == "" || n == 0 || n == 49:
+			dropped = true
+		case n >= 40 && n <= 47 || n >= 100 && n <= 107:
+			dropped = false
+		case n == 48:
+			dropped = false
+			i += 2 // 48;5;n
+			if i-1 < len(f) && f[i-1] == "2" {
+				i += 2 // 48;2;r;g;b
+			}
+		case n == 38:
+			i += 2 // 38;5;n
+			if i-1 < len(f) && f[i-1] == "2" {
+				i += 2 // 38;2;r;g;b
+			}
+		}
+	}
+	return dropped
+}
+
+// tintOn sets the unfocused pane's background to ANSI bright black, which follows the
+// terminal's theme.
+const tintOn = "\x1b[100m"
+
+// tinted fills every line of s with the tint, re-asserting it after each sequence inside the
+// line that leaves the background at the default.
+func tinted(s string) string {
+	lines := strings.Split(s, "\n")
+	for i, l := range lines {
+		l = sgrSeq.ReplaceAllStringFunc(l, func(seq string) string {
+			if dropsTint(sgrSeq.FindStringSubmatch(seq)[1]) {
+				return seq + tintOn
+			}
+			return seq
+		})
+		lines[i] = tintOn + l + "\x1b[0m"
+	}
+	return strings.Join(lines, "\n")
 }
 
 // fit pads or cuts s to exactly width x height cells, so panes line up when joined.
