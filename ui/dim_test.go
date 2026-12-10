@@ -27,7 +27,7 @@ func TestSplitTintsTheUnfocusedPane(t *testing.T) {
 		if strings.Contains(list, tintOn) {
 			t.Fatalf("list focused: list tinted in %q", l)
 		}
-		if !strings.HasPrefix(spec, "\x1b[m"+tintOn) && !strings.Contains(spec, tintOn) {
+		if !strings.Contains(spec, tintOn) {
 			t.Fatalf("list focused: spec pane not tinted in %q", l)
 		}
 	}
@@ -114,13 +114,18 @@ func TestUnfocusedListKeepsFilterDimmingAndMarks(t *testing.T) {
 }
 
 func TestTintedResumesAfterEveryReset(t *testing.T) {
-	for _, reset := range []string{"\x1b[0m", "\x1b[m", "\x1b[49m", "\x1b[0;31m"} {
+	if tintOn != "\x1b[100m" {
+		t.Fatalf("tint is %q, want ANSI bright black background", tintOn)
+	}
+	for _, reset := range []string{"\x1b[0m", "\x1b[m", "\x1b[49m", "\x1b[0;31m", "\x1b[39;49m", "\x1b[1;49m"} {
 		got := tinted("a" + reset + "b")
 		if want := tintOn + "a" + reset + tintOn + "b\x1b[0m"; got != want {
 			t.Errorf("after %q: got %q, want %q", reset, got, want)
 		}
 	}
-	if got := tinted("a\x1b[1mb"); strings.Count(got, tintOn) != 1 {
-		t.Errorf("tint re-asserted after a sequence that does not end it: %q", got)
+	for _, keep := range []string{"\x1b[1m", "\x1b[31m", "\x1b[0;41m", "\x1b[0;48;5;22m", "\x1b[0;48;2;1;2;3m", "\x1b[0;102m", "\x1b[38;5;49m"} {
+		if got := tinted("a" + keep + "b"); strings.Count(got, tintOn) != 1 {
+			t.Errorf("tint re-asserted after %q, which keeps the span's own style: %q", keep, got)
+		}
 	}
 }

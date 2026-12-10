@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image/color"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -553,20 +554,51 @@ func prefixAt(prefixes []string, i int) string {
 	return ""
 }
 
-// tintEnds matches an SGR sequence that ends a background tint: a reset (with or without
-// further parameters) or the default-background code.
-var tintEnds = regexp.MustCompile(`\x1b\[(?:0?|0;[0-9;]*|49)m`)
+// sgrSeq matches an SGR sequence and captures its parameters.
+var sgrSeq = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
+
+// dropsTint reports that an SGR parameter list leaves the background at the terminal's default:
+// it resets (empty or 0) or selects the default background (49), and no background is set after.
+func dropsTint(params string) bool {
+	dropped := false
+	f := strings.Split(params, ";")
+	for i := 0; i < len(f); i++ {
+		switch n, _ := strconv.Atoi(f[i]); {
+		case f[i] == "" || n == 0 || n == 49:
+			dropped = true
+		case n >= 40 && n <= 47 || n >= 100 && n <= 107:
+			dropped = false
+		case n == 48:
+			dropped = false
+			i += 2 // 48;5;n
+			if i-1 < len(f) && f[i-1] == "2" {
+				i += 2 // 48;2;r;g;b
+			}
+		case n == 38:
+			i += 2 // 38;5;n
+			if i-1 < len(f) && f[i-1] == "2" {
+				i += 2 // 38;2;r;g;b
+			}
+		}
+	}
+	return dropped
+}
 
 // tintOn sets the unfocused pane's background to ANSI bright black, which follows the
 // terminal's theme.
 const tintOn = "\x1b[100m"
 
 // tinted fills every line of s with the tint, re-asserting it after each sequence inside the
-// line that ends it.
+// line that leaves the background at the default.
 func tinted(s string) string {
 	lines := strings.Split(s, "\n")
 	for i, l := range lines {
-		l = tintEnds.ReplaceAllStringFunc(l, func(seq string) string { return seq + tintOn })
+		l = sgrSeq.ReplaceAllStringFunc(l, func(seq string) string {
+			if dropsTint(sgrSeq.FindStringSubmatch(seq)[1]) {
+				return seq + tintOn
+			}
+			return seq
+		})
 		lines[i] = tintOn + l + "\x1b[0m"
 	}
 	return strings.Join(lines, "\n")
