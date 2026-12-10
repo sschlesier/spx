@@ -6,7 +6,7 @@ priority: 2
 depends-on: []
 parent:
 approved: "Scott Schlesier, 2026-12-09: Adds spx help --brief (under 2,500 bytes, from per-command and per-exit-code short descriptions) and spx help <command> for every command; unknown name exits 2. Cold read: blocked on size cap, resolved by G1 (short forms, cap kept); not re-run"
-status: in-review
+status: done
 ---
 
 An agent working the spec store can run `spx help --brief` for a short guide of every command and `spx help <command>` for one command's detail, so it reads the full `spx help --skill` guide (about 13 KB) only when it needs all of it.
@@ -45,3 +45,5 @@ Don't touch: the `agent:` line spx writes into specs, or how the guide describes
 - 2026-12-09: Started on branch spx-help-brief-command
 - 2026-12-09: Implemented: Brief on commands and exit codes, help --brief, help <command>; vet, tests and build pass
 - 2026-12-09: Status: in-review
+- 2026-12-09: Review round 1: dismissed missing-Brief compile check (the test enforces it, as Verification asks) and exit-1 wording note; added the -h/usage test
+- 2026-12-09: Status: done: Reviewed round 1: all criteria verified, nothing open
