@@ -211,6 +211,13 @@ func TestTopLevelHelpMentionsTheGuide(t *testing.T) {
 	if r := runCLI(t, t.TempDir(), "-h"); !strings.Contains(r.stdout, "spx help --skill") {
 		t.Error("spx -h does not mention spx help --skill")
 	}
+	for _, text := range []string{runCLI(t, t.TempDir(), "-h").stdout, helpCommand.Usage} {
+		for _, want := range []string{"--brief", "<command>"} {
+			if !strings.Contains(text, want) {
+				t.Errorf("help text lacks %s", want)
+			}
+		}
+	}
 }
 
 func TestBriefWorksWithoutReadingTheStore(t *testing.T) {
