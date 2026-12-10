@@ -83,7 +83,7 @@ Invariants:
   `spx adopt <slug> <epic>`, `spx detach <slug>`, `spx repo [project]`,
   `spx repo --set <project> <path>`, `spx place <slug> [--dir <repo>]`,
   `spx accept <slug> --pr <url> "<note>" [--round <n>]`, `spx close <slug>`,
-  `spx sweep [project]` and `spx help [--skill [--body]]`; a command name is
+  `spx sweep [project]` and `spx help [--brief | --skill [--body] | <command>]`; a command name is
   not usable as a project name. Exit codes (listed once in `ops.ExitCodes`): 0 success or `-h`/`--help`/`--version`; 1 not found (store,
   project, slug, input file); 2 usage error; 3 wrong status; 4 store conflict (not a git repo,
   not on main, index lock, uncommitted change on a touched path, or an `edit`/`amend` `--base` that is not the spec's current revision); 5 tool failure (git missing,

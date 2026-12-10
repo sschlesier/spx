@@ -13,14 +13,18 @@ import (
 // helpCommand is the help entry of the command table; init appends it to commands.
 var helpCommand = command{
 	Name:     "help",
-	Synopsis: "spx help [--skill [--body]]",
-	Effect:   "Print the top-level help, or with --skill a guide to the spec store as an Agent Skills SKILL.md.",
-	Rule: "Run `spx help --skill` at the start of any work on the store: it describes exactly the installed " +
+	Brief:    "this brief, or one command's detail",
+	Synopsis: "spx help [--brief | --skill [--body] | <command>]",
+	Effect:   "Print the top-level help, a short guide with --brief, one command's detail, or with --skill a guide to the spec store as an Agent Skills SKILL.md.",
+	Rule: "Run `spx help --brief` at the start of any work on the store, then `spx help <command>` for the detail of a command; " +
+		"run `spx help --skill` only when you need the whole guide: it describes exactly the installed " +
 		"spx. `--body` leaves out the frontmatter, for a skill that injects the guide into its own text. " +
 		"It never reads the store.",
-	Usage: "usage: spx help [--skill [--body]]\n" +
+	Usage: "usage: spx help [--brief | --skill [--body] | <command>]\n" +
 		"With no argument, prints the same text as spx -h.\n" +
-		"--skill prints a guide for agents, as a SKILL.md matching this version; --body omits its frontmatter.",
+		"--brief prints a short guide for agents: every command in a line, the rules and the exit codes.\n" +
+		"<command> prints that command's synopsis, effect and rule.\n" +
+		"--skill prints the whole guide for agents, as a SKILL.md matching this version; --body omits its frontmatter.",
 	Run: runHelp,
 }
 
@@ -32,6 +36,16 @@ func runHelp(c command, args []string, e env) int {
 		fmt.Fprint(e.stdout, skillGuide(true))
 	case slices.Equal(args, []string{"--skill", "--body"}):
 		fmt.Fprint(e.stdout, skillGuide(false))
+	case slices.Equal(args, []string{"--brief"}):
+		fmt.Fprint(e.stdout, briefGuide())
+	case len(args) == 1 && !strings.HasPrefix(args[0], "-"):
+		named, ok := findCommand(args[0])
+		if !ok {
+			code := usageError(c, e)
+			fmt.Fprintf(e.stderr, "commands: %s\nspx: no command %q\n", strings.Join(commandNames, ", "), args[0])
+			return code
+		}
+		fmt.Fprintf(e.stdout, "%s\n%s\n\n%s\n", named.Synopsis, named.Effect, named.Rule)
 	default:
 		return usageError(c, e)
 	}
@@ -168,5 +182,31 @@ func skillGuide(frontmatter bool) string {
 	for _, c := range ops.ExitCodes {
 		fmt.Fprintf(&b, "- %d, %s: %s. %s\n", c.Code, c.Name, c.Meaning, exitAdvice[c.Code])
 	}
+	return b.String()
+}
+
+// briefGuide is the text of spx help --brief: every command and exit code in a line, built from
+// their Brief fields.
+func briefGuide() string {
+	var b strings.Builder
+	b.WriteString("# spx: the spec store\n\n")
+	root, err := store.Root()
+	if err != nil {
+		root = "~/src/specs"
+	}
+	fmt.Fprintf(&b, "Store: `%s`. Name a spec by slug, or `<project>/<slug>`.\n\n", root)
+	b.WriteString("Rules:\n")
+	b.WriteString("- Write content outside the store and hand the file to a command.\n")
+	b.WriteString("- Never edit the store by hand or change directory into it.\n")
+	b.WriteString("- Run every store step with `spx`.\n\n")
+	b.WriteString("Commands (`spx help <command>` for a command's detail):\n")
+	for _, c := range commands {
+		fmt.Fprintf(&b, "- %s: %s\n", c.Name, c.Brief)
+	}
+	b.WriteString("\nExit codes:\n")
+	for _, c := range ops.ExitCodes {
+		fmt.Fprintf(&b, "- %d %s: %s\n", c.Code, c.Name, c.Brief)
+	}
+	b.WriteString("\nRun `spx help --skill` only when you need the whole guide.\n")
 	return b.String()
 }

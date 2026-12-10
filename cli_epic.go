@@ -14,6 +14,7 @@ import (
 var epicCommands = []command{
 	{
 		Name:     "adopt",
+		Brief:    "move a spec into an epic",
 		Synopsis: "spx adopt <slug> <epic>",
 		Effect:   "Make <epic> the parent of a draft, approved or started spec, log it on both, and commit them together.",
 		Rule:     "Use to move a spec into an epic, or to another epic; it needs no yes from the user. It sets `parent:` (a bare slug when the epic is in the spec's project, `<project>/<slug>` otherwise) and logs `Adopted by` on the spec and `Added` on the epic in one commit; an approved spec stays approved. The epic is a draft, approved or started spec of `type: epic` in any project; an epic can't be adopted. A spec that is done or dropped, a target that is not an epic and a done or dropped epic exit 3. Adopting by the epic it already has commits nothing and exits 0.",
@@ -23,6 +24,7 @@ var epicCommands = []command{
 	},
 	{
 		Name:     "detach",
+		Brief:    "take a spec out of its epic",
 		Synopsis: "spx detach <slug>",
 		Effect:   "Clear a draft, approved or started spec's parent, log it on the spec and its epic, and commit them together.",
 		Rule:     "Use to take a spec out of its epic; it needs no yes from the user. It clears `parent:` and logs `Detached from` on the spec and `Removed` on the epic in one commit. A spec with no parent commits nothing and exits 0; a done or dropped spec exits 3.",
@@ -32,6 +34,7 @@ var epicCommands = []command{
 	},
 	{
 		Name:     "epic",
+		Brief:    "print an epic's progress and next step",
 		Synopsis: "spx epic <slug>",
 		Effect:   "Print an epic's progress, dependency waves, critical path and next action as plain text.",
 		Rule:     "Run before planning or reporting on an epic. It is read-only: it writes nothing, runs no git in the store and no `gh`. It prints the title line, the counts, the `Critical path:` line, a `cycle:` line when there is one, the next action (`Next: …` or `Ready to close: …`), then each wave with its children as `<state word>  <project>/<slug>  <title>`, the same as the TUI's waves view. A spec that is not an epic exits 3; done epics print too.",

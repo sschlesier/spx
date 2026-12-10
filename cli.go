@@ -25,6 +25,7 @@ type command struct {
 	Synopsis string // one line, as in the usage
 	Effect   string // one line saying what it does
 	Rule     string // text for the agent guide: when to use it and what to expect
+	Brief    string // a few words for `spx help --brief`
 	Usage    string
 	Run      func(c command, args []string, e env) int
 }
@@ -33,6 +34,7 @@ type command struct {
 var commands = []command{
 	{
 		Name:     "log",
+		Brief:    "add a dated Log line to a spec",
 		Synopsis: `spx log <slug> "<text>"`,
 		Effect:   "Append a dated Log entry to a draft, approved or started spec and commit it.",
 		Rule:     "Use instead of editing the Log by hand. Pass one line of text; the entry is dated today. Done and dropped specs exit 3.",
@@ -42,6 +44,7 @@ var commands = []command{
 	},
 	{
 		Name:     "new",
+		Brief:    "add a finished draft file as a new spec",
 		Synopsis: `spx new <project> <file>`,
 		Effect:   "Add a finished draft written outside the store as a new spec in <project>/draft/ and commit it.",
 		Rule:     "Write the whole spec in a file outside the store first, then run this once. The slug comes from `title:` and is printed; it never changes. Leave the spx-filled fields empty (exit 2 otherwise). A project is named for the folder of its repo's main checkout, exactly as spelled (`Ready.API` stays `Ready.API`); a `<project>/.spx` file pins a project to another repo path. A new project folder is created for any name that is not empty, has no `/` and no leading `.`, and is not a command name.",
@@ -51,6 +54,7 @@ var commands = []command{
 	},
 	{
 		Name:     "repo",
+		Brief:    "print or set a project's repo path",
 		Synopsis: "spx repo [project] | spx repo --set <project> <path>",
 		Effect:   "Print the path of a project's main checkout, or with --set record it in the store and commit it.",
 		Rule:     "Use to find the directory to start work in instead of guessing `~/src/<project>`. Without a project it uses the current checkout's project (exit 2 outside one, or when the store lacks it). The path is the one in `<project>/.spx` (`repo: <path>`; the legacy `.repo` is read when there is no `.spx`), else `~/src/<project>` when that exists; otherwise it exits 1 (`repo not found for <project>`, or `repo path missing: <path>` when the recorded directory is gone). `--set` records an existing directory (`~` and relative paths are resolved), replacing a stale one; `new` and `start` record it automatically when the project is the current project of the checkout they run in.",
@@ -62,6 +66,7 @@ var commands = []command{
 	},
 	{
 		Name:     "edit",
+		Brief:    "replace a draft or approved spec from a file",
 		Synopsis: `spx edit <slug> <file> [--base <rev>]`,
 		Effect:   "Replace a draft or approved spec's content with <file> and commit it.",
 		Rule:     "Refine a spec by editing a copy outside the store and passing it here. The file is the whole spec with a usable `title:` (exit 2 otherwise). Keep every existing Log line unchanged and in order, and the spx-filled fields as stored, or it exits 3. On an approved spec, changing the Outcome, Acceptance criteria, Design or Boundaries clears the approval and moves it to draft/. Take the spec's revision with `spx rev` before you read it and pass it as `--base`: if the spec changed since, nothing is written and it exits 4, so read the spec again and redo the edit.",
@@ -73,6 +78,7 @@ var commands = []command{
 	},
 	{
 		Name:     "rev",
+		Brief:    "print a spec's revision, for --base",
 		Synopsis: "spx rev <slug>",
 		Effect:   "Print the revision of the spec as stored now.",
 		Rule:     "Run before you read a spec you will hand back with `spx edit` or `spx amend`, and pass the revision as `--base`. It prints one line, changes whenever the stored file changes, and writes nothing. Dropped specs exit 1 like the other commands.",
@@ -82,6 +88,7 @@ var commands = []command{
 	},
 	{
 		Name:     "approve",
+		Brief:    "approve a draft (the user's yes)",
 		Synopsis: `spx approve <slug> "<one line>" [--cold-read <result>]`,
 		Effect:   "Record the user's approval of a draft, move it to approved/ and commit it.",
 		Rule:     "Run only after the user said yes; spx records the approval, it never decides one. The one line says what was approved; pass the cold read's result with --cold-read (default `not run`). Drafts only: an approved spec exits 3. An unset git user.name exits 5.",
@@ -92,6 +99,7 @@ var commands = []command{
 	},
 	{
 		Name:     "start",
+		Brief:    "approved to started, on a branch",
 		Synopsis: "spx start <slug> --branch <name>",
 		Effect:   "Start an approved spec: set its status to in-progress, log the branch, move it to started/ and commit it.",
 		Rule:     "Run when work on an approved spec begins, with the branch you work on. It first runs the sweep (a gh failure only warns), then needs the spec in approved/ and every `depends-on` in done/ (exit 3 otherwise). It sets `status: in-progress`, logs the branch and moves the spec to started/. Run from the project's main checkout or a worktree of it, it also records `<project>/.spx` when the project has no pin and is the current project. The repo gets no copy yet: `spx place` writes it.",
@@ -102,6 +110,7 @@ var commands = []command{
 	},
 	{
 		Name:     "send-back",
+		Brief:    "return a spec to draft with questions",
 		Synopsis: `spx send-back <slug> "<questions>"`,
 		Effect:   "Clear a draft or approved spec's approval, log the open questions, move it to draft/ and commit it.",
 		Rule:     "Use when a spec needs the user's answers before it can be approved. Pass the questions as one line. Started, done and dropped specs exit 3.",
@@ -111,6 +120,7 @@ var commands = []command{
 	},
 	{
 		Name:     "drop",
+		Brief:    "drop a spec (the user's yes)",
 		Synopsis: `spx drop <slug> "<why>"`,
 		Effect:   "Log why a draft, approved or started spec is abandoned, move it to dropped/ and commit it.",
 		Rule:     "Use when the user abandons a spec. Pass the reason as one line. Done and dropped specs exit 3.",
@@ -120,6 +130,7 @@ var commands = []command{
 	},
 	{
 		Name:     "reopen",
+		Brief:    "bring a dropped spec back to draft",
 		Synopsis: `spx reopen <slug> "<why>"`,
 		Effect:   "Clear a dropped spec's approval and progress status, log why it is reconsidered, move it to draft/ and commit it.",
 		Rule:     "Use when the user asks to reconsider a dropped spec. Pass the reason as one line. It is not an approval: the draft still needs the user's yes. Only dropped specs reopen; any other status exits 3.",
@@ -129,6 +140,7 @@ var commands = []command{
 	},
 	{
 		Name:     "status",
+		Brief:    "set a started spec's progress",
 		Synopsis: `spx status <slug> <in-progress|in-review|done> ["<note>"]`,
 		Effect:   "Set a started spec's status and log it, then commit it.",
 		Rule:     "Use any time while the spec is started, to say where the work is; run it from wherever the session is. Any other value, or a spec that is not started, exits 3; any value can follow any other. `status done` with unticked acceptance criteria still sets the status and lists them on stderr; tick them first with `spx check`, or leave one open with a Log note.",
@@ -138,6 +150,7 @@ var commands = []command{
 	},
 	{
 		Name:     "check",
+		Brief:    "tick acceptance criteria by number",
 		Synopsis: "spx check <slug> <n>... [--uncheck]",
 		Effect:   "Tick (or with --uncheck, untick) acceptance criteria of a started spec by number and commit it.",
 		Rule:     "Use as each acceptance criterion is met, while the spec is started; the numbers are 1-based positions in the top-level items under `## Acceptance criteria`. A number out of range exits 3 and changes nothing. Criteria already in the wanted state commit nothing.",
@@ -148,6 +161,7 @@ var commands = []command{
 	},
 	{
 		Name:     "amend",
+		Brief:    "change a started spec (the user's yes)",
 		Synopsis: `spx amend <slug> <file> "<reason>" [--base <rev>]`,
 		Effect:   "Replace a started spec's content with <file>, log why, and commit it.",
 		Rule:     "Run only after the user said yes to changing the Outcome, criteria, Design or Boundaries of a started spec; spx records the change, it never decides one. Edit a copy outside the store and pass it here with the reason as one line. Same file rules as `spx edit`, including `--base <rev>` from `spx rev`; a spec that is not started exits 3.",

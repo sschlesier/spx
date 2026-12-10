@@ -198,6 +198,7 @@ func TestHelpArguments(t *testing.T) {
 	}
 	for _, args := range [][]string{
 		{"--body"}, {"--skill", "-h"}, {"--skill", "x"}, {"x"}, {"--bogus"}, {"--body", "--skill"}, {"--skill", "--body", "--body"},
+		{"--brief", "x"}, {"--brief", "--skill"}, {"--brief", "--body"}, {"log", "x"}, {"--skill", "log"}, {"log", "-h"},
 	} {
 		r := runCLI(t, t.TempDir(), append([]string{"help"}, args...)...)
 		if r.code != 2 || r.stdout != "" || !strings.HasPrefix(r.stderr, "usage: spx help") {
@@ -209,5 +210,80 @@ func TestHelpArguments(t *testing.T) {
 func TestTopLevelHelpMentionsTheGuide(t *testing.T) {
 	if r := runCLI(t, t.TempDir(), "-h"); !strings.Contains(r.stdout, "spx help --skill") {
 		t.Error("spx -h does not mention spx help --skill")
+	}
+	for _, text := range []string{runCLI(t, t.TempDir(), "-h").stdout, helpCommand.Usage} {
+		for _, want := range []string{"--brief", "<command>"} {
+			if !strings.Contains(text, want) {
+				t.Errorf("help text lacks %s", want)
+			}
+		}
+	}
+}
+
+func TestBriefWorksWithoutReadingTheStore(t *testing.T) {
+	for _, env := range []string{"", filepath.Join(t.TempDir(), "nope")} {
+		t.Setenv("AGENT_SPECS_DIR", env)
+		r := runCLI(t, t.TempDir(), "help", "--brief")
+		if r.code != 0 || r.stderr != "" || !strings.HasPrefix(r.stdout, "# spx") {
+			t.Errorf("AGENT_SPECS_DIR=%q: code=%d stderr=%q stdout=%q", env, r.code, r.stderr, r.stdout)
+		}
+	}
+}
+
+func TestBriefIsShortAndNamesEverything(t *testing.T) {
+	got := guideOutput(t, "--brief")
+	if len(got) >= 2500 {
+		t.Errorf("brief is %d bytes, want under 2500", len(got))
+	}
+	if strings.HasPrefix(got, "---") {
+		t.Error("brief has frontmatter")
+	}
+	for _, c := range commands {
+		if strings.TrimSpace(c.Brief) == "" {
+			t.Errorf("command %s has no Brief", c.Name)
+		}
+		if !strings.Contains(got, "- "+c.Name+": "+c.Brief+"\n") {
+			t.Errorf("brief lacks %s", c.Name)
+		}
+	}
+	for _, c := range ops.ExitCodes {
+		if strings.TrimSpace(c.Brief) == "" {
+			t.Errorf("exit code %d has no Brief", c.Code)
+		}
+		if !strings.Contains(got, "- "+strconv.Itoa(c.Code)+" "+c.Name+": "+c.Brief+"\n") {
+			t.Errorf("brief lacks exit code %d", c.Code)
+		}
+	}
+	for _, rule := range []string{"outside the store", "by hand", "every store step with `spx`"} {
+		if !strings.Contains(got, rule) {
+			t.Errorf("brief lacks the rule %q", rule)
+		}
+	}
+	cmd, skill := strings.Index(got, "spx help <command>"), strings.Index(got, "spx help --skill")
+	if cmd < 0 || skill < 0 || cmd > skill {
+		t.Errorf("spx help <command> at %d must come before spx help --skill at %d", cmd, skill)
+	}
+}
+
+func TestHelpCommandPrintsEachCommandsDetail(t *testing.T) {
+	t.Setenv("AGENT_SPECS_DIR", filepath.Join(t.TempDir(), "nope"))
+	for _, c := range commands {
+		r := runCLI(t, t.TempDir(), "help", c.Name)
+		want := c.Synopsis + "\n" + c.Effect + "\n\n" + c.Rule + "\n"
+		if r.code != 0 || r.stderr != "" || r.stdout != want {
+			t.Errorf("help %s: code=%d stderr=%q stdout=%q", c.Name, r.code, r.stderr, r.stdout)
+		}
+	}
+}
+
+func TestHelpUnknownCommandListsTheCommands(t *testing.T) {
+	r := runCLI(t, t.TempDir(), "help", "nope")
+	if r.code != 2 || r.stdout != "" || !strings.HasPrefix(r.stderr, "usage: spx help") {
+		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
+	}
+	for _, name := range commandNames {
+		if !strings.Contains(r.stderr, name) {
+			t.Errorf("stderr lacks %s", name)
+		}
 	}
 }
