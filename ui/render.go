@@ -130,8 +130,6 @@ func (m Model) render() string {
 		detail := fit(m.detail.View(), m.detail.Width(), m.bodyHeight())
 		if m.specFocus {
 			list = tinted(list)
-		} else {
-			detail = tinted(detail)
 		}
 		body = lipgloss.JoinHorizontal(lipgloss.Top, list, sepStyle.Render(sep), detail)
 	case m.specFocus:
@@ -584,7 +582,7 @@ func dropsTint(params string) bool {
 	return dropped
 }
 
-// tintOn sets the unfocused pane's background to ANSI bright black, which follows the
+// tintOn sets the unfocused list's background to ANSI bright black, which follows the
 // terminal's theme.
 const tintOn = "\x1b[100m"
 
