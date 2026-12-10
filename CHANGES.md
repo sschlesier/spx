@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.0
+
+- Add `tab` to move focus between the list and the spec, so j/k and enter work the same in the wide and narrow layouts
+- Add `spx help --brief` and `spx help <command>`; shorten the agent line to point at them
+- Tint the unfocused pane's background in the split layout and mark the unfocused list's selected row with bold + underline
+- Tell agents in the brief to take `spx rev` and pass `--base` on `edit` and `amend`
+
 ## 2.3.0
 
 - Split the attention view (`n`) into DECIDE, START NEXT, APPROVE, AGENT WORKING, NOT YET and BLOCKED: drafts without acceptance criteria wait in NOT YET, APPROVE rows name an unfinished dependency, epics show only when ready to close or split (or to answer, review or accept), and the view opens on a spec row
