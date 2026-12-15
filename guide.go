@@ -117,6 +117,8 @@ A spec is markdown with a YAML frontmatter block, then the body.
 
 Frontmatter you write: ` + "`title`, `type`, `priority`, `depends-on`" + ` (a list of slugs, or
 ` + "`<project>/<slug>`" + ` for another project) and ` + "`parent`" + `. The title makes the slug.
+A bare slug in ` + "`depends-on` or `parent`" + ` names a spec in the spec's own project; a spec in another
+project is written ` + "`<project>/<slug>`" + `.
 
 Frontmatter spx fills: ` + "`approved`" + ` (who approved, when, and what), ` + "`status`, `accepted`, `pr` and `path`" + `.
 Leave them empty in a new spec; in an edit, copy them unchanged from the stored spec.
@@ -132,7 +134,7 @@ const guideRulesFixed = `- Write content outside the store (a temporary file) an
 - Never edit, move or commit under the store root by hand, and never change directory into it.
 - Run every store step with ` + "`spx`" + ` from wherever the session is.
 - Every command that changes the store commits just the paths it touched, then pushes main to the store's remote (origin, else the only remote; a failed push only warns on stderr, and the command pushes no more commits), and restores the tree on failure.
-- Unresolved ` + "`depends-on` or `parent`" + ` slugs in a file you pass warn on stderr.
+- Unresolved ` + "`depends-on` or `parent`" + ` slugs in a file you pass warn on stderr; a bare slug that names a spec in another project adds a ` + "`did you mean <project>/<slug>?`" + ` hint.
 `
 
 const guideRefusals = `On a refusal (a nonzero exit), report spx's message to the user, unless the code below says to fix

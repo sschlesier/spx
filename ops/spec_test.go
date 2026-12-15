@@ -80,6 +80,28 @@ func TestUnresolved(t *testing.T) {
 	}
 }
 
+func TestHint(t *testing.T) {
+	all := []store.Spec{
+		{Project: "z", Slug: "dup"},
+		{Project: "q", Slug: "dup"},
+		{Project: "q", Slug: "one"},
+	}
+	for _, tt := range []struct {
+		ref  string
+		want []string
+	}{
+		{"one", []string{"q/one"}},
+		{"dup", []string{"q/dup", "z/dup"}},
+		{"none", nil},
+		{"q/none", nil},
+		{"q/dup", nil},
+	} {
+		if got := Hint(all, tt.ref); !reflect.DeepEqual(got, tt.want) {
+			t.Errorf("%s: got %q, want %q", tt.ref, got, tt.want)
+		}
+	}
+}
+
 func TestFieldText(t *testing.T) {
 	fm, err := frontmatter([]byte("---\na: x\nb:\nc: null\nd: [1]\ne: \"\"\n---\n"))
 	if err != nil {

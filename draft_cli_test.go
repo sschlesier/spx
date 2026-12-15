@@ -124,11 +124,12 @@ func TestNewCommandExitCodes(t *testing.T) {
 func TestNewCommandWarnsOnUnresolvedReferences(t *testing.T) {
 	root := gitStore(t)
 	commitFile(t, root, "q/done/x.md", "---\ntitle: X\n---\n")
+	commitFile(t, root, "r/approved/x.md", "---\ntitle: X\n---\n")
 	dir, name := draftFile(t, "---\ntitle: Deps\ndepends-on: [one, q/x, typo, q/nope]\nparent: x\n---\n")
 	r := runCLI(t, dir, "new", "p", name)
 	want := "spx: warning: typo matches no spec in the store\n" +
 		"spx: warning: q/nope matches no spec in the store\n" +
-		"spx: warning: x matches no spec in the store\n"
+		"spx: warning: x matches no spec in the store; did you mean q/x, r/x?\n"
 	if r.code != 0 || r.stdout != "deps\n" || r.stderr != want {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}

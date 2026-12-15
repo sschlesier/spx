@@ -3,6 +3,7 @@ package ops
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -88,6 +89,22 @@ func Unresolved(all []store.Spec, project string, data []byte) []string {
 		}
 	}
 	return missing
+}
+
+// Hint is the "<project>/<slug>" spellings, sorted by project, of the specs in other projects that
+// a bare unresolved ref names; empty when ref is qualified or matches nothing.
+func Hint(all []store.Spec, ref string) []string {
+	if strings.Contains(ref, "/") {
+		return nil
+	}
+	var matches []string
+	for _, s := range all {
+		if s.Slug == ref {
+			matches = append(matches, s.Project+"/"+s.Slug)
+		}
+	}
+	slices.Sort(matches)
+	return matches
 }
 
 // latinSpellings maps each ASCII spelling to the lowercase Latin-1 and Latin Extended-A letters
