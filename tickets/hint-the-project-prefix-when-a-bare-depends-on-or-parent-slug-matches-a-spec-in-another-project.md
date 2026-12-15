@@ -9,7 +9,7 @@ approved: "Scott Schlesier, 2026-12-15: Hint a project prefix in the unresolved 
 accepted:
 pr:
 path:
-status: in-review
+status: done
 ---
 
 In `spx`, when a `depends-on` or `parent` reference written as a bare slug matches no spec in the referencing spec's own project but does match a spec in another project, the unresolved warning says which `<project>/<slug>` was probably meant, and `spx help --skill` states the bare-slug rule, so a cross-project dependency is no longer left silently unresolved.
@@ -56,3 +56,4 @@ Stop and ask if: the change seems to need a different resolution rule.
 - 2026-12-15: Status: in-review
 - 2026-12-15: Implemented on branch hint-project-prefix-cross-project-slug; vet, tests and build pass. (An earlier log line reading 'test' was a stray from my session.)
 - 2026-12-15: Cold verify dismissals: redundant qualified-ref guard in ops.Hint kept (exported, defends its own contract; equivalent mutant). Criterion 5's spx start exit 3 is already covered by TestStart's 'cross-project dependency' case. Hint searches the same set Unresolved does, per Design.
+- 2026-12-15: Status: done: Reviewed round 1: cold verify passed after adding single-match CLI tests
