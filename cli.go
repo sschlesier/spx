@@ -285,7 +285,11 @@ func inputPath(e env, path string) string {
 // matches no spec in the store.
 func warnUnresolved(e env, v storeView, project string, data []byte) {
 	for _, ref := range ops.Unresolved(v.all, project, data) {
-		fmt.Fprintf(e.stderr, "spx: warning: %s matches no spec in the store\n", ref)
+		hint := ""
+		if m := ops.Hint(v.all, ref); len(m) > 0 {
+			hint = "; did you mean " + strings.Join(m, ", ") + "?"
+		}
+		fmt.Fprintf(e.stderr, "spx: warning: %s matches no spec in the store%s\n", ref, hint)
 	}
 }
 

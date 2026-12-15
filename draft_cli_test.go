@@ -124,11 +124,12 @@ func TestNewCommandExitCodes(t *testing.T) {
 func TestNewCommandWarnsOnUnresolvedReferences(t *testing.T) {
 	root := gitStore(t)
 	commitFile(t, root, "q/done/x.md", "---\ntitle: X\n---\n")
+	commitFile(t, root, "r/approved/x.md", "---\ntitle: X\n---\n")
 	dir, name := draftFile(t, "---\ntitle: Deps\ndepends-on: [one, q/x, typo, q/nope]\nparent: x\n---\n")
 	r := runCLI(t, dir, "new", "p", name)
 	want := "spx: warning: typo matches no spec in the store\n" +
 		"spx: warning: q/nope matches no spec in the store\n" +
-		"spx: warning: x matches no spec in the store\n"
+		"spx: warning: x matches no spec in the store; did you mean q/x, r/x?\n"
 	if r.code != 0 || r.stdout != "deps\n" || r.stderr != want {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
@@ -396,5 +397,18 @@ func TestReopenCommand(t *testing.T) {
 	}
 	if r := runCLI(t, dir, "-d"); !strings.Contains(r.stdout, "One") {
 		t.Errorf("-d: %q", r.stdout)
+	}
+}
+
+func TestUnresolvedHintNamesTheOneOtherProjectMatch(t *testing.T) {
+	root := gitStore(t)
+	commitFile(t, root, "q/done/y.md", "---\ntitle: Y\n---\n")
+	dir, name := draftFile(t, "---\ntitle: One\ndepends-on: [y]\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n")
+	if r := runCLI(t, dir, "new", "p", name); r.code != 0 || r.stderr != "spx: warning: y matches no spec in the store; did you mean q/y?\n" {
+		t.Errorf("new: code=%d stderr=%q", r.code, r.stderr)
+	}
+	dir, name = draftFile(t, "---\ntitle: One\nparent: y\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n")
+	if r := runCLI(t, dir, "edit", "p/one", name); r.code != 0 || r.stderr != "spx: warning: y matches no spec in the store; did you mean q/y?\n" {
+		t.Errorf("edit: code=%d stderr=%q", r.code, r.stderr)
 	}
 }

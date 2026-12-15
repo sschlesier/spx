@@ -28,6 +28,8 @@ A spec is markdown with a YAML frontmatter block, then the body.
 
 Frontmatter you write: `title`, `type`, `priority`, `depends-on` (a list of slugs, or
 `<project>/<slug>` for another project) and `parent`. The title makes the slug.
+A bare slug in `depends-on` or `parent` names a spec in the spec's own project; a spec in another
+project is written `<project>/<slug>`.
 
 Frontmatter spx fills: `approved` (who approved, when, and what), `status`, `accepted`, `pr` and `path`.
 Leave them empty in a new spec; in an edit, copy them unchanged from the stored spec.
@@ -61,7 +63,7 @@ draft → approved → started → done, or dropped from any live status. The st
 - Never edit, move or commit under the store root by hand, and never change directory into it.
 - Run every store step with `spx` from wherever the session is.
 - Every command that changes the store commits just the paths it touched, then pushes main to the store's remote (origin, else the only remote; a failed push only warns on stderr, and the command pushes no more commits), and restores the tree on failure.
-- Unresolved `depends-on` or `parent` slugs in a file you pass warn on stderr.
+- Unresolved `depends-on` or `parent` slugs in a file you pass warn on stderr; a bare slug that names a spec in another project adds a `did you mean <project>/<slug>?` hint.
 - `spx log <slug> "<text>"`: Use instead of editing the Log by hand. Pass one line of text; the entry is dated today. Done and dropped specs exit 3.
 - `spx new <project> <file>`: Write the whole spec in a file outside the store first, then run this once. The slug comes from `title:` and is printed; it never changes. Leave the spx-filled fields empty (exit 2 otherwise). A project is named for the folder of its repo's main checkout, exactly as spelled (`Ready.API` stays `Ready.API`); a `<project>/.spx` file pins a project to another repo path. A new project folder is created for any name that is not empty, has no `/` and no leading `.`, and is not a command name.
 - `spx repo [project] | spx repo --set <project> <path>`: Use to find the directory to start work in instead of guessing `~/src/<project>`. Without a project it uses the current checkout's project (exit 2 outside one, or when the store lacks it). The path is the one in `<project>/.spx` (`repo: <path>`; the legacy `.repo` is read when there is no `.spx`), else `~/src/<project>` when that exists; otherwise it exits 1 (`repo not found for <project>`, or `repo path missing: <path>` when the recorded directory is gone). `--set` records an existing directory (`~` and relative paths are resolved), replacing a stale one; `new` and `start` record it automatically when the project is the current project of the checkout they run in.

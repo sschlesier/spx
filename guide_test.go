@@ -287,3 +287,17 @@ func TestHelpUnknownCommandListsTheCommands(t *testing.T) {
 		}
 	}
 }
+
+func TestGuideStatesTheBareSlugRule(t *testing.T) {
+	got := runCLI(t, t.TempDir(), "help", "--skill").stdout
+	for _, want := range []string{
+		"names a spec in the spec's own project",
+		"`<project>/<slug>`",
+		"warn on stderr",
+		"did you mean <project>/<slug>?",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("guide lacks %q", want)
+		}
+	}
+}
