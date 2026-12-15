@@ -399,3 +399,16 @@ func TestReopenCommand(t *testing.T) {
 		t.Errorf("-d: %q", r.stdout)
 	}
 }
+
+func TestUnresolvedHintNamesTheOneOtherProjectMatch(t *testing.T) {
+	root := gitStore(t)
+	commitFile(t, root, "q/done/y.md", "---\ntitle: Y\n---\n")
+	dir, name := draftFile(t, "---\ntitle: One\ndepends-on: [y]\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n")
+	if r := runCLI(t, dir, "new", "p", name); r.code != 0 || r.stderr != "spx: warning: y matches no spec in the store; did you mean q/y?\n" {
+		t.Errorf("new: code=%d stderr=%q", r.code, r.stderr)
+	}
+	dir, name = draftFile(t, "---\ntitle: One\nparent: y\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n")
+	if r := runCLI(t, dir, "edit", "p/one", name); r.code != 0 || r.stderr != "spx: warning: y matches no spec in the store; did you mean q/y?\n" {
+		t.Errorf("edit: code=%d stderr=%q", r.code, r.stderr)
+	}
+}
