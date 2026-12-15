@@ -55,3 +55,4 @@ Stop and ask if: the change seems to need a different resolution rule.
 - 2026-12-15: test
 - 2026-12-15: Status: in-review
 - 2026-12-15: Implemented on branch hint-project-prefix-cross-project-slug; vet, tests and build pass. (An earlier log line reading 'test' was a stray from my session.)
+- 2026-12-15: Cold verify dismissals: redundant qualified-ref guard in ops.Hint kept (exported, defends its own contract; equivalent mutant). Criterion 5's spx start exit 3 is already covered by TestStart's 'cross-project dependency' case. Hint searches the same set Unresolved does, per Design.
