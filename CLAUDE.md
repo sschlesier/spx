@@ -87,7 +87,7 @@ Invariants:
   quitting exits 0 and restores the terminal.
 - The CLI is `spx [-d] [-a] [-s] [-r] [project]` (`spx --version` alone prints `spx <version>`) and
   the commands `spx log <slug> "<text>"`, `spx new <project> <file>`, `spx edit <slug> <file> [--base <rev>]`,
-  `spx rev <slug>` (read-only: prints the spec's revision, starts no process),
+  `spx rev <slug>` (read-only: prints the spec's revision, starts no process; on a pre-3.0 store the migration step runs first),
   `spx epic <slug>` (read-only: prints an epic's progress, waves, critical path and next action as text; like `rev`, its only process is the startup `git rev-parse`, and it writes nothing, runs no git in the store and no `gh`),
   `spx approve <slug> "<one line>" [--cold-read <result>]`, `spx start <slug> --branch <name>`, `spx send-back <slug> "<questions>"`,
   `spx drop <slug> "<why>"`, `spx reopen <slug> "<why>"`, `spx status <slug> <in-progress|in-review|done> ["<note>"]`,

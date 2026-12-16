@@ -127,6 +127,12 @@ func Migrate(root string, m *Migration) error {
 		return err
 	}
 	paths = append(paths, extra...)
+	// Moves an interrupted run had staged are unstaged, so the commit below takes them with the rest.
+	if len(extra) > 0 {
+		if _, err := s.git(append([]string{"reset", "-q", "--"}, extra...)...); err != nil {
+			return fail(CodeTool, "git reset: %v", err)
+		}
+	}
 	err = s.Apply(MigrateMessage, paths, func() error {
 		for _, mv := range m.moves {
 			if !mv.resumed {
@@ -161,10 +167,24 @@ func (s Store) leftovers(m *Migration, projects []string) ([]string, error) {
 	}
 	type entry struct{ xy, path string }
 	var entries []entry
-	for _, rec := range strings.Split(out, "\x00") {
-		if len(rec) > 3 {
-			entries = append(entries, entry{rec[:2], rec[3:]})
+	recs := strings.Split(out, "\x00")
+	for i := 0; i < len(recs); i++ {
+		rec := recs[i]
+		if len(rec) <= 3 {
+			continue
 		}
+		if rec[0] == 'R' || rec[0] == 'C' {
+			// A staged rename or copy is followed by its source path.
+			if i+1 < len(recs) {
+				i++
+				if rec[0] == 'R' {
+					entries = append(entries, entry{"D ", recs[i]})
+				}
+			}
+			entries = append(entries, entry{"A ", rec[3:]})
+			continue
+		}
+		entries = append(entries, entry{rec[:2], rec[3:]})
 	}
 	tolerated := map[string]bool{}
 	var extra []string

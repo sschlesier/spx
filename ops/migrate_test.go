@@ -235,3 +235,57 @@ func TestMigrateTreatsAFileWithoutFrontmatterAsAStagedOne(t *testing.T) {
 		t.Errorf("file:\n%s", got)
 	}
 }
+
+func TestMigrateFinishesARunInterruptedAfterAStagedMove(t *testing.T) {
+	root := oldStore(t)
+	moved, _ := SetField([]byte(spec("A")), "stage", "draft")
+	rawWrite(t, root, "p/a.md", string(moved))
+	gitIn(t, root, "rm", "-q", "p/draft/a.md")
+	gitIn(t, root, "add", "p/a.md")
+	if err := migrate(t, root); err != nil {
+		t.Fatal(err)
+	}
+	if status := gitIn(t, root, "status", "--porcelain", "--untracked-files=all"); status != "" || !exists(root, "p/a.md") {
+		t.Errorf("tree:\n%s", status)
+	}
+}
+
+func TestPlanMigrationCountsOnlyProjectsWithOldSpecs(t *testing.T) {
+	root := oldStore(t)
+	rawWrite(t, root, "empty/draft/.keep-not-md", "")
+	os.Remove(filepath.Join(root, "empty/draft/.keep-not-md"))
+	rawWrite(t, root, "r/notes.md", "x")
+	m, err := PlanMigration(root)
+	if err != nil || m.Projects != 2 || m.Specs != 4 {
+		t.Fatalf("plan = %+v, err %v", m, err)
+	}
+}
+
+func TestPlanMigrationRefusesEntriesThatAreNotSpecFiles(t *testing.T) {
+	for name, setup := range map[string]func(root string){
+		"directory named .md": func(root string) { os.MkdirAll(filepath.Join(root, "p/draft/dir.md"), 0o755) },
+		"hidden spec":         func(root string) { rawWrite(t, root, "p/draft/.hidden.md", spec("H")) },
+		"symlink": func(root string) {
+			os.Symlink(filepath.Join(root, "p/draft/a.md"), filepath.Join(root, "p/draft/link.md"))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := oldStore(t)
+			setup(root)
+			_, err := PlanMigration(root)
+			wantCode(t, err, CodeConflict)
+		})
+	}
+}
+
+func TestMigrateRefusesAnEditedOldSpecEvenWhenAFlatCopyExists(t *testing.T) {
+	root := oldStore(t)
+	rawWrite(t, root, "p/draft/a.md", spec("A")+"edited\n")
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "edit")
+	rawWrite(t, root, "p/draft/a.md", spec("A")+"edited again\n")
+	wantCode(t, migrate(t, root), CodeConflict)
+	if !exists(root, "p/draft/a.md") {
+		t.Error("spec moved")
+	}
+}
