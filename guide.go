@@ -93,6 +93,7 @@ var exitAdvice = map[int]string{
 	ops.CodeWrongStatus: "The spec is not in a state that allows the step.",
 	ops.CodeConflict:    "For a stale `--base`, take `spx rev` again, read the spec again and redo the edit. Otherwise the user resolves the store; don't touch it to clear this.",
 	ops.CodeTool:        "The tooling needs fixing first.",
+	ops.CodeMigration:   "The store needs migrating to the flat layout and an agent cannot confirm that. Tell the user to run any spx command in a terminal and confirm, or to install the last 2.x release of spx to keep the old layout. Don't retry.",
 }
 
 const guideStore = `## The store

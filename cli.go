@@ -246,6 +246,9 @@ func openStore(e env) (storeView, error) {
 	if err != nil {
 		return storeView{}, ops.NotFound(err)
 	}
+	if err := ensureFlatLayout(root, e.stderr); err != nil {
+		return storeView{}, err
+	}
 	specs, err := store.Load(root)
 	if err != nil {
 		return storeView{}, ops.NotFound(err)

@@ -13,7 +13,7 @@ func write(t *testing.T, root, rel, content string) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+	if err := writeOld(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -43,9 +43,9 @@ func TestLoadDiscoveryAndExclusions(t *testing.T) {
 	write(t, root, "proj/draft/.hidden.md", spec("H", "2"))
 	write(t, root, ".git/draft/g.md", spec("G", "2"))
 	write(t, root, ".proj/draft/i.md", spec("I", "2"))
-	write(t, root, "proj/j.md", spec("J", "2"))
+	write(t, root, "proj/j.md", spec("J", "2")) // a flat spec without stage: is a draft
 	write(t, root, "top.md", spec("T", "2"))
-	if err := os.MkdirAll(filepath.Join(root, "proj/draft/dir.md"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "proj/dir.md"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -53,7 +53,7 @@ func TestLoadDiscoveryAndExclusions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"proj/started/c", "proj/approved/b", "proj/draft/a", "proj/dropped/d"}
+	want := []string{"proj/started/c", "proj/approved/b", "proj/draft/a", "proj/draft/j", "proj/dropped/d"}
 	if got := slugs(specs); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
@@ -91,7 +91,7 @@ func TestLoadParsesFrontmatter(t *testing.T) {
 	if s.Body != "The body.\n" {
 		t.Errorf("body = %q", s.Body)
 	}
-	if s.Path != filepath.Join(root, "p/approved/x.md") {
+	if s.Path != filepath.Join(root, "p/x.md") {
 		t.Errorf("path = %q", s.Path)
 	}
 }
@@ -119,7 +119,7 @@ func TestLoadFallbacks(t *testing.T) {
 	write(t, root, "p/draft/partial.md", "---\ntitle: T\npriority: 1\n? [a]\n: x\n---\nbody\n")
 	write(t, root, "p/draft/spaced-fence.md", "---  \ntitle: Spaced\n--- \t\nbody\n")
 	write(t, root, "p/draft/unreadable.md", spec("U", "1"))
-	if err := os.Chmod(filepath.Join(root, "p/draft/unreadable.md"), 0); err != nil {
+	if err := os.Chmod(filepath.Join(root, "p/unreadable.md"), 0); err != nil {
 		t.Fatal(err)
 	}
 
@@ -313,5 +313,32 @@ func TestProjectsFailsOnAnUnreadableRoot(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "nope")
 	if _, err := Projects(missing); err == nil || err.Error() != "spec store not found: "+missing {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestLoadReadsTheStageFieldOfFlatSpecs(t *testing.T) {
+	root := t.TempDir()
+	for name, stage := range map[string]string{"a": "approved", "s": "started", "d": "draft", "none": "", "bad": "done", "odd": "Approved"} {
+		front := "---\ntitle: " + name + "\n"
+		if stage != "" {
+			front += "stage: " + stage + "\n"
+		}
+		os.MkdirAll(filepath.Join(root, "p"), 0o755)
+		os.WriteFile(filepath.Join(root, "p", name+".md"), []byte(front+"---\n"), 0o644)
+	}
+	// Old folders are not read.
+	os.MkdirAll(filepath.Join(root, "p", "approved"), 0o755)
+	os.WriteFile(filepath.Join(root, "p", "approved", "old.md"), []byte("---\ntitle: old\n---\n"), 0o644)
+	specs, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, s := range specs {
+		got[s.Slug] = s.Status
+	}
+	want := map[string]string{"a": "approved", "s": "started", "d": "draft", "none": "draft", "bad": "draft", "odd": "draft"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
 	}
 }

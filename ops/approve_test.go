@@ -32,9 +32,12 @@ func TestApproveSetsTheFieldLogsAndMoves(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := "Test, 2026-10-12: five commands. Cold read: pass"
-	got, _ := os.ReadFile(filepath.Join(root, "p/approved/one.md"))
+	got, _ := os.ReadFile(filepath.Join(root, "p/one.md"))
 	want, err := SetField([]byte(sample), "approved", text)
 	if err != nil {
+		t.Fatal(err)
+	}
+	if want, err = SetField(want, "stage", "approved"); err != nil {
 		t.Fatal(err)
 	}
 	want = AppendLog(want, "2026-10-12", "Approved: "+text)
@@ -44,7 +47,7 @@ func TestApproveSetsTheFieldLogsAndMoves(t *testing.T) {
 	if s := loaded(t, root, "approved", "one"); s.Approved != text {
 		t.Errorf("approved = %q", s.Approved)
 	}
-	committedOnly(t, root, h, "p: approve one", "p/approved/one.md\np/draft/one.md")
+	committedOnly(t, root, h, "p: approve one", "p/one.md")
 }
 
 func TestApproveTextRoundTripsThroughYAML(t *testing.T) {

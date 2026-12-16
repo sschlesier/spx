@@ -29,12 +29,12 @@ func write(t *testing.T, path, content string) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+	if err := writeOld(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
 
-// newStore makes a git repo on main holding p/draft/one.md, p/done/old.md and p/dropped/gone.md, all committed.
+// newStore makes a git repo on main holding p/one.md, p/done/old.md and p/dropped/gone.md, all committed.
 func newStore(t *testing.T) string {
 	t.Helper()
 	resetPushState()
@@ -53,12 +53,14 @@ func newStore(t *testing.T) string {
 }
 
 func specAt(root, status, slug string) store.Spec {
-	return store.Spec{Project: "p", Status: status, Slug: slug, Path: filepath.Join(root, "p", status, slug+".md")}
+	return store.Spec{Project: "p", Status: status, Slug: slug, Path: specPath(root, "p", status, slug)}
 }
 
 func head(t *testing.T, root string) string { return gitIn(t, root, "rev-parse", "HEAD") }
 
-func commitCount(t *testing.T, root string) string { return gitIn(t, root, "rev-list", "--count", "HEAD") }
+func commitCount(t *testing.T, root string) string {
+	return gitIn(t, root, "rev-list", "--count", "HEAD")
+}
 
 func wantCode(t *testing.T, err error, code int) {
 	t.Helper()
@@ -84,7 +86,7 @@ func TestLogAppendsAndCommitsOnlyThatPath(t *testing.T) {
 	if err := Log(root, specAt(root, "draft", "one"), "did a thing", now); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := os.ReadFile(filepath.Join(root, "p/draft/one.md"))
+	got, _ := os.ReadFile(filepath.Join(root, "p/one.md"))
 	if want := sample + "- " + now.Format("2006-01-02") + ": did a thing\n"; string(got) != want {
 		t.Fatalf("file:\n%s", got)
 	}
@@ -94,7 +96,7 @@ func TestLogAppendsAndCommitsOnlyThatPath(t *testing.T) {
 	if msg := gitIn(t, root, "log", "-1", "--format=%s"); msg != "p: log one" {
 		t.Errorf("message = %q", msg)
 	}
-	if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); files != "p/draft/one.md" {
+	if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); files != "p/one.md" {
 		t.Errorf("committed %q", files)
 	}
 	if status := gitIn(t, root, "status", "--porcelain"); status != "" {
@@ -104,7 +106,7 @@ func TestLogAppendsAndCommitsOnlyThatPath(t *testing.T) {
 
 func TestLogLeavesADirtyUnrelatedFileAlone(t *testing.T) {
 	root := newStore(t)
-	other := filepath.Join(root, "p/draft/two.md")
+	other := filepath.Join(root, "p/two.md")
 	write(t, other, "dirty\n")
 	write(t, filepath.Join(root, "p/draft/new.md"), "untracked\n")
 	if err := Log(root, specAt(root, "draft", "one"), "x", now); err != nil {
@@ -113,10 +115,10 @@ func TestLogLeavesADirtyUnrelatedFileAlone(t *testing.T) {
 	if got, _ := os.ReadFile(other); string(got) != "dirty\n" {
 		t.Errorf("unrelated file changed: %q", got)
 	}
-	if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); files != "p/draft/one.md" {
+	if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); files != "p/one.md" {
 		t.Errorf("committed %q", files)
 	}
-	if status := gitIn(t, root, "status", "--porcelain", "--untracked-files=all"); !strings.Contains(status, "M p/draft/two.md") || !strings.Contains(status, "?? p/draft/new.md") {
+	if status := gitIn(t, root, "status", "--porcelain", "--untracked-files=all"); !strings.Contains(status, "M p/two.md") || !strings.Contains(status, "?? p/new.md") {
 		t.Errorf("status:\n%s", status)
 	}
 }
@@ -124,17 +126,17 @@ func TestLogLeavesADirtyUnrelatedFileAlone(t *testing.T) {
 func TestLogCommitsOnlyTheSpecWhenAnotherPathIsStaged(t *testing.T) {
 	root := newStore(t)
 	write(t, filepath.Join(root, "p/draft/two.md"), "staged edit\n")
-	gitIn(t, root, "add", "p/draft/two.md")
+	gitIn(t, root, "add", "p/two.md")
 	if err := Log(root, specAt(root, "draft", "one"), "x", now); err != nil {
 		t.Fatal(err)
 	}
-	if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); files != "p/draft/one.md" {
+	if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); files != "p/one.md" {
 		t.Errorf("committed %q", files)
 	}
-	if staged := gitIn(t, root, "diff", "--cached", "--name-only"); staged != "p/draft/two.md" {
+	if staged := gitIn(t, root, "diff", "--cached", "--name-only"); staged != "p/two.md" {
 		t.Errorf("staged after the log = %q, want the unrelated path still staged", staged)
 	}
-	if got, _ := os.ReadFile(filepath.Join(root, "p/draft/two.md")); string(got) != "staged edit\n" {
+	if got, _ := os.ReadFile(filepath.Join(root, "p/two.md")); string(got) != "staged edit\n" {
 		t.Errorf("unrelated file changed: %q", got)
 	}
 }
@@ -144,7 +146,7 @@ func TestLogTrimsTheText(t *testing.T) {
 	if err := Log(root, specAt(root, "draft", "one"), "  padded \t", now); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := os.ReadFile(filepath.Join(root, "p/draft/one.md"))
+	got, _ := os.ReadFile(filepath.Join(root, "p/one.md"))
 	if !strings.HasSuffix(string(got), "- 2026-10-12: padded\n") {
 		t.Errorf("file:\n%s", got)
 	}
@@ -179,12 +181,12 @@ func TestLogRefusesAnUntrackedTouchedPath(t *testing.T) {
 func TestApplyRemovesAFileItCreatedInAnExistingFolder(t *testing.T) {
 	root := newStore(t)
 	h := head(t, root)
-	err := Store{Root: root}.Apply("p: new y", []string{"p/draft/y.md"}, func() error {
+	err := Store{Root: root}.Apply("p: new y", []string{"p/y.md"}, func() error {
 		write(t, filepath.Join(root, "p/draft/y.md"), "y\n")
 		return fail(CodeTool, "boom")
 	})
 	wantCode(t, err, CodeTool)
-	if _, statErr := os.Stat(filepath.Join(root, "p/draft/y.md")); !os.IsNotExist(statErr) {
+	if _, statErr := os.Stat(filepath.Join(root, "p/y.md")); !os.IsNotExist(statErr) {
 		t.Error("created file left behind")
 	}
 	untouched(t, root, h)
@@ -304,7 +306,7 @@ func failingGit(t *testing.T) {
 	}
 	dir := t.TempDir()
 	script := "#!/bin/sh\nfor a in \"$@\"; do\n  if [ \"$a\" = commit ]; then echo 'stand-in: commit failed' >&2; exit 1; fi\ndone\nexec " + real + " \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
+	if err := writeOld(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -323,7 +325,7 @@ func TestLogRestoresTheFileAndIndexWhenTheCommitFails(t *testing.T) {
 	if staged := gitIn(t, root, "diff", "--cached", "--name-only"); staged != "" {
 		t.Errorf("index not restored: %s", staged)
 	}
-	got, _ := os.ReadFile(filepath.Join(root, "p/draft/one.md"))
+	got, _ := os.ReadFile(filepath.Join(root, "p/one.md"))
 	if string(got) != sample {
 		t.Errorf("file not restored:\n%s", got)
 	}
@@ -333,7 +335,7 @@ func TestApplyRemovesWhatItCreatedOnFailure(t *testing.T) {
 	root := newStore(t)
 	h := head(t, root)
 	s := Store{Root: root}
-	err := s.Apply("p: new x", []string{"q/draft/x.md"}, func() error {
+	err := s.Apply("p: new x", []string{"q/x.md"}, func() error {
 		write(t, filepath.Join(root, "q/draft/x.md"), "x\n")
 		return fail(CodeTool, "boom")
 	})

@@ -77,40 +77,40 @@ func TestWatchReportsListedChanges(t *testing.T) {
 		do   func() error
 	}{
 		{"create", func() error {
-			return os.WriteFile(filepath.Join(root, "proj/draft/b.md"), []byte(spec("B", "2")), 0o644)
+			return writeOld(filepath.Join(root, "proj/draft/b.md"), []byte(spec("B", "2")), 0o644)
 		}},
 		{"edit", func() error {
-			return os.WriteFile(filepath.Join(root, "proj/draft/a.md"), []byte(spec("A2", "1")), 0o644)
+			return writeOld(filepath.Join(root, "proj/draft/a.md"), []byte(spec("A2", "1")), 0o644)
 		}},
 		{"rename save", func() error {
-			tmp := filepath.Join(root, "proj/draft/a.md.tmp")
-			if err := os.WriteFile(tmp, []byte(spec("A3", "1")), 0o644); err != nil {
+			tmp := filepath.Join(root, "proj/a.md.tmp")
+			if err := writeOld(tmp, []byte(spec("A3", "1")), 0o644); err != nil {
 				return err
 			}
-			return os.Rename(tmp, filepath.Join(root, "proj/draft/a.md"))
+			return os.Rename(tmp, filepath.Join(root, "proj/a.md"))
 		}},
-		{"move between status folders", func() error {
-			return os.Rename(filepath.Join(root, "proj/draft/a.md"), filepath.Join(root, "proj/approved/a.md"))
+		{"stage change in place", func() error {
+			return os.WriteFile(filepath.Join(root, "proj/a.md"), []byte("---\ntitle: A3\nstage: approved\n---\n\nBody\n"), 0o644)
 		}},
-		{"delete", func() error { return os.Remove(filepath.Join(root, "proj/draft/b.md")) }},
+		{"delete", func() error { return os.Remove(filepath.Join(root, "proj/b.md")) }},
 		{"move to dropped", func() error {
 			if err := os.MkdirAll(filepath.Join(root, "proj/dropped"), 0o755); err != nil {
 				return err
 			}
-			return os.Rename(filepath.Join(root, "proj/approved/a.md"), filepath.Join(root, "proj/dropped/a.md"))
+			return os.Rename(filepath.Join(root, "proj/a.md"), filepath.Join(root, "proj/dropped/a.md"))
 		}},
 		{"new status folder", func() error {
 			return os.MkdirAll(filepath.Join(root, "proj/started"), 0o755)
 		}},
 		{"spec in new status folder", func() error {
-			return os.WriteFile(filepath.Join(root, "proj/started/c.md"), []byte(spec("C", "1")), 0o644)
+			return writeOld(filepath.Join(root, "proj/started/c.md"), []byte(spec("C", "1")), 0o644)
 		}},
 		{"new project with a spec", func() error {
 			write(t, root, "newproj/draft/d.md", spec("D", "1"))
 			return nil
 		}},
 		{"edit in new project", func() error {
-			return os.WriteFile(filepath.Join(root, "newproj/draft/d.md"), []byte(spec("D2", "1")), 0o644)
+			return writeOld(filepath.Join(root, "newproj/draft/d.md"), []byte(spec("D2", "1")), 0o644)
 		}},
 	}
 	for _, s := range steps {

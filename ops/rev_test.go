@@ -25,7 +25,7 @@ func otherSessionWrites(t *testing.T, root, path string, run func() error) error
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, append(data, []byte("- 2026-10-09: other session\n")...), 0o644); err != nil {
+	if err := writeOld(path, append(data, []byte("- 2026-10-09: other session\n")...), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	gitIn(t, root, "add", "-A")
@@ -75,7 +75,7 @@ func TestAmendBaseStaleIsRefusedForAnIdenticalFile(t *testing.T) {
 	spec := specAt(root, "started", "s")
 	raw, _ := os.ReadFile(spec.Path)
 	stored := stampAgent(raw)
-	if err := os.WriteFile(spec.Path, stored, 0o644); err != nil {
+	if err := writeOld(spec.Path, stored, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	gitIn(t, root, "add", "-A")

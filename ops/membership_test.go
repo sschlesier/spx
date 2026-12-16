@@ -79,15 +79,15 @@ func TestAdoptSetsParentLogsBothAndKeepsApproval(t *testing.T) {
 	if err != nil || res.Unchanged {
 		t.Fatalf("adopt: %v %+v", err, res)
 	}
-	committedOnly(t, root, before, "p: adopt kid", "p/approved/ep.md\np/approved/kid.md")
-	kid := fileText(t, root, "p/approved/kid.md")
+	committedOnly(t, root, before, "p: adopt kid", "p/ep.md\np/kid.md")
+	kid := fileText(t, root, "p/kid.md")
 	if !strings.Contains(kid, "parent: ep\n") || !strings.Contains(kid, "approved: \"A on 2026-01-01: ok\"") {
 		t.Errorf("kid:\n%s", kid)
 	}
 	if !strings.HasSuffix(kid, "- 2026-10-12: Adopted by `p/ep`\n") {
 		t.Errorf("kid log:\n%s", kid)
 	}
-	if ep := fileText(t, root, "p/approved/ep.md"); !strings.HasSuffix(ep, "- 2026-10-12: Added `p/kid`\n") {
+	if ep := fileText(t, root, "p/ep.md"); !strings.HasSuffix(ep, "- 2026-10-12: Added `p/kid`\n") {
 		t.Errorf("epic log:\n%s", ep)
 	}
 }
@@ -99,11 +99,11 @@ func TestAdoptAcrossProjectsAndStartedSpec(t *testing.T) {
 	if _, err := Adopt(root, all, pick(t, all, "p", "run"), pick(t, all, "q", "eq"), now); err != nil {
 		t.Fatal(err)
 	}
-	committedOnly(t, root, before, "p: adopt run", "p/started/run.md\nq/started/eq.md")
-	if run := fileText(t, root, "p/started/run.md"); !strings.Contains(run, "parent: q/eq\n") {
+	committedOnly(t, root, before, "p: adopt run", "p/run.md\nq/eq.md")
+	if run := fileText(t, root, "p/run.md"); !strings.Contains(run, "parent: q/eq\n") {
 		t.Errorf("run:\n%s", run)
 	}
-	if eq := fileText(t, root, "q/started/eq.md"); !strings.HasSuffix(eq, "- 2026-10-12: Added `p/run`\n") {
+	if eq := fileText(t, root, "q/eq.md"); !strings.HasSuffix(eq, "- 2026-10-12: Added `p/run`\n") {
 		t.Errorf("epic log:\n%s", eq)
 	}
 }
@@ -125,10 +125,10 @@ func TestAdoptMovesToAnotherEpicAndIsIdempotent(t *testing.T) {
 	if _, err := Adopt(root, all, pick(t, all, "p", "kid"), pick(t, all, "q", "eq"), now); err != nil {
 		t.Fatal(err)
 	}
-	if kid := fileText(t, root, "p/approved/kid.md"); !strings.Contains(kid, "parent: q/eq\n") {
+	if kid := fileText(t, root, "p/kid.md"); !strings.Contains(kid, "parent: q/eq\n") {
 		t.Errorf("kid:\n%s", kid)
 	}
-	if ep := fileText(t, root, "p/approved/ep.md"); !strings.HasSuffix(ep, "- 2026-10-12: Removed `p/kid`\n") {
+	if ep := fileText(t, root, "p/ep.md"); !strings.HasSuffix(ep, "- 2026-10-12: Removed `p/kid`\n") {
 		t.Errorf("old epic log:\n%s", ep)
 	}
 }
@@ -145,12 +145,12 @@ func TestDetachClearsParentAndLogsBoth(t *testing.T) {
 	if err != nil || res.Unchanged {
 		t.Fatalf("detach: %v %+v", err, res)
 	}
-	committedOnly(t, root, before, "p: detach kid", "p/approved/ep.md\np/approved/kid.md")
-	kid := fileText(t, root, "p/approved/kid.md")
+	committedOnly(t, root, before, "p: detach kid", "p/ep.md\np/kid.md")
+	kid := fileText(t, root, "p/kid.md")
 	if !strings.Contains(kid, "parent:\n") || !strings.HasSuffix(kid, "- 2026-10-12: Detached from `p/ep`\n") {
 		t.Errorf("kid:\n%s", kid)
 	}
-	if ep := fileText(t, root, "p/approved/ep.md"); !strings.HasSuffix(ep, "- 2026-10-12: Removed `p/kid`\n") {
+	if ep := fileText(t, root, "p/ep.md"); !strings.HasSuffix(ep, "- 2026-10-12: Removed `p/kid`\n") {
 		t.Errorf("epic log:\n%s", ep)
 	}
 
@@ -213,7 +213,7 @@ func TestCloseEpicNeedsFinishedChildrenWithADoneOne(t *testing.T) {
 
 	// Only dropped children: refused with the drop hint.
 	write(t, filepath.Join(root, "p/dropped/dead.md"), memberFile("Dead", "feature", "ep", ""))
-	os.Remove(filepath.Join(root, "p/approved/kid.md"))
+	os.Remove(filepath.Join(root, "p/kid.md"))
 	gitIn(t, root, "add", "-A")
 	gitIn(t, root, "commit", "-q", "-m", "kid gone, dead child")
 	all = allSpecs(t, root)
@@ -234,7 +234,7 @@ func TestCloseEpicNeedsFinishedChildrenWithADoneOne(t *testing.T) {
 	if err := CloseEpic(root, all, pick(t, all, "p", "ep"), now); err != nil {
 		t.Fatal(err)
 	}
-	committedOnly(t, root, before, "p: done ep", "p/approved/ep.md\np/done/ep.md")
+	committedOnly(t, root, before, "p: done ep", "p/done/ep.md\np/ep.md")
 	got := fileText(t, root, "p/done/ep.md")
 	for _, keep := range []string{"title: Ep", "type: epic", "priority: 2", "depends-on: []", "parent:", "approved: ", "Outcome of Ep.", "Closed: all children done or dropped"} {
 		if !strings.Contains(got, keep) {

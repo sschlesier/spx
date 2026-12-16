@@ -26,6 +26,12 @@ type Store struct{ Root string }
 
 // git runs git in the store and returns its trimmed stdout. A failure carries git's stderr.
 func (s Store) git(args ...string) (string, error) {
+	out, err := s.gitRaw(args...)
+	return strings.TrimSpace(out), err
+}
+
+// gitRaw is git with stdout as it was written.
+func (s Store) gitRaw(args ...string) (string, error) {
 	cmd := exec.Command("git", append([]string{"-C", s.Root}, args...)...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -36,13 +42,28 @@ func (s Store) git(args ...string) (string, error) {
 		}
 		return "", errors.New(msg)
 	}
-	return strings.TrimSpace(stdout.String()), nil
+	return stdout.String(), nil
 }
 
 // Check refuses unless the store can take a commit of paths (relative to the root): git is
 // present and configured, the store is a git repo on main with no index lock, and none of
 // paths has an uncommitted change.
 func (s Store) Check(paths ...string) error {
+	if err := s.checkRepo(); err != nil {
+		return err
+	}
+	status, err := s.git(append([]string{"status", "--porcelain", "--untracked-files=all", "--"}, paths...)...)
+	if err != nil {
+		return fail(CodeTool, "git status: %v", err)
+	}
+	if status != "" {
+		return fail(CodeConflict, "uncommitted changes in the store:\n%s", status)
+	}
+	return nil
+}
+
+// checkRepo is Check without the test for uncommitted changes.
+func (s Store) checkRepo() error {
 	if _, err := exec.LookPath("git"); err != nil {
 		return fail(CodeTool, "git not found")
 	}
@@ -69,13 +90,6 @@ func (s Store) Check(paths ...string) error {
 		if _, err := s.git("var", ident); err != nil {
 			return fail(CodeTool, "git has no identity to commit with (set user.name and user.email): %v", err)
 		}
-	}
-	status, err := s.git(append([]string{"status", "--porcelain", "--untracked-files=all", "--"}, paths...)...)
-	if err != nil {
-		return fail(CodeTool, "git status: %v", err)
-	}
-	if status != "" {
-		return fail(CodeConflict, "uncommitted changes in the store:\n%s", status)
 	}
 	return nil
 }

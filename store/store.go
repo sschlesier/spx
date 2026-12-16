@@ -1,4 +1,6 @@
-// Package store reads specs from the spec store: <root>/<project>/<status>/<slug>.md.
+// Package store reads specs from the spec store: <root>/<project>/<slug>.md for a draft, approved or
+// started spec (its stage: field says which), <root>/<project>/done/<slug>.md and
+// <root>/<project>/dropped/<slug>.md for the rest.
 package store
 
 import (
@@ -14,7 +16,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Statuses are the live store folders, in display order.
+// Statuses are the stages of a live spec, in display order.
 var Statuses = []string{"started", "approved", "draft"}
 
 // Dropped is the folder of abandoned specs. Load reads it too and sorts it after the live
@@ -58,8 +60,8 @@ func Root() (string, error) {
 	return filepath.Join(home, "src", "specs"), nil
 }
 
-// Load reads every spec in a live or dropped folder under root, sorted. It fails only when root itself can't
-// be read; a spec file that can't be read is listed with its slug as title.
+// Load reads every live spec (<project>/*.md) and every dropped one under root, sorted. It fails only when
+// root itself can't be read; a spec file that can't be read is listed as a draft with its slug as title.
 func Load(root string) ([]Spec, error) {
 	projects, err := Projects(root)
 	if err != nil {
@@ -67,9 +69,8 @@ func Load(root string) ([]Spec, error) {
 	}
 	var specs []Spec
 	for _, project := range projects {
-		for _, status := range slices.Concat(Statuses, []string{Dropped}) {
-			specs = append(specs, readDir(root, project, status)...)
-		}
+		specs = append(specs, readDir(root, project, "")...)
+		specs = append(specs, readDir(root, project, Dropped)...)
 	}
 	Sort(specs)
 	return specs, nil
@@ -90,10 +91,12 @@ func LoadDone(root string) ([]Spec, error) {
 	return specs, nil
 }
 
-// readDir reads the .md files of <root>/<project>/<status>, skipping hidden and non-regular
+// readDir reads the .md files of <root>/<project>/<folder> (the project folder itself when folder is
+// empty, whose specs take their status from their stage: field), skipping hidden and non-regular
 // files and an unreadable folder.
-func readDir(root, project, status string) []Spec {
-	dir := filepath.Join(root, project, status)
+func readDir(root, project, folder string) []Spec {
+	status := folder
+	dir := filepath.Join(root, project, folder)
 	files, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
@@ -138,6 +141,10 @@ func hidden(name string) bool { return strings.HasPrefix(name, ".") }
 
 func read(project, status, path string) Spec {
 	slug := strings.TrimSuffix(filepath.Base(path), ".md")
+	live := status == ""
+	if live {
+		status = "draft"
+	}
 	s := Spec{Project: project, Status: status, Slug: slug, Path: path, Title: slug, Priority: NoPriority}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -182,6 +189,9 @@ func read(project, status, path string) Spec {
 	}
 	if p, ok := scalar(fm["status"]); ok {
 		s.Progress = p
+	}
+	if st, ok := scalar(fm["stage"]); ok && live && slices.Contains(Statuses, st) {
+		s.Status = st
 	}
 	return s
 }

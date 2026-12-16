@@ -13,7 +13,7 @@ import (
 
 // OwnedFields are the frontmatter fields only spx commands set; content coming in through new
 // or edit may not change them.
-var OwnedFields = []string{"approved", "status", "accepted", "pr", "path"}
+var OwnedFields = []string{"approved", "stage", "status", "accepted", "pr", "path"}
 
 // frontmatter parses the YAML frontmatter of data into its top-level fields. A file without a
 // frontmatter block has no fields; a block that isn't a YAML mapping is a usage error.
@@ -227,8 +227,34 @@ func orList(items []string) string {
 	return strings.Join(items[:len(items)-1], ", ") + " or " + items[len(items)-1]
 }
 
-// transition rewrites spec with change, moves it to the status folder to when that differs from
-// its own, and commits the touched paths as msg. On any failure the tree and HEAD are as before.
+// IsLive reports whether status is a stage of a spec that lives in the project folder.
+func IsLive(status string) bool { return slices.Contains(store.Statuses, status) }
+
+// specPath is where a spec with status lives: <project>/<slug>.md for a live one, otherwise in the
+// folder named for the status.
+func specPath(root, project, status, slug string) string {
+	if IsLive(status) {
+		return filepath.Join(root, project, slug+".md")
+	}
+	return filepath.Join(root, project, status, slug+".md")
+}
+
+// withStage is data with its stage: set to status when that is a live stage, and without a stage:
+// otherwise.
+func withStage(spec store.Spec, data []byte, status string) ([]byte, error) {
+	if !IsLive(status) {
+		return removeField(data, "stage"), nil
+	}
+	out, err := SetField(data, "stage", status)
+	if err != nil {
+		return nil, malformed(spec, err)
+	}
+	return out, nil
+}
+
+// transition rewrites spec with change, gives it the stage to (moving it to done/ or dropped/, or
+// out of them, when to is not a live stage) when that differs from its own, and commits the touched
+// paths as msg. On any failure the tree and HEAD are as before.
 func transition(root string, spec store.Spec, to, msg string, change func([]byte) ([]byte, error)) error {
 	return transitionWith(root, spec, to, msg, "", "", change)
 }
@@ -242,10 +268,9 @@ func transitionWith(root string, spec store.Spec, to, msg, extraRel, extra strin
 	if err != nil {
 		return fail(CodeTool, "%v", err)
 	}
-	dest := spec.Path
+	dest := specPath(root, spec.Project, to, spec.Slug)
 	paths := []string{rel}
-	if to != spec.Status {
-		dest = filepath.Join(root, spec.Project, to, spec.Slug+".md")
+	if dest != spec.Path {
 		relDest, err := s.relPath(dest)
 		if err != nil {
 			return fail(CodeTool, "%v", err)
@@ -274,6 +299,11 @@ func transitionWith(root string, spec store.Spec, to, msg, extraRel, extra strin
 		out, err := change(data)
 		if err != nil {
 			return err
+		}
+		if to != spec.Status {
+			if out, err = withStage(spec, out, to); err != nil {
+				return err
+			}
 		}
 		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 			return fail(CodeTool, "creating %s: %v", filepath.Dir(paths[len(paths)-1]), err)

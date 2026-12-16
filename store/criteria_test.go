@@ -51,7 +51,7 @@ func TestLoadFillsCriteria(t *testing.T) {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, name+".md"), []byte(content), 0o644); err != nil {
+		if err := writeOld(filepath.Join(dir, name+".md"), []byte(content), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}

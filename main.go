@@ -102,6 +102,10 @@ func run(args []string, stdout, stderr io.Writer, dir string, start func(tea.Mod
 		fmt.Fprintf(stderr, "spx: %v\n", err)
 		return 1
 	}
+	if err := ensureFlatLayout(root, stderr); err != nil {
+		fmt.Fprintf(stderr, "spx: %v\n", err)
+		return ops.CodeOf(err)
+	}
 	specs, err := store.Load(root)
 	if err != nil {
 		fmt.Fprintf(stderr, "spx: %v\n", err)

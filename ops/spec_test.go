@@ -125,14 +125,12 @@ func TestTransitionMovesAndCommitsBothPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(root, "p/draft/one.md")); !os.IsNotExist(err) {
-		t.Error("old path left behind")
-	}
-	if got, _ := os.ReadFile(filepath.Join(root, "p/approved/one.md")); string(got) != sample+"moved\n" {
+	want, _ := SetField([]byte(sample+"moved\n"), "stage", "approved")
+	if got, _ := os.ReadFile(filepath.Join(root, "p/one.md")); string(got) != string(want) {
 		t.Errorf("moved file:\n%s", got)
 	}
 	files := gitIn(t, root, "show", "--name-only", "--no-renames", "--format=", "HEAD")
-	if files != "p/approved/one.md\np/draft/one.md" {
+	if files != "p/one.md" {
 		t.Errorf("committed %q", files)
 	}
 	untouched(t, root, head(t, root))
@@ -148,20 +146,20 @@ func TestTransitionRestoresAMoveWhenTheCommitFails(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "p/approved")); !os.IsNotExist(err) {
 		t.Error("created folder left behind")
 	}
-	if got, _ := os.ReadFile(filepath.Join(root, "p/draft/one.md")); string(got) != sample {
+	if got, _ := os.ReadFile(filepath.Join(root, "p/one.md")); string(got) != sample {
 		t.Errorf("file not restored:\n%s", got)
 	}
 }
 
 func TestTransitionRefusesAnExistingDestination(t *testing.T) {
 	root := newStore(t)
-	write(t, filepath.Join(root, "p/approved/one.md"), "---\ntitle: Other\n---\n")
+	write(t, filepath.Join(root, "p/dropped/one.md"), "---\ntitle: Other\n---\n")
 	gitIn(t, root, "add", "-A")
 	gitIn(t, root, "commit", "-q", "-m", "clash")
 	h := head(t, root)
-	err := transition(root, specAt(root, "draft", "one"), "approved", "p: move one", func(b []byte) ([]byte, error) { return b, nil })
+	err := transition(root, specAt(root, "draft", "one"), "dropped", "p: move one", func(b []byte) ([]byte, error) { return b, nil })
 	wantCode(t, err, CodeConflict)
-	if !strings.Contains(err.Error(), "p/approved/one.md") {
+	if !strings.Contains(err.Error(), "p/dropped/one.md") {
 		t.Errorf("message: %v", err)
 	}
 	untouched(t, root, h)

@@ -95,7 +95,7 @@ func TestNewRegisteringWritesRepoOnceInTheSameCommit(t *testing.T) {
 	if _, err := NewRegistering(root, "p", []byte("---\ntitle: A\n---\n"), "/checkout"); err != nil {
 		t.Fatal(err)
 	}
-	committedOnly(t, root, h, "p: draft a", "p/.spx\np/draft/a.md")
+	committedOnly(t, root, h, "p: draft a", "p/.spx\np/a.md")
 	if got, _ := os.ReadFile(filepath.Join(root, "p/.spx")); string(got) != "repo: /checkout\n" {
 		t.Errorf("content %q", got)
 	}
@@ -104,7 +104,7 @@ func TestNewRegisteringWritesRepoOnceInTheSameCommit(t *testing.T) {
 	if _, err := NewRegistering(root, "p", []byte("---\ntitle: B\n---\n"), "/other"); err != nil {
 		t.Fatal(err)
 	}
-	committedOnly(t, root, h, "p: draft b", "p/draft/b.md")
+	committedOnly(t, root, h, "p: draft b", "p/b.md")
 	if got, _ := os.ReadFile(filepath.Join(root, "p/.spx")); string(got) != "repo: /checkout\n" {
 		t.Errorf("overwritten: %q", got)
 	}
@@ -127,12 +127,12 @@ func TestNewRegisteringInANewProjectAndWithoutARepo(t *testing.T) {
 	if _, err := NewRegistering(root, "fresh", []byte("---\ntitle: A\n---\n"), "/c"); err != nil {
 		t.Fatal(err)
 	}
-	committedOnly(t, root, h, "fresh: draft a", "fresh/.spx\nfresh/draft/a.md")
+	committedOnly(t, root, h, "fresh: draft a", "fresh/.spx\nfresh/a.md")
 	h = head(t, root)
 	if _, err := New(root, "q", []byte("---\ntitle: A\n---\n")); err != nil {
 		t.Fatal(err)
 	}
-	committedOnly(t, root, h, "q: draft a", "q/draft/a.md")
+	committedOnly(t, root, h, "q: draft a", "q/a.md")
 }
 
 func TestRepoReadsSpxFileAndItWinsOverRepo(t *testing.T) {
@@ -277,7 +277,7 @@ func TestApplyMovesRepoToSpxInTheSameCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD")
-	if !strings.Contains(files, "p/.repo") || !strings.Contains(files, "p/.spx") || !strings.Contains(files, "p/draft/one.md") {
+	if !strings.Contains(files, "p/.repo") || !strings.Contains(files, "p/.spx") || !strings.Contains(files, "p/one.md") {
 		t.Errorf("commit files %q", files)
 	}
 	if _, err := os.Stat(filepath.Join(root, "p/.repo")); err == nil {

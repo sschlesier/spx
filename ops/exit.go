@@ -12,6 +12,7 @@ const (
 	CodeWrongStatus = 3
 	CodeConflict    = 4
 	CodeTool        = 5
+	CodeMigration   = 6
 )
 
 // ExitCode describes one exit code.
@@ -30,6 +31,7 @@ var ExitCodes = []ExitCode{
 	{CodeWrongStatus, "wrong status", "the transition isn't allowed from the spec's current status, or a precondition on the spec fails", "report it; the status doesn't allow the step"},
 	{CodeConflict, "store conflict", "the store isn't a git repo, isn't on main, has a .git/index.lock, a touched path has an uncommitted change, or a --base is not the spec's current revision", "stale --base: rerun `spx rev`, reread, redo; else report"},
 	{CodeTool, "tool failure", "git is missing, fails for another reason, or lacks configuration a command needs (such as user.name)", "report it; git needs fixing first"},
+	{CodeMigration, "migration required", "the store uses the old layout (draft/, approved/ and started/ folders) and the user has not confirmed migrating it, or spx cannot ask because stdin is not a terminal", "tell the user to run any spx command in a terminal and confirm the migration, or to install the last 2.x release of spx to keep the old layout; do not retry"},
 }
 
 // Error is a failure that carries the exit code the CLI reports.

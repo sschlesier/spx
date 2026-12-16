@@ -35,12 +35,12 @@ func TestNewWritesFillsAndCommits(t *testing.T) {
 	if slug != "a-brand-new-idea" {
 		t.Fatalf("slug = %q", slug)
 	}
-	got, _ := os.ReadFile(filepath.Join(root, "p/draft/a-brand-new-idea.md"))
-	want := "---\n" + agentLine + "\ntitle: A brand-new idea   # why\npriority: 1\ntype:\ndepends-on: []\nparent:\napproved:\n---\n\nOutcome.\n"
+	got, _ := os.ReadFile(filepath.Join(root, "p/a-brand-new-idea.md"))
+	want := "---\n" + agentLine + "\ntitle: A brand-new idea   # why\npriority: 1\ntype:\ndepends-on: []\nparent:\napproved:\nstage: draft\n---\n\nOutcome.\n"
 	if string(got) != want {
 		t.Errorf("file:\n%s\nwant:\n%s", got, want)
 	}
-	committedOnly(t, root, h, "p: draft a-brand-new-idea", "p/draft/a-brand-new-idea.md")
+	committedOnly(t, root, h, "p: draft a-brand-new-idea", "p/a-brand-new-idea.md")
 }
 
 func TestNewKeepsACompleteDraftByteForByte(t *testing.T) {
@@ -49,7 +49,7 @@ func TestNewKeepsACompleteDraftByteForByte(t *testing.T) {
 	if _, err := New(root, "p", []byte(in)); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := os.ReadFile(filepath.Join(root, "p/draft/full.md")); string(got) != stamped(in) {
+	if got, _ := os.ReadFile(filepath.Join(root, "p/full.md")); string(got) != strings.Replace(stamped(in), "approved:\n---", "approved:\nstage: draft\n---", 1) {
 		t.Errorf("file:\n%s", got)
 	}
 }
@@ -87,7 +87,7 @@ func TestNewSuffixesWhenTheStorePathHasGlobCharacters(t *testing.T) {
 	if err != nil || slug != "one-2" {
 		t.Fatalf("slug = %q, %v", slug, err)
 	}
-	if got, _ := os.ReadFile(filepath.Join(root, "p/draft/one.md")); string(got) != "---\ntitle: One\n---\n" {
+	if got, _ := os.ReadFile(filepath.Join(root, "p/one.md")); string(got) != "---\ntitle: One\n---\n" {
 		t.Errorf("existing spec overwritten:\n%s", got)
 	}
 }
@@ -110,7 +110,7 @@ func TestNewCreatesAProjectFolder(t *testing.T) {
 	if _, err := New(root, "fresh-proj", []byte("---\ntitle: First\n---\n")); err != nil {
 		t.Fatal(err)
 	}
-	committedOnly(t, root, h, "fresh-proj: draft first", "fresh-proj/draft/first.md")
+	committedOnly(t, root, h, "fresh-proj: draft first", "fresh-proj/first.md")
 }
 
 func TestNewRefusesBadContent(t *testing.T) {
@@ -168,7 +168,7 @@ func TestNewRemovesTheFileAndFolderWhenTheCommitFails(t *testing.T) {
 	}
 	_, err = New(root, "p", []byte("---\ntitle: X\n---\n"))
 	wantCode(t, err, CodeTool)
-	if _, statErr := os.Stat(filepath.Join(root, "p/draft/x.md")); !os.IsNotExist(statErr) {
+	if _, statErr := os.Stat(filepath.Join(root, "p/x.md")); !os.IsNotExist(statErr) {
 		t.Error("file left behind")
 	}
 	untouched(t, root, h)
