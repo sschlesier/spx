@@ -13,6 +13,9 @@ import (
 // MigrateMessage is the commit message of the migration to the flat layout.
 const MigrateMessage = "spx: migrate store to flat layout"
 
+// finderFile is the folder metadata macOS writes.
+const finderFile = ".DS_Store"
+
 // oldFolders are the folders of the old layout, one per live stage.
 var oldFolders = store.Statuses
 
@@ -108,7 +111,8 @@ func stageData(data []byte, stage string) ([]byte, error) {
 	return SetField(data, "stage", stage)
 }
 
-// Migrate carries out m in one commit, MigrateMessage, then removes the emptied folders. A
+// Migrate carries out m in one commit, MigrateMessage, then removes every project's
+// old-layout folders that are empty or hold only an untracked .DS_Store, whether or not the project had specs to move. A
 // store left half-migrated by an interrupted run is finished: the moves already made are kept.
 // It refuses with a store conflict, changing nothing, when the store is not a git repo or not on main, has an
 // index lock or has an uncommitted change under a project that is not part of the migration.
@@ -152,12 +156,36 @@ func Migrate(root string, m *Migration) error {
 	if err != nil {
 		return err
 	}
-	for _, p := range projects {
+	s.removeEmptyOldFolders()
+	return nil
+}
+
+// removeEmptyOldFolders is best effort: the migration is already committed, and git tracks no
+// empty folder.
+func (s Store) removeEmptyOldFolders() {
+	projects, err := store.Projects(s.Root)
+	if err != nil {
+		return
+	}
+	for _, project := range projects {
 		for _, stage := range oldFolders {
-			os.Remove(filepath.Join(root, p, stage)) // only when empty
+			dir := filepath.Join(s.Root, project, stage)
+			if info, err := os.Lstat(dir); err != nil || !info.IsDir() {
+				continue
+			}
+			entries, err := os.ReadDir(dir)
+			if err != nil {
+				continue
+			}
+			if len(entries) == 1 && entries[0].Name() == finderFile {
+				tracked, err := s.git("ls-files", "--", filepath.Join(project, stage, finderFile))
+				if err == nil && tracked == "" {
+					os.Remove(filepath.Join(dir, finderFile))
+				}
+			}
+			os.Remove(dir) // fails unless empty
 		}
 	}
-	return nil
 }
 
 // leftovers checks the projects for uncommitted changes. What an interrupted migration left is
@@ -214,7 +242,8 @@ func (s Store) leftovers(m *Migration, projects []string) ([]string, error) {
 	}
 	var dirty []string
 	for _, e := range entries {
-		if !tolerated[e.path] && !s.cleanPlanned(m, e.path) {
+		untrackedFinder := e.xy == "??" && filepath.Base(e.path) == finderFile
+		if !untrackedFinder && !tolerated[e.path] && !s.cleanPlanned(m, e.path) {
 			dirty = append(dirty, e.xy+" "+e.path)
 		}
 	}

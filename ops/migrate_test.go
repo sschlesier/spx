@@ -123,6 +123,37 @@ func TestMigrateMovesEverySpecInOneCommit(t *testing.T) {
 	}
 }
 
+func TestMigrateRemovesEmptyOldFoldersInEveryProject(t *testing.T) {
+	root := oldStore(t)
+	gitIn(t, root, "config", "core.excludesFile", os.DevNull)
+	for _, rel := range []string{"empty/draft", "empty/approved", "empty/started", "p/empty-not-old", "linked", "q/approved"} {
+		if err := os.MkdirAll(filepath.Join(root, rel), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// q has a spec to move, so its untracked .DS_Store files are in the status check.
+	for _, rel := range []string{"hidden/draft/.DS_Store", "q/draft/.DS_Store", "q/approved/.DS_Store", "kept/draft/.DS_Store", "kept/draft/.other"} {
+		rawWrite(t, root, rel, "x")
+	}
+	if err := os.Symlink(t.TempDir(), filepath.Join(root, "linked/draft")); err != nil {
+		t.Fatal(err)
+	}
+	// linked/ is untracked, which is allowed: the migration only checks the projects it moves.
+	if err := migrate(t, root); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"empty/draft", "empty/approved", "empty/started", "hidden/draft", "q/draft", "q/approved"} {
+		if exists(root, rel) {
+			t.Errorf("%s left behind", rel)
+		}
+	}
+	for _, rel := range []string{"empty", "p/empty-not-old", "kept/draft/.DS_Store", "kept/draft/.other", "linked/draft"} {
+		if !exists(root, rel) {
+			t.Errorf("%s removed", rel)
+		}
+	}
+}
+
 func TestMigrateRefusalsChangeNothing(t *testing.T) {
 	cases := map[string]struct {
 		setup func(t *testing.T, root string)
