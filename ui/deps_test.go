@@ -338,7 +338,7 @@ func TestHighlightClearsOnQueryAndScopeChanges(t *testing.T) {
 func TestLoadReadsDoneReceipts(t *testing.T) {
 	root := t.TempDir()
 	for rel, body := range map[string]string{
-		"p/started/a.md": "---\ntitle: A\ndepends-on: [d]\n---\n",
+		"p/a.md":      "---\ntitle: A\ndepends-on: [d]\nstage: started\n---\n",
 		"p/done/d.md":    "---\ntitle: Receipt\n---\n",
 	} {
 		path := filepath.Join(root, rel)

@@ -302,7 +302,7 @@ func TestLiveReload(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte("---\ntitle: "+title+"\npriority: 2\n---\n\nBody.\n"), 0o644); err != nil {
+		if err := writeOld(path, []byte("---\ntitle: "+title+"\npriority: 2\n---\n\nBody.\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -317,9 +317,8 @@ func TestLiveReload(t *testing.T) {
 	l := runLive(t, root)
 	l.until("watching", time.Second, func(m Model) bool { return m.watcher != nil })
 
-	must(os.MkdirAll(filepath.Join(root, "proj/approved"), 0o755))
 	l.idle(300 * time.Millisecond)
-	must(os.Rename(filepath.Join(root, "proj/draft/a.md"), filepath.Join(root, "proj/approved/a.md")))
+	must(os.WriteFile(filepath.Join(root, "proj/a.md"), []byte("---\ntitle: Alpha\npriority: 2\nstage: approved\n---\n\nBody.\n"), 0o644))
 	l.until("move to approved", time.Second, shows("proj/approved/a"))
 	if selected(l.m) != "a" {
 		t.Fatalf("selection moved to %s", selected(l.m))

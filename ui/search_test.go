@@ -459,7 +459,7 @@ func TestListRowsAreTheShownSpecsWhenFiltered(t *testing.T) {
 
 func TestQueryEqualToAnIDLineMatchesNothing(t *testing.T) {
 	root := t.TempDir()
-	path := filepath.Join(root, "p", "draft", "plain.md")
+	path := filepath.Join(root, "p", "plain.md")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
