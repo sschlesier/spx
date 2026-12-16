@@ -6,7 +6,7 @@ priority: 2
 depends-on:
 parent:
 approved: "Scott Schlesier, 2026-12-15: Scott Schlesier, 2026-12-15: flatten draft/approved/started into <project>/*.md with a stage: field; major version; confirmed migration, exit 6 if refused or non-interactive. Cold read: not run. Cold read: not run"
-status: in-review
+status: done
 ---
 
 Active specs (draft, approved, started) live together in `<project>/<slug>.md` with a `stage:` frontmatter field, so a spec's path stays the same while it is worked on; `done/` and `dropped/` stay folders, and the first spx run on an old store migrates it after the user confirms.
@@ -78,3 +78,4 @@ Stop and ask if: the migration would need to touch anything other than spec file
 - 2026-12-15: Review: spx rev and spx epic run the migration step first on a pre-3.0 store, as the criterion 'every command that reads the store' requires; CLAUDE.md now says so.
 - 2026-12-15: Review dismissal: unstaged rename states and concurrent spx runs planning the migration outside the lock are nits for a one-user store; refusing or failing with exit 5 changes nothing.
 - 2026-12-15: Review decision (C1): hidden entries such as .DS_Store in draft/, approved/ or started/ are ignored by the migration and left in place, replacing the earlier assumption that they refuse it. Checked the real store: no README.md or other .md sits directly in a project folder, so D1 stays as is.
+- 2026-12-15: Status: done: Reviewed round 1: all 15 criteria verified; hidden entries ignored by the migration per the user; README.md check found none; real-terminal check accepted untested
