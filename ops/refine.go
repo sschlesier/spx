@@ -34,6 +34,7 @@ func EditBase(root string, spec store.Spec, data []byte, base string) (EditResul
 	if err != nil {
 		return EditResult{}, fail(CodeTool, "reading %s: %v", spec.Path, err)
 	}
+	data = keepStage(stored, data)
 	if err := checkBase(spec, stored, base); err != nil {
 		return EditResult{}, err
 	}

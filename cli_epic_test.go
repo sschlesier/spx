@@ -14,10 +14,10 @@ const epicFixture = "---\ntitle: Big\ntype: epic\napproved: \"S, 2026-10-01: ok\
 func epicCLIStore(t *testing.T) string {
 	t.Helper()
 	root := startedStore(t)
-	if err := os.MkdirAll(filepath.Join(root, "p", "approved"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "p"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "p", "approved", "big.md"), []byte(epicFixture), 0o644); err != nil {
+	if err := writeOld(filepath.Join(root, "p", "approved", "big.md"), []byte(epicFixture), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for _, args := range [][]string{{"add", "-A"}, {"commit", "-q", "-m", "epic"}} {

@@ -227,6 +227,29 @@ func orList(items []string) string {
 	return strings.Join(items[:len(items)-1], ", ") + " or " + items[len(items)-1]
 }
 
+// keepStage is data with the stage: of stored when data has no stage: line at all, so a file
+// written without the field leaves the stage as it was. A stage: that is present is left for
+// checkReplacement to compare.
+func keepStage(stored, data []byte) []byte {
+	storedFM, err := frontmatter(stored)
+	if err != nil {
+		return data
+	}
+	lines := strings.Split(string(data), "\n")
+	end := closingFence(lines)
+	if end < 0 || fieldLine(lines, end, "stage") >= 0 {
+		return data
+	}
+	stage := fieldText(storedFM["stage"])
+	if stage == "" {
+		return data
+	}
+	if out, err := SetField(data, "stage", stage); err == nil {
+		return out
+	}
+	return data
+}
+
 // IsLive reports whether status is a stage of a spec that lives in the project folder.
 func IsLive(status string) bool { return slices.Contains(store.Statuses, status) }
 

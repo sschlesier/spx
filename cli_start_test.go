@@ -28,7 +28,7 @@ The outcome paragraph.
 - 2026-10-01: Approved: Test, 2026-10-01: ok. Cold read: pass
 `
 
-// addApproved commits project/approved/<slug>.md with the given depends-on flow list.
+// addApproved commits project/<slug>.md with the given depends-on flow list.
 func addApproved(t *testing.T, root, project, slug, deps string) {
 	t.Helper()
 	spec := strings.Replace(approvedSpec, "%s", slug, 1)
@@ -55,10 +55,7 @@ func TestStartMovesLogsAndCommitsOnlyThoseFiles(t *testing.T) {
 	if r.code != 0 || r.stdout != "" || r.stderr != "" {
 		t.Fatalf("%+v", r)
 	}
-	if _, err := os.Stat(filepath.Join(root, "p/approved/work.md")); err == nil {
-		t.Error("still in approved/")
-	}
-	got := read(t, filepath.Join(root, "p/started/work.md"))
+	got := read(t, filepath.Join(root, "p/work.md"))
 	if !strings.Contains(got, "\nstatus: in-progress\n") || !strings.Contains(got, "Started on branch feat-work\n") {
 		t.Errorf("content:\n%s", got)
 	}
@@ -69,7 +66,7 @@ func TestStartMovesLogsAndCommitsOnlyThoseFiles(t *testing.T) {
 		t.Errorf("subject %q", lastSubject(t, root))
 	}
 	files := strings.Fields(git(t, root, "show", "--no-renames", "--name-only", "--format=", "HEAD"))
-	if len(files) != 2 {
+	if len(files) != 1 {
 		t.Errorf("committed paths: %v", files)
 	}
 	if _, err := os.Stat(filepath.Join(root, "p/.spx")); err == nil {
@@ -92,7 +89,7 @@ func TestStartRegistersRepoInTheSameCommitOnlyWhenMissing(t *testing.T) {
 		t.Errorf(".spx = %q, want %q", read(t, filepath.Join(root, "p/.spx")), main)
 	}
 	files := strings.Fields(git(t, root, "show", "--no-renames", "--name-only", "--format=", "HEAD"))
-	if len(files) != 3 || lastSubject(t, root) != "p: start work" {
+	if len(files) != 2 || lastSubject(t, root) != "p: start work" {
 		t.Errorf("paths %v subject %q", files, lastSubject(t, root))
 	}
 	if n, want := gitCount(t, root), before; n == want {
@@ -101,7 +98,7 @@ func TestStartRegistersRepoInTheSameCommitOnlyWhenMissing(t *testing.T) {
 
 	// an existing pin is never overwritten
 	os.Remove(filepath.Join(root, "p/.spx"))
-	os.WriteFile(filepath.Join(root, "p/.spx"), []byte("repo: /elsewhere\n"), 0o644)
+	writeOld(filepath.Join(root, "p/.spx"), []byte("repo: /elsewhere\n"), 0o644)
 	git(t, root, "add", "-A")
 	git(t, root, "commit", "-qm", "repo")
 	addApproved(t, root, "p", "second", "[]")
@@ -111,7 +108,7 @@ func TestStartRegistersRepoInTheSameCommitOnlyWhenMissing(t *testing.T) {
 	if read(t, filepath.Join(root, "p/.spx")) != "repo: /elsewhere\n" {
 		t.Error(".spx overwritten")
 	}
-	if files := strings.Fields(git(t, root, "show", "--no-renames", "--name-only", "--format=", "HEAD")); len(files) != 2 {
+	if files := strings.Fields(git(t, root, "show", "--no-renames", "--name-only", "--format=", "HEAD")); len(files) != 1 {
 		t.Errorf("paths %v", files)
 	}
 }
@@ -168,7 +165,7 @@ func TestStartSweepsFirstSoAMergedDependencyCounts(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "p/done/dep.md")); err != nil {
 		t.Error("dependency not closed")
 	}
-	if _, err := os.Stat(filepath.Join(root, "p/started/work.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "p/work.md")); err != nil {
 		t.Error("not started")
 	}
 }
@@ -185,7 +182,7 @@ func TestStartGhFailureWarnsAndGoesOn(t *testing.T) {
 	if r.code != 0 || !strings.Contains(r.stderr, "warning") || !strings.Contains(r.stderr, "p/bad") {
 		t.Fatalf("%+v", r)
 	}
-	if _, err := os.Stat(filepath.Join(root, "p/started/work.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "p/work.md")); err != nil {
 		t.Error("not started")
 	}
 	// a stale view gives a clear exit 3, never a wrong start
@@ -211,7 +208,7 @@ func TestStartFromAnotherProjectsCheckoutWritesNoRepo(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "p/.spx")); err == nil {
 		t.Error(".spx written from another project's checkout")
 	}
-	if files := strings.Fields(git(t, root, "show", "--no-renames", "--name-only", "--format=", "HEAD")); len(files) != 2 {
+	if files := strings.Fields(git(t, root, "show", "--no-renames", "--name-only", "--format=", "HEAD")); len(files) != 1 {
 		t.Errorf("paths %v", files)
 	}
 }

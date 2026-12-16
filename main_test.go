@@ -46,7 +46,7 @@ func makeStore(t *testing.T, projects ...string) string {
 	t.Helper()
 	root := t.TempDir()
 	for _, p := range projects {
-		if err := os.MkdirAll(filepath.Join(root, p, "draft"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(root, p), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -122,7 +122,7 @@ func TestUnreadableStoreWinsOverAnUnknownProject(t *testing.T) {
 
 func TestUnknownProjectListsTheKnownOnes(t *testing.T) {
 	root := makeStore(t, "zed", "alpha", "beta")
-	if err := os.MkdirAll(filepath.Join(root, ".hidden", "draft"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ".hidden"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"nope", "Alpha", " alpha", ""} {
@@ -252,7 +252,7 @@ func printStore(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(full, []byte("---\n"+front+"\n---\n\nBody.\n"), 0o644); err != nil {
+		if err := writeOld(full, []byte("---\n"+front+"\n---\n\nBody.\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -310,7 +310,7 @@ func TestReadyFlagPrintsReadySpecsOnce(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(full, []byte("---\n"+front+"\n---\n\nBody.\n"), 0o644); err != nil {
+		if err := writeOld(full, []byte("---\n"+front+"\n---\n\nBody.\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -390,12 +390,12 @@ func TestStatusFlagsNeverListDropped(t *testing.T) {
 
 func TestStatusFlagRowsAreOneLineWhateverTheTitleHolds(t *testing.T) {
 	root := makeStore(t)
-	dir := filepath.Join(root, "alpha", "draft")
+	dir := filepath.Join(root, "alpha")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	front := "---\ntitle: \"a\\e[31mb\\u2028c\\nd\"\n---\n\nBody.\n"
-	if err := os.WriteFile(filepath.Join(dir, "t.md"), []byte(front), 0o644); err != nil {
+	if err := writeOld(filepath.Join(dir, "t.md"), []byte(front), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	r := runCLI(t, t.TempDir(), "-d")
@@ -441,7 +441,7 @@ func TestStatusFlagShowsStatusValueAndCriteriaCount(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(full, []byte("---\n"+front+"\n---\n\n"+body), 0o644); err != nil {
+		if err := writeOld(full, []byte("---\n"+front+"\n---\n\n"+body), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -474,7 +474,7 @@ func TestStatusFlagsPrintActionableSpecsFirst(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(full, []byte("---\n"+front+"\n---\n\nBody.\n"), 0o644); err != nil {
+		if err := writeOld(full, []byte("---\n"+front+"\n---\n\nBody.\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}

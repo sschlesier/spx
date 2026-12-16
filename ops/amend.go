@@ -30,6 +30,7 @@ func AmendBase(root string, spec store.Spec, data []byte, reason, base string, n
 	if err != nil {
 		return AmendResult{}, fail(CodeTool, "reading %s: %v", spec.Path, err)
 	}
+	data = keepStage(stored, data)
 	if err := checkBase(spec, stored, base); err != nil {
 		return AmendResult{}, err
 	}

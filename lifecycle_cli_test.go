@@ -28,14 +28,14 @@ Outcome.
 - 2026-10-01: Started on branch b
 `
 
-// startedStore is gitStore plus a committed p/started/s.md; it returns the store root.
+// startedStore is gitStore plus a committed p/s.md; it returns the store root.
 func startedStore(t *testing.T) string {
 	t.Helper()
 	root := gitStore(t)
-	if err := os.MkdirAll(filepath.Join(root, "p", "started"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "p"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "p", "started", "s.md"), []byte(startedFixture), 0o644); err != nil {
+	if err := writeOld(filepath.Join(root, "p", "started", "s.md"), []byte(startedFixture), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for _, args := range [][]string{{"add", "-A"}, {"commit", "-q", "-m", "started"}} {
@@ -48,7 +48,7 @@ func startedStore(t *testing.T) string {
 
 func readStarted(t *testing.T, root string) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(root, "p", "started", "s.md"))
+	b, err := os.ReadFile(filepath.Join(root, "p", "s.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestAmendCommand(t *testing.T) {
 	root := startedStore(t)
 	dir := t.TempDir()
 	in := strings.Replace(startedFixture, "Outcome.", "New outcome.", 1)
-	if err := os.WriteFile(filepath.Join(dir, "new.md"), []byte(in), 0o644); err != nil {
+	if err := writeOld(filepath.Join(dir, "new.md"), []byte(in), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	r := runCLI(t, dir, "amend", "p/s", "new.md", "user agreed")
@@ -152,7 +152,7 @@ func TestAmendCommand(t *testing.T) {
 	}
 	before := gitOut(t, root, "rev-parse", "HEAD")
 	bad := strings.Replace(in, "status: in-progress", "status: done", 1)
-	if err := os.WriteFile(filepath.Join(dir, "bad.md"), []byte(bad), 0o644); err != nil {
+	if err := writeOld(filepath.Join(dir, "bad.md"), []byte(bad), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for _, tt := range []struct {
