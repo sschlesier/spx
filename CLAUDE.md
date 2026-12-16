@@ -81,7 +81,7 @@ Invariants:
   `spx: migrate store to flat layout`, pushed like any other, and the emptied folders are removed. When stdin is not a
   terminal or the user declines, nothing changes and spx exits 6. The migration is refused with exit 4, changing
   nothing, when the store is not a git repo or on main, has an index lock, has an uncommitted change under a
-  project (except what an interrupted migration left), holds a stray non-spec file in an old folder, or two specs would
+  project (except what an interrupted migration left), holds a stray non-spec file in an old folder (hidden entries such as `.DS_Store` are ignored and left in place), or two specs would
   get one path. The layout is detected from the folders, so an interrupted migration finishes on the next run.
 - An unreadable root exits 1 with `spx: spec store not found: <path>` before the UI starts;
   quitting exits 0 and restores the terminal.

@@ -37,7 +37,7 @@ type Migration struct {
 // PlanMigration finds the specs of the old layout under root and reads them, changing nothing.
 // It returns nil when there are none, so a store with the flat layout is not affected. Layout is
 // the only evidence: an interrupted migration shows as the specs still in the old folders. It refuses with a
-// store conflict when an old folder holds anything but spec files, or two specs would get the same path.
+// store conflict when an old folder holds anything but spec files and hidden entries, or two specs would get the same path.
 func PlanMigration(root string) (*Migration, error) {
 	projects, err := store.Projects(root)
 	if err != nil {
@@ -54,7 +54,10 @@ func PlanMigration(root string) (*Migration, error) {
 			}
 			for _, e := range entries {
 				name := e.Name()
-				if !e.Type().IsRegular() || filepath.Ext(name) != ".md" || strings.HasPrefix(name, ".") {
+				if strings.HasPrefix(name, ".") {
+					continue // hidden entries (.DS_Store) are not specs, as Load treats them; they stay put
+				}
+				if !e.Type().IsRegular() || filepath.Ext(name) != ".md" {
 					return nil, fail(CodeConflict, "%s/%s holds %s, which is not a spec file; migration moves only spec files. Move or remove it and run spx again",
 						project, stage, name)
 				}

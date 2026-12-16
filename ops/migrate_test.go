@@ -264,7 +264,7 @@ func TestPlanMigrationCountsOnlyProjectsWithOldSpecs(t *testing.T) {
 func TestPlanMigrationRefusesEntriesThatAreNotSpecFiles(t *testing.T) {
 	for name, setup := range map[string]func(root string){
 		"directory named .md": func(root string) { os.MkdirAll(filepath.Join(root, "p/draft/dir.md"), 0o755) },
-		"hidden spec":         func(root string) { rawWrite(t, root, "p/draft/.hidden.md", spec("H")) },
+		"text file":           func(root string) { rawWrite(t, root, "p/draft/notes.txt", "x") },
 		"symlink": func(root string) {
 			os.Symlink(filepath.Join(root, "p/draft/a.md"), filepath.Join(root, "p/draft/link.md"))
 		},
@@ -287,5 +287,18 @@ func TestMigrateRefusesAnEditedOldSpecEvenWhenAFlatCopyExists(t *testing.T) {
 	wantCode(t, migrate(t, root), CodeConflict)
 	if !exists(root, "p/draft/a.md") {
 		t.Error("spec moved")
+	}
+}
+
+func TestMigrateIgnoresHiddenEntriesInOldFolders(t *testing.T) {
+	root := oldStore(t)
+	rawWrite(t, root, "p/draft/.DS_Store", "junk")
+	gitIn(t, root, "add", "-f", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "junk")
+	if err := migrate(t, root); err != nil {
+		t.Fatal(err)
+	}
+	if !exists(root, "p/a.md") || !exists(root, "p/draft/.DS_Store") || exists(root, "p/draft/a.md") {
+		t.Error("layout wrong after migrating with a hidden entry")
 	}
 }
