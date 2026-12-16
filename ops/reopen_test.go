@@ -3,6 +3,7 @@ package ops
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -21,7 +22,7 @@ func TestReopenDropped(t *testing.T) {
 		if err := Reopen(root, s, "  again\t", now); err != nil {
 			t.Fatalf("%s: %v", slug, err)
 		}
-		got, _ := os.ReadFile(filepath.Join(root, "p/draft", slug+".md"))
+		got, _ := os.ReadFile(filepath.Join(root, "p", slug+".md"))
 		for _, bad := range []string{"A on 2026", "in-review"} {
 			if strings.Contains(string(got), bad) {
 				t.Errorf("%s: %q kept:\n%s", slug, bad, got)
@@ -30,9 +31,11 @@ func TestReopenDropped(t *testing.T) {
 		if !strings.HasSuffix(string(got), "- 2026-10-12: Reopened: again\n") {
 			t.Errorf("%s: log:\n%s", slug, got)
 		}
-		committedOnly(t, root, h, "p: reopen "+slug, "p/draft/"+slug+".md\np/dropped/"+slug+".md")
+		paths := []string{"p/dropped/" + slug + ".md", "p/" + slug + ".md"}
+		slices.Sort(paths)
+		committedOnly(t, root, h, "p: reopen "+slug, strings.Join(paths, "\n"))
 	}
-	got, _ := os.ReadFile(filepath.Join(root, "p/draft/w.md"))
+	got, _ := os.ReadFile(filepath.Join(root, "p/w.md"))
 	for _, keep := range []string{"status:\n", "pr: https://x/pull/1", "path: tickets/w.md", "- 2026-01-02: Dropped: no"} {
 		if !strings.Contains(string(got), keep) {
 			t.Errorf("missing %q:\n%s", keep, got)

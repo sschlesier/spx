@@ -12,6 +12,7 @@ title: Started one
 type: feature
 priority: 2
 approved: "Someone, 2026-10-01: ok"
+stage: started
 status: in-progress
 ---
 
@@ -37,7 +38,7 @@ Outcome here.
 - 2026-10-01: Started on branch b
 `
 
-// startedStore is newStore plus p/started/s.md, committed.
+// startedStore is newStore plus p/s.md, committed.
 func startedStore(t *testing.T) string {
 	t.Helper()
 	root := newStore(t)
@@ -49,7 +50,7 @@ func startedStore(t *testing.T) string {
 
 func readSpec(t *testing.T, root string) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(root, "p/started/s.md"))
+	b, err := os.ReadFile(filepath.Join(root, "p/s.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +62,7 @@ func onlyCommitted(t *testing.T, root, msg string) {
 	if got := gitIn(t, root, "log", "-1", "--format=%s"); got != msg {
 		t.Errorf("message = %q, want %q", got, msg)
 	}
-	if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); files != "p/started/s.md" {
+	if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); files != "p/s.md" {
 		t.Errorf("committed %q", files)
 	}
 	if status := gitIn(t, root, "status", "--porcelain", "--untracked-files=all"); status != "" {
@@ -104,7 +105,7 @@ func TestStatusAddsMissingField(t *testing.T) {
 	if _, err := Status(root, specAt(root, "started", "s"), "in-review", "", now); err != nil {
 		t.Fatal(err)
 	}
-	if got := readSpec(t, root); !strings.Contains(got, "approved: \"Someone, 2026-10-01: ok\"\nstatus: in-review\n---") {
+	if got := readSpec(t, root); !strings.Contains(got, "approved: \"Someone, 2026-10-01: ok\"\nstage: started\nstatus: in-review\n---") {
 		t.Fatalf("file:\n%s", got)
 	}
 }
@@ -297,6 +298,7 @@ title: Started one
 type: feature
 priority: 2
 approved: "Someone, 2026-10-01: ok"
+stage: started
 status: in-progress
 ---
 

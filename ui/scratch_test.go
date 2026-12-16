@@ -19,6 +19,7 @@ const scratchSpecText = "---\ntitle: Thing\ntype: feature\npriority: 2\n---\n\nT
 // arguments, and an editor script that runs editBody with $1 as the file it was given.
 type scratchEnv struct {
 	root, spec, log, editorLog string
+	initial                    string // the stored file as written, stage: included
 }
 
 func newScratchEnv(t *testing.T, status, editBody string) (scratchEnv, Model) {
@@ -29,8 +30,10 @@ func newScratchEnv(t *testing.T, status, editBody string) (scratchEnv, Model) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	e.spec = filepath.Join(dir, "thing.md")
-	if err := os.WriteFile(e.spec, []byte(scratchSpecText), 0o644); err != nil {
+	var data []byte
+	e.spec, data = oldLayout(filepath.Join(dir, "thing.md"), []byte(scratchSpecText))
+	e.initial = string(data)
+	if err := writeOld(filepath.Join(dir, "thing.md"), []byte(scratchSpecText), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	tools := t.TempDir()
@@ -134,7 +137,7 @@ func TestViewOpensAReadOnlyCopyForEveryStatusAndDeletesIt(t *testing.T) {
 		}
 		m = send(t, m, viewDoneMsg{dir, nil})
 		gone(t, dir)
-		if e.stored(t) != scratchSpecText {
+		if e.stored(t) != e.initial {
 			t.Errorf("%s: store file changed", status)
 		}
 		if m.notice != "" {
@@ -182,10 +185,7 @@ func TestReopenYesRunsReopenThenEditsAsADraft(t *testing.T) {
 	m = press(t, m, "e")
 	m, cmd := pressCmd(t, m, "y")
 	// The stub does not move the file; put it where reopen would.
-	draft := filepath.Join(e.root, "proj", "draft")
-	if err := os.MkdirAll(draft, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	draft := filepath.Join(e.root, "proj")
 	if err := os.Rename(e.spec, filepath.Join(draft, "thing.md")); err != nil {
 		t.Fatal(err)
 	}
@@ -229,11 +229,11 @@ func TestEditWritesBaseAndEditInAPrivateDirectoryOutsideTheStore(t *testing.T) {
 		if err != nil || info.Mode().Perm() != 0o600 {
 			t.Errorf("%s: %v %v", p, info, err)
 		}
-		if got, _ := os.ReadFile(p); string(got) != scratchSpecText {
+		if got, _ := os.ReadFile(p); string(got) != e.initial {
 			t.Errorf("%s holds %q", p, got)
 		}
 	}
-	if sc.sum != sha256.Sum256([]byte(scratchSpecText)) {
+	if sc.sum != sha256.Sum256([]byte(e.initial)) {
 		t.Error("checksum not recorded")
 	}
 }
@@ -292,7 +292,7 @@ func TestChangedDraftIsCommittedThroughSpxEdit(t *testing.T) {
 		t.Errorf("notice %q", m.notice)
 	}
 	gone(t, dir)
-	if e.stored(t) != scratchSpecText {
+	if e.stored(t) != e.initial {
 		t.Error("the UI wrote the store file")
 	}
 }
@@ -420,7 +420,7 @@ func TestStoreFileChangedDuringTheEditorOffersOnlyClaudeOrKeep(t *testing.T) {
 	m = press(t, m, "e")
 	dir, edit := m.sc.dir, m.sc.edit
 	t.Cleanup(func() { os.RemoveAll(dir) })
-	if err := os.WriteFile(e.spec, []byte(scratchSpecText+"\nextra\n"), 0o644); err != nil {
+	if err := os.WriteFile(e.spec, []byte(e.initial+"\nextra\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	m = runEditor(t, m)
@@ -437,7 +437,7 @@ func TestStoreFileChangedDuringTheEditorOffersOnlyClaudeOrKeep(t *testing.T) {
 	if _, err := os.Stat(e.log); err == nil {
 		t.Error("spx ran")
 	}
-	if e.stored(t) != scratchSpecText+"\nextra\n" {
+	if e.stored(t) != e.initial+"\nextra\n" {
 		t.Error("the stored file was overwritten")
 	}
 }

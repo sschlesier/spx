@@ -13,7 +13,7 @@ func TestRevPrintsOneLineAndMatchesGit(t *testing.T) {
 	if r.code != 0 || r.stderr != "" || len(r.stdout) != 13 || !strings.HasSuffix(r.stdout, "\n") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
-	want := gitOut(t, root, "hash-object", filepath.Join(root, "p", "started", "s.md"))[:12]
+	want := gitOut(t, root, "hash-object", filepath.Join(root, "p", "s.md"))[:12]
 	if got := strings.TrimSpace(r.stdout); got != want {
 		t.Errorf("rev = %s, git hash-object = %s", got, want)
 	}
@@ -33,9 +33,9 @@ func TestRevMovesWithAnyChange(t *testing.T) {
 	if r1 == r0 {
 		t.Error("rev unchanged after spx log")
 	}
-	path := filepath.Join(root, "p", "started", "s.md")
+	path := filepath.Join(root, "p", "s.md")
 	data, _ := os.ReadFile(path)
-	if err := os.WriteFile(path, append(data, ' '), 0o644); err != nil {
+	if err := writeOld(path, append(data, ' '), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if rev() == r1 {
@@ -83,15 +83,15 @@ func TestEditBase(t *testing.T) {
 		t.Error("a stale base changed the store")
 	}
 	// a file identical to the stored spec is refused too
-	stored, _ := os.ReadFile(filepath.Join(root, "p", "approved", "a.md"))
-	if err := os.WriteFile(filepath.Join(dir, name), stored, 0o644); err != nil {
+	stored, _ := os.ReadFile(filepath.Join(root, "p", "a.md"))
+	if err := writeOld(filepath.Join(dir, name), stored, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if r := runCLI(t, dir, "edit", "p/a", name, "--base="+base); r.code != 4 {
 		t.Errorf("identical file, stale base: code=%d stderr=%q", r.code, r.stderr)
 	}
 	fresh := strings.TrimSpace(runCLI(t, t.TempDir(), "rev", "p/a").stdout)
-	if err := os.WriteFile(filepath.Join(dir, name), append(stored, []byte("- 2026-10-03: mine\n")...), 0o644); err != nil {
+	if err := writeOld(filepath.Join(dir, name), append(stored, []byte("- 2026-10-03: mine\n")...), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if r := runCLI(t, dir, "edit", "p/a", name, "--base", fresh); r.code != 0 {
@@ -104,9 +104,9 @@ func TestAmendBase(t *testing.T) {
 	base := strings.TrimSpace(runCLI(t, t.TempDir(), "rev", "p/s").stdout)
 	dir := t.TempDir()
 	runCLI(t, dir, "log", "p/s", "other session")
-	stored, _ := os.ReadFile(filepath.Join(root, "p", "started", "s.md"))
+	stored, _ := os.ReadFile(filepath.Join(root, "p", "s.md"))
 	next := strings.Replace(string(stored), "Outcome.", "New outcome.", 1)
-	if err := os.WriteFile(filepath.Join(dir, "new.md"), []byte(next), 0o644); err != nil {
+	if err := writeOld(filepath.Join(dir, "new.md"), []byte(next), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	head := gitOut(t, root, "rev-parse", "HEAD")
@@ -125,9 +125,9 @@ func TestAmendBase(t *testing.T) {
 func TestDashedArgumentsStayPositionalWithoutBase(t *testing.T) {
 	root := startedStore(t)
 	dir := t.TempDir()
-	stored, _ := os.ReadFile(filepath.Join(root, "p", "started", "s.md"))
+	stored, _ := os.ReadFile(filepath.Join(root, "p", "s.md"))
 	next := strings.Replace(string(stored), "Outcome.", "New outcome.", 1)
-	if err := os.WriteFile(filepath.Join(dir, "--new.md"), []byte(next), 0o644); err != nil {
+	if err := writeOld(filepath.Join(dir, "--new.md"), []byte(next), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if r := runCLI(t, dir, "amend", "p/s", "--new.md", "--because"); r.code != 0 {

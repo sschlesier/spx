@@ -50,11 +50,11 @@ func TestRepoPrintsRecordedPathFallbackAndErrors(t *testing.T) {
 		t.Errorf("unknown project: %+v", r)
 	}
 	recorded := t.TempDir()
-	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte(recorded+"\n"), 0o644)
+	writeOld(filepath.Join(root, "p", ".repo"), []byte(recorded+"\n"), 0o644)
 	if r := runCLI(t, cwd, "repo", "p"); r.code != 0 || r.stdout != recorded+"\n" {
 		t.Errorf("recorded: %+v", r)
 	}
-	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("~/gone\n"), 0o644)
+	writeOld(filepath.Join(root, "p", ".repo"), []byte("~/gone\n"), 0o644)
 	if r := runCLI(t, cwd, "repo", "p"); r.code != 1 || r.stderr != "spx: repo path missing: ~/gone\n" {
 		t.Errorf("stale: %+v", r)
 	}
@@ -63,7 +63,7 @@ func TestRepoPrintsRecordedPathFallbackAndErrors(t *testing.T) {
 func TestRepoWithoutProjectUsesTheCurrentCheckout(t *testing.T) {
 	root := gitStore(t)
 	main, worktree := repo(t, "p")
-	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte(main+"\n"), 0o644)
+	writeOld(filepath.Join(root, "p", ".repo"), []byte(main+"\n"), 0o644)
 	for _, dir := range []string{main, worktree} {
 		if r := runCLI(t, dir, "repo"); r.code != 0 || r.stdout != main+"\n" {
 			t.Errorf("from %s: %+v", dir, r)
@@ -114,7 +114,7 @@ func TestRepoSetRefusals(t *testing.T) {
 	root := gitStore(t)
 	n := gitCount(t, root)
 	file := filepath.Join(t.TempDir(), "f")
-	os.WriteFile(file, nil, 0o644)
+	writeOld(file, nil, 0o644)
 	for _, args := range [][]string{
 		{"nope", t.TempDir()},
 		{"p", filepath.Join(t.TempDir(), "missing")},
@@ -137,7 +137,7 @@ func TestRepoSetRefusals(t *testing.T) {
 func writeDraft(t *testing.T, title string) string {
 	t.Helper()
 	f := filepath.Join(t.TempDir(), "draft.md")
-	os.WriteFile(f, []byte("---\ntitle: "+title+"\n---\n\nOutcome.\n"), 0o644)
+	writeOld(f, []byte("---\ntitle: "+title+"\n---\n\nOutcome.\n"), 0o644)
 	return f
 }
 
@@ -153,7 +153,7 @@ func TestNewRegistersTheMainCheckoutOnceFromACheckoutAndAWorktree(t *testing.T) 
 		t.Errorf(".spx = %q, want main %q", got, main)
 	}
 	files, _ := exec.Command("git", "-C", root, "show", "--name-only", "--format=", "HEAD").Output()
-	if string(files) != "p/.spx\np/draft/from-worktree.md\n" {
+	if string(files) != "p/.spx\np/from-worktree.md\n" {
 		t.Errorf("commit files: %q", files)
 	}
 
@@ -168,7 +168,7 @@ func TestNewRegistersTheMainCheckoutOnceFromACheckoutAndAWorktree(t *testing.T) 
 		t.Errorf("overwritten: %q", got2)
 	}
 	files, _ = exec.Command("git", "-C", root, "show", "--name-only", "--format=", "HEAD").Output()
-	if string(files) != "p/draft/again.md\n" || gitCount(t, root) != "4" || n != "2" {
+	if string(files) != "p/again.md\n" || gitCount(t, root) != "4" || n != "2" {
 		t.Errorf("files %q, count %s (was %s)", files, gitCount(t, root), n)
 	}
 }
@@ -203,7 +203,7 @@ func TestNewSkipsRegisteringWhenTheCommonDirIsNotDotGit(t *testing.T) {
 func TestListingIsTheSameWithAndWithoutRepoFiles(t *testing.T) {
 	root := gitStore(t)
 	before := runCLI(t, t.TempDir(), "-d")
-	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("/x\n"), 0o644)
+	writeOld(filepath.Join(root, "p", ".repo"), []byte("/x\n"), 0o644)
 	after := runCLI(t, t.TempDir(), "-d")
 	if before.code != 0 || before.stdout == "" || before != after {
 		t.Errorf("before %+v, after %+v", before, after)
@@ -247,7 +247,7 @@ func TestRepoRelativeRecordedLineIsMissing(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	cwd := t.TempDir()
 	os.MkdirAll(filepath.Join(cwd, "rel"), 0o755)
-	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("rel\n"), 0o644)
+	writeOld(filepath.Join(root, "p", ".repo"), []byte("rel\n"), 0o644)
 	if r := runCLI(t, cwd, "repo", "p"); r.code != 1 || r.stderr != "spx: repo path missing: rel\n" {
 		t.Errorf("relative: %+v", r)
 	}
@@ -272,7 +272,7 @@ func storeWith(t *testing.T, names ...string) string {
 		if err := os.MkdirAll(filepath.Join(root, n, "draft"), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		os.WriteFile(filepath.Join(root, n, "draft", "x.md"), []byte("---\ntitle: X "+n+"\n---\n\nBody\n"), 0o644)
+		writeOld(filepath.Join(root, n, "draft", "x.md"), []byte("---\ntitle: X "+n+"\n---\n\nBody\n"), 0o644)
 	}
 	if out, err := exec.Command("git", "-C", root, "add", "-A").CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
@@ -304,7 +304,7 @@ func TestRepoFindsAMixedCaseFolderProjectFromACheckoutAndAWorktree(t *testing.T)
 func TestPinnedProjectIsCurrentWhateverItIsCalled(t *testing.T) {
 	root := storeWith(t, "ready-api")
 	main, worktree := repo(t, "Ready.API")
-	os.WriteFile(filepath.Join(root, "ready-api", ".spx"), []byte("repo: "+main+"\n"), 0o644)
+	writeOld(filepath.Join(root, "ready-api", ".spx"), []byte("repo: "+main+"\n"), 0o644)
 	for _, dir := range []string{main, worktree} {
 		if r := runCLI(t, dir, "repo"); r.code != 0 || r.stdout != main+"\n" {
 			t.Errorf("from %s: %+v", dir, r)
@@ -316,8 +316,8 @@ func TestSameNamedReposKeepTheirOwnProjects(t *testing.T) {
 	root := storeWith(t, "Foo", "foo-elsewhere")
 	first, _ := repo(t, "Foo")
 	second, _ := repo(t, "Foo")
-	os.WriteFile(filepath.Join(root, "Foo", ".spx"), []byte("repo: "+first+"\n"), 0o644)
-	os.WriteFile(filepath.Join(root, "foo-elsewhere", ".spx"), []byte("repo: "+second+"\n"), 0o644)
+	writeOld(filepath.Join(root, "Foo", ".spx"), []byte("repo: "+first+"\n"), 0o644)
+	writeOld(filepath.Join(root, "foo-elsewhere", ".spx"), []byte("repo: "+second+"\n"), 0o644)
 	if r := runCLI(t, first, "repo"); r.stdout != first+"\n" {
 		t.Errorf("first: %+v", r)
 	}
@@ -325,8 +325,8 @@ func TestSameNamedReposKeepTheirOwnProjects(t *testing.T) {
 		t.Errorf("second: %+v", r)
 	}
 	// a project pinned elsewhere is not matched by folder name
-	os.WriteFile(filepath.Join(root, "foo-elsewhere", ".spx"), []byte("repo: /no/such\n"), 0o644)
-	os.WriteFile(filepath.Join(root, "Foo", ".spx"), []byte("repo: "+first+"\n"), 0o644)
+	writeOld(filepath.Join(root, "foo-elsewhere", ".spx"), []byte("repo: /no/such\n"), 0o644)
+	writeOld(filepath.Join(root, "Foo", ".spx"), []byte("repo: "+first+"\n"), 0o644)
 	if r := runCLI(t, second, "repo"); r.code != 2 {
 		t.Errorf("second after repin: %+v", r)
 	}
@@ -336,7 +336,7 @@ func TestTwoProjectsPinnedToOneDirectoryAreNeitherCurrent(t *testing.T) {
 	root := storeWith(t, "a", "b")
 	main, _ := repo(t, "Foo")
 	for _, p := range []string{"a", "b"} {
-		os.WriteFile(filepath.Join(root, p, ".spx"), []byte("repo: "+main+"\n"), 0o644)
+		writeOld(filepath.Join(root, p, ".spx"), []byte("repo: "+main+"\n"), 0o644)
 	}
 	r := runCLI(t, main, "repo")
 	if r.code != 2 || !strings.Contains(r.stderr, "a and b") {
@@ -379,7 +379,7 @@ func TestNewPinsOnlyTheCurrentProject(t *testing.T) {
 
 func TestACommandThatWritesMovesALegacyPinToSpx(t *testing.T) {
 	root := gitStore(t)
-	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("/somewhere\n"), 0o644)
+	writeOld(filepath.Join(root, "p", ".repo"), []byte("/somewhere\n"), 0o644)
 	if out, err := exec.Command("git", "-C", root, "add", "-A").CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -416,7 +416,7 @@ func commitAll(t *testing.T, root, msg string) {
 func TestNewLeavesALegacyPinAlone(t *testing.T) {
 	root := gitStore(t)
 	main, _ := repo(t, "p")
-	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("/elsewhere\n"), 0o644)
+	writeOld(filepath.Join(root, "p", ".repo"), []byte("/elsewhere\n"), 0o644)
 	commitAll(t, root, "legacy")
 	if r := runCLI(t, main, "new", "p", writeDraft(t, "Legacy")); r.code != 0 {
 		t.Fatalf("%+v", r)
@@ -428,8 +428,8 @@ func TestNewLeavesALegacyPinAlone(t *testing.T) {
 
 func TestBothPinFilesLeaveRepoAloneOnWrites(t *testing.T) {
 	root := gitStore(t)
-	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("/old\n"), 0o644)
-	os.WriteFile(filepath.Join(root, "p", ".spx"), []byte("repo: /new\n"), 0o644)
+	writeOld(filepath.Join(root, "p", ".repo"), []byte("/old\n"), 0o644)
+	writeOld(filepath.Join(root, "p", ".spx"), []byte("repo: /new\n"), 0o644)
 	commitAll(t, root, "both")
 	if r := runCLI(t, t.TempDir(), "log", "p/one", "note"); r.code != 0 {
 		t.Fatalf("%+v", r)
@@ -445,7 +445,7 @@ func TestBothPinFilesLeaveRepoAloneOnWrites(t *testing.T) {
 
 func TestDropAlsoMovesALegacyPin(t *testing.T) {
 	root := gitStore(t)
-	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("/somewhere\n"), 0o644)
+	writeOld(filepath.Join(root, "p", ".repo"), []byte("/somewhere\n"), 0o644)
 	commitAll(t, root, "legacy")
 	if r := runCLI(t, t.TempDir(), "drop", "p/one", "no"); r.code != 0 {
 		t.Fatalf("%+v", r)
@@ -460,10 +460,10 @@ func TestDropAlsoMovesALegacyPin(t *testing.T) {
 
 func TestAdoptMovesBothProjectsLegacyPins(t *testing.T) {
 	root := gitStore(t)
-	os.MkdirAll(filepath.Join(root, "q", "draft"), 0o755)
-	os.WriteFile(filepath.Join(root, "q", "draft", "epic.md"), []byte("---\ntitle: Epic\ntype: epic\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n"), 0o644)
-	os.WriteFile(filepath.Join(root, "p", ".repo"), []byte("/p-repo\n"), 0o644)
-	os.WriteFile(filepath.Join(root, "q", ".repo"), []byte("/q-repo\n"), 0o644)
+	os.MkdirAll(filepath.Join(root, "q"), 0o755)
+	writeOld(filepath.Join(root, "q", "draft", "epic.md"), []byte("---\ntitle: Epic\ntype: epic\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n"), 0o644)
+	writeOld(filepath.Join(root, "p", ".repo"), []byte("/p-repo\n"), 0o644)
+	writeOld(filepath.Join(root, "q", ".repo"), []byte("/q-repo\n"), 0o644)
 	commitAll(t, root, "legacy pins")
 	if r := runCLI(t, t.TempDir(), "adopt", "p/one", "q/epic"); r.code != 0 {
 		t.Fatalf("%+v", r)

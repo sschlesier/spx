@@ -11,7 +11,7 @@ import (
 
 func TestAgentLineIsNotShown(t *testing.T) {
 	root := t.TempDir()
-	dir := filepath.Join(root, "proj", "draft")
+	dir := filepath.Join(root, "proj")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

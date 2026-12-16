@@ -41,11 +41,11 @@ func git(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// finishStore is a committed git store with p/started/one.md at status st, pointed at by spx.
+// finishStore is a committed git store with p/one.md at status st, pointed at by spx.
 func finishStore(t *testing.T, st string) string {
 	t.Helper()
 	root := gitStore(t)
-	os.Remove(filepath.Join(root, "p", "draft", "one.md"))
+	os.Remove(filepath.Join(root, "p", "one.md"))
 	write(t, filepath.Join(root, "p", "started", "one.md"), strings.Replace(startedSpec, "%s", st, 1))
 	git(t, root, "add", "-A")
 	git(t, root, "commit", "-q", "-m", "started")
@@ -57,7 +57,7 @@ func write(t *testing.T, path, content string) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+	if err := writeOld(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -119,7 +119,7 @@ func TestPlaceWritesTheStoreCopyFromTheMatchingCheckout(t *testing.T) {
 	if gotPath, err := filepath.EvalSymlinks(strings.TrimSpace(r.stdout)); r.code != 0 || err != nil || gotPath != mustEval(t, want) || r.stderr != "" {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
-	if read(t, want) != read(t, filepath.Join(root, "p/started/one.md")) {
+	if read(t, want) != read(t, filepath.Join(root, "p/one.md")) {
 		t.Error("placed copy differs from the store copy")
 	}
 	storeClean(t, root, head)
@@ -131,7 +131,7 @@ func TestPlaceWritesTheStoreCopyFromTheMatchingCheckout(t *testing.T) {
 	if r := runCLI(t, repo, "place", "one"); r.code != 0 {
 		t.Fatal(r.stderr)
 	}
-	if got := read(t, want); got != read(t, filepath.Join(root, "p/started/one.md")) || !strings.Contains(got, ": more\n") {
+	if got := read(t, want); got != read(t, filepath.Join(root, "p/one.md")) || !strings.Contains(got, ": more\n") {
 		t.Errorf("not overwritten:\n%s", got)
 	}
 }
@@ -157,7 +157,7 @@ func TestPlaceDirAndTicketFolder(t *testing.T) {
 	if r.code != 0 {
 		t.Fatalf("code=%d stderr=%q", r.code, r.stderr)
 	}
-	if got := read(t, filepath.Join(repo, "docs/specs/one.md")); got != read(t, filepath.Join(root, "p/started/one.md")) {
+	if got := read(t, filepath.Join(repo, "docs/specs/one.md")); got != read(t, filepath.Join(root, "p/one.md")) {
 		t.Errorf("placed:\n%s", got)
 	}
 	// CLAUDE.md is read when AGENTS.md has no such line
@@ -294,7 +294,7 @@ func TestPlaceWorksFromAWorktree(t *testing.T) {
 	if r.code != 0 {
 		t.Fatalf("code=%d stderr=%q", r.code, r.stderr)
 	}
-	if read(t, filepath.Join(wt, "tickets/one.md")) != read(t, filepath.Join(root, "p/started/one.md")) {
+	if read(t, filepath.Join(wt, "tickets/one.md")) != read(t, filepath.Join(root, "p/one.md")) {
 		t.Error("worktree copy differs")
 	}
 	if _, err := os.Stat(filepath.Join(repo, "tickets")); err == nil {
@@ -328,7 +328,7 @@ func TestAcceptRecordsLogPrAndPathAfterCheckingTheRepoCopy(t *testing.T) {
 	if r.code != 0 || r.stdout != "" || r.stderr != "" {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
-	got := read(t, filepath.Join(root, "p/started/one.md"))
+	got := read(t, filepath.Join(root, "p/one.md"))
 	date := time.Now().Format("2006-01-02")
 	for _, want := range []string{
 		"pr: \"https://github.com/o/p/pull/3\"\n", "path: tickets/one.md\n",
@@ -344,7 +344,7 @@ func TestAcceptRecordsLogPrAndPathAfterCheckingTheRepoCopy(t *testing.T) {
 	if n := git(t, root, "rev-list", "--count", "HEAD"); n == before || git(t, root, "log", "-1", "--format=%s") != "p: accept one" {
 		t.Errorf("commit message/count wrong")
 	}
-	if f := commitFiles(t, root); f != "p/started/one.md" {
+	if f := commitFiles(t, root); f != "p/one.md" {
 		t.Errorf("committed %q", f)
 	}
 	// accepting again exits 3
@@ -365,7 +365,7 @@ func TestAcceptRoundDefaultsToOneAndUsesTicketFolder(t *testing.T) {
 	if r := runCLI(t, repo, "accept", "one", "--pr=https://x/1", "ok"); r.code != 0 {
 		t.Fatal(r.stderr)
 	}
-	got := read(t, filepath.Join(root, "p/started/one.md"))
+	got := read(t, filepath.Join(root, "p/one.md"))
 	if !strings.Contains(got, ", round 1: ok\n") || !strings.Contains(got, "path: docs/t/one.md\n") {
 		t.Errorf("file:\n%s", got)
 	}
@@ -425,7 +425,7 @@ func TestAcceptWithoutARepoWarnsAndRecordsTheDefaultPath(t *testing.T) {
 	if r.code != 0 || !strings.Contains(r.stderr, "warning") || !strings.Contains(r.stderr, "tickets/one.md") {
 		t.Fatalf("code=%d stderr=%q", r.code, r.stderr)
 	}
-	if !strings.Contains(read(t, filepath.Join(root, "p/started/one.md")), "path: tickets/one.md\n") {
+	if !strings.Contains(read(t, filepath.Join(root, "p/one.md")), "path: tickets/one.md\n") {
 		t.Error("path not recorded")
 	}
 }
@@ -453,13 +453,13 @@ func TestCloseWritesTheReceipt(t *testing.T) {
 	if got := read(t, filepath.Join(root, "p/done/one.md")); got != want {
 		t.Errorf("receipt:\n%s\nwant:\n%s", got, want)
 	}
-	if _, err := os.Stat(filepath.Join(root, "p/started/one.md")); err == nil {
+	if _, err := os.Stat(filepath.Join(root, "p/one.md")); err == nil {
 		t.Error("still in started/")
 	}
 	if git(t, root, "rev-list", "--count", head+"..HEAD") != "1" || git(t, root, "log", "-1", "--format=%s") != "p: done one" {
 		t.Error("expected one commit p: done one")
 	}
-	if f := commitFiles(t, root); f != "p/done/one.md\np/started/one.md" {
+	if f := commitFiles(t, root); f != "p/done/one.md\np/one.md" {
 		t.Errorf("committed %q", f)
 	}
 }
@@ -538,7 +538,7 @@ func TestReceiptMatchesARealDoneSpec(t *testing.T) {
 		t.Fatal(r.stderr)
 	}
 	// the real spec's path is its repo path
-	got := read(t, filepath.Join(root, "p/started/fixture.md"))
+	got := read(t, filepath.Join(root, "p/fixture.md"))
 	got = strings.Replace(got, "path: tickets/fixture.md", "path: tickets/copy-the-qualified-name-with-y.md", 1)
 	write(t, filepath.Join(root, "p/started/fixture.md"), got)
 	git(t, root, "commit", "-qam", "fix path")
@@ -597,7 +597,7 @@ func TestSweepClosesMergedAndReportsTheRest(t *testing.T) {
 	if r.code != 0 || r.stdout != "closed p/m1\n" || !strings.Contains(r.stderr, "p/c1") || !strings.Contains(r.stderr, "closed without merging") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
-	for path, want := range map[string]bool{"p/done/m1.md": true, "p/started/m1.md": false, "p/started/c1.md": true, "p/started/o1.md": true, "q/started/m2.md": true, "q/done/m2.md": false} {
+	for path, want := range map[string]bool{"p/done/m1.md": true, "p/m1.md": false, "p/c1.md": true, "p/o1.md": true, "q/m2.md": true, "q/done/m2.md": false} {
 		_, err := os.Stat(filepath.Join(root, path))
 		if (err == nil) != want {
 			t.Errorf("%s exists = %v, want %v", path, err == nil, want)
@@ -632,7 +632,7 @@ func TestSweepGhFailureExits5ButStillClosesTheRest(t *testing.T) {
 	if r.code != 5 || r.stdout != "closed p/good\n" || !strings.Contains(r.stderr, "boom") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
-	if _, err := os.Stat(filepath.Join(root, "p/started/bad.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "p/bad.md")); err != nil {
 		t.Error("the spec with the gh failure moved")
 	}
 }

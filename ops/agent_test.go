@@ -52,7 +52,7 @@ func TestNewReplacesASuppliedAgentLine(t *testing.T) {
 	if _, err := New(root, "p", []byte("---\ntitle: Fresh\nagent: nope\n---\nBody\n")); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := os.ReadFile(filepath.Join(root, "p/draft/fresh.md"))
+	got, _ := os.ReadFile(filepath.Join(root, "p/fresh.md"))
 	if strings.Count(string(got), "agent:") != 1 || !strings.HasPrefix(string(got), "---\n"+agentLine+"\ntitle: Fresh\n") {
 		t.Errorf("file:\n%s", got)
 	}
@@ -82,11 +82,11 @@ func TestEditStampsALegacySpecWithoutDemotingIt(t *testing.T) {
 	if err != nil || res.Unchanged || res.Demoted {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
-	got, _ := os.ReadFile(filepath.Join(root, "p/approved/full.md"))
+	got, _ := os.ReadFile(filepath.Join(root, "p/full.md"))
 	if string(got) != stamped(approvedSpec) || !strings.Contains(string(got), "approved: \"Test") {
 		t.Errorf("file:\n%s", got)
 	}
-	committedOnly(t, root, h, "p: refine full", "p/approved/full.md")
+	committedOnly(t, root, h, "p: refine full", "p/full.md")
 }
 
 func TestAmendStampsTheAgentLine(t *testing.T) {

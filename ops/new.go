@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"spx/store"
 )
 
 // templateFields are the fields new fills when a draft lacks them, in template order.
@@ -17,6 +19,7 @@ var templateFields = []struct{ key, line string }{
 	{"depends-on", "depends-on: []"},
 	{"parent", "parent:"},
 	{"approved", "approved:"},
+	{"stage", "stage: draft"},
 }
 
 // ValidProjectName reports whether name may become a new project folder: it is whatever the
@@ -62,8 +65,8 @@ func CheckDraft(data []byte) (string, error) {
 	return slug, nil
 }
 
-// New writes data as <project>/draft/<slug>.md, with the slug from its title made unique across
-// the project's status folders and missing template fields appended to its frontmatter, and
+// New writes data as <project>/<slug>.md with stage: draft, with the slug from its title made unique across
+// the project's live, done and dropped specs and missing template fields appended to its frontmatter, and
 // commits it as "<project>: draft <slug>". It returns the slug. The project folder is created
 // when missing; the caller checks its name.
 func New(root, project string, data []byte) (string, error) {
@@ -82,7 +85,7 @@ func NewRegistering(root, project string, data []byte, repo string) (string, err
 	for n := 2; taken(root, project, slug); n++ {
 		slug = fmt.Sprintf("%s-%d", base, n)
 	}
-	rel := filepath.Join(project, "draft", slug+".md")
+	rel := filepath.Join(project, slug+".md")
 	paths := []string{rel}
 	repoRel := filepath.Join(project, RepoFile)
 	if repo != "" && !HasPin(root, project) {
@@ -113,11 +116,10 @@ func NewRegistering(root, project string, data []byte, repo string) (string, err
 	return slug, err
 }
 
-// taken reports whether <project>/*/<slug>.md exists in any status folder.
+// taken reports whether <project>/<slug>.md, <project>/done/<slug>.md or <project>/dropped/<slug>.md exists.
 func taken(root, project, slug string) bool {
-	folders, _ := os.ReadDir(filepath.Join(root, project))
-	for _, f := range folders {
-		if _, err := os.Lstat(filepath.Join(root, project, f.Name(), slug+".md")); err == nil {
+	for _, folder := range []string{"", store.Done, store.Dropped} {
+		if _, err := os.Lstat(filepath.Join(root, project, folder, slug+".md")); err == nil {
 			return true
 		}
 	}

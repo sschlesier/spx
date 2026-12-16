@@ -103,7 +103,7 @@ func Sweep(root, project string, mode SweepMode, state PRState, warn func(string
 			}
 			rep.Closed = append(rep.Closed, name)
 		case "CLOSED":
-			warn(fmt.Sprintf("%s: pull request %s was closed without merging; left in started/", name, url))
+			warn(fmt.Sprintf("%s: pull request %s was closed without merging; left started", name, url))
 		}
 	}
 	return rep

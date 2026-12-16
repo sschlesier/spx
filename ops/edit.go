@@ -11,7 +11,7 @@ import (
 )
 
 // fieldOrder is the frontmatter field order of a new spec.
-var fieldOrder = []string{"title", "type", "priority", "depends-on", "parent", "approved"}
+var fieldOrder = []string{"title", "type", "priority", "depends-on", "parent", "approved", "stage"}
 
 // nullWords are the plain scalars YAML reads as null, which the store reads as no value.
 var nullWords = map[string]bool{"null": true, "Null": true, "NULL": true}
@@ -59,6 +59,21 @@ func SetField(data []byte, key, value string) ([]byte, error) {
 	}
 	lines = slices.Insert(lines, insertAt, newLine)
 	return []byte(strings.Join(lines, "\n")), nil
+}
+
+// removeField deletes the top-level frontmatter field key, with its continuation lines, when it
+// is there.
+func removeField(data []byte, key string) []byte {
+	lines := strings.Split(string(data), "\n")
+	end := closingFence(lines)
+	if end < 0 {
+		return data
+	}
+	at := fieldLine(lines, end, key)
+	if at < 0 {
+		return data
+	}
+	return []byte(strings.Join(slices.Delete(lines, at, fieldEnd(lines, end, at)), "\n"))
 }
 
 // closingFence is the index of the "---" line that closes the frontmatter, or -1.

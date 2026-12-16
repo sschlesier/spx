@@ -10,8 +10,8 @@ import (
 	"github.com/fsnotify/fsnotify"
 )
 
-// Watcher reports changes to the folders Load reads: the root, each project folder, each
-// listed status folder and done/.
+// Watcher reports changes to the folders Load reads: the root, each project folder and each
+// done/ folder.
 type Watcher struct {
 	root string
 	fs   *fsnotify.Watcher
@@ -32,7 +32,7 @@ func Watch(root string) (*Watcher, error) {
 	return w, nil
 }
 
-// Sync adds watches for the root, its project folders and their listed status folders.
+// Sync adds watches for the root, its project folders and their done/ folders.
 // Folders already watched are left as they are. One that vanishes meanwhile or can't be
 // read is skipped, as Load skips it, so the rest stay watched.
 func (w *Watcher) Sync() error {
@@ -54,10 +54,8 @@ func (w *Watcher) Sync() error {
 		if err := w.add(dir); err != nil {
 			return err
 		}
-		for _, status := range append([]string{Done}, Statuses...) {
-			if err := w.add(filepath.Join(dir, status)); err != nil {
-				return err
-			}
+		if err := w.add(filepath.Join(dir, Done)); err != nil {
+			return err
 		}
 	}
 	return nil

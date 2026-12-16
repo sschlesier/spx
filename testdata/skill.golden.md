@@ -11,10 +11,15 @@ metadata:
 
 The spec store is a git repository of markdown files. Its root on this machine is `/specs`
 (`$AGENT_SPECS_DIR`, or `~/src/specs` when that is unset). A spec lives at
-`<project>/<status>/<slug>.md`: the folder is the status (draft, approved, started, done or dropped), so
-a status change moves the file. The slug comes from the spec's title and never changes. Name a spec
+`<project>/<slug>.md` while it is a draft, approved or started: its `stage:` field says which, so
+those changes leave the file where it is. A done spec is at `<project>/done/<slug>.md` and a dropped one at
+`<project>/dropped/<slug>.md`, without a stage. The slug comes from the spec's title and never changes. Name a spec
 in a command by its slug, or `<project>/<slug>` from anywhere; a bare slug means the project of the
 current git checkout, or any project when the session is not in one.
+
+A store written by spx before 3.0 keeps draft, approved and started specs in `draft/`, `approved/` and `started/` folders.
+The first command that reads it asks the user to migrate it to the layout above; an agent cannot answer, so
+the command exits 6 and changes nothing until the user runs spx in a terminal and confirms.
 
 The agent session the TUI's `c`, `C` and `a` start runs `claude --name {name} {prompt}` unless configured: set
 `SPX_AGENT`, or `agent = <command>` in `$XDG_CONFIG_HOME/spx/config` (default `~/.config/spx/config`);
@@ -31,7 +36,7 @@ Frontmatter you write: `title`, `type`, `priority`, `depends-on` (a list of slug
 A bare slug in `depends-on` or `parent` names a spec in the spec's own project; a spec in another
 project is written `<project>/<slug>`.
 
-Frontmatter spx fills: `approved` (who approved, when, and what), `status`, `accepted`, `pr` and `path`.
+Frontmatter spx fills: `approved` (who approved, when, and what), `stage` (draft, approved or started; a flat spec without one is a draft), `status`, `accepted`, `pr` and `path`.
 Leave them empty in a new spec; in an edit, copy them unchanged from the stored spec.
 `agent` is the first frontmatter line, a short note to use spx for store steps, pointing at `spx help <command>` and `spx help --brief`; spx writes it on
 every new, edit and amend, so leave it out of a new spec and don't change it.
@@ -44,10 +49,10 @@ append only; spx adds to it.
 
 draft → approved → started → done, or dropped from any live status. The steps with a command are listed below; a step needing the user's yes is never taken on the agent's own judgment.
 
-- `spx new`: a finished draft written outside the store becomes a spec in draft/. Decided by the agent.
+- `spx new`: a finished draft written outside the store becomes a draft spec. Decided by the agent.
 - `spx edit`: a draft or approved spec is refined. Decided by the agent.
 - `spx approve`: draft → approved. Decided by the user's explicit yes.
-- `spx send-back`: a spec that needs the user's answers goes back to draft/. Decided by the agent.
+- `spx send-back`: a spec that needs the user's answers goes back to draft. Decided by the agent.
 - `spx start`: approved → started, once its dependencies are done. Decided by the agent.
 - `spx accept`: started → done: the user accepts the work. Decided by the user's explicit yes.
 - `spx adopt`: a spec moves into an epic, to another epic, or out of its epic. Decided by the agent.
@@ -55,7 +60,7 @@ draft → approved → started → done, or dropped from any live status. The st
 - `spx close`: the accepted, merged spec is moved to done/. Decided by the agent.
 - `spx close`: an epic whose children are all done or dropped, at least one done, is moved to done/ with `spx close`. Decided by the user's explicit yes.
 - `spx drop`: an abandoned spec moves to dropped/. Decided by the user's explicit yes.
-- `spx reopen`: a dropped spec the user asks to reconsider goes back to draft/; it is not an approval. Decided by the agent.
+- `spx reopen`: a dropped spec the user asks to reconsider goes back to draft; it is not an approval. Decided by the agent.
 
 ## Rules
 
@@ -67,10 +72,10 @@ draft → approved → started → done, or dropped from any live status. The st
 - `spx log <slug> "<text>"`: Use instead of editing the Log by hand. Pass one line of text; the entry is dated today. Done and dropped specs exit 3.
 - `spx new <project> <file>`: Write the whole spec in a file outside the store first, then run this once. The slug comes from `title:` and is printed; it never changes. Leave the spx-filled fields empty (exit 2 otherwise). A project is named for the folder of its repo's main checkout, exactly as spelled (`Ready.API` stays `Ready.API`); a `<project>/.spx` file pins a project to another repo path. A new project folder is created for any name that is not empty, has no `/` and no leading `.`, and is not a command name.
 - `spx repo [project] | spx repo --set <project> <path>`: Use to find the directory to start work in instead of guessing `~/src/<project>`. Without a project it uses the current checkout's project (exit 2 outside one, or when the store lacks it). The path is the one in `<project>/.spx` (`repo: <path>`; the legacy `.repo` is read when there is no `.spx`), else `~/src/<project>` when that exists; otherwise it exits 1 (`repo not found for <project>`, or `repo path missing: <path>` when the recorded directory is gone). `--set` records an existing directory (`~` and relative paths are resolved), replacing a stale one; `new` and `start` record it automatically when the project is the current project of the checkout they run in.
-- `spx edit <slug> <file> [--base <rev>]`: Refine a spec by editing a copy outside the store and passing it here. The file is the whole spec with a usable `title:` (exit 2 otherwise). Keep every existing Log line unchanged and in order, and the spx-filled fields as stored, or it exits 3. On an approved spec, changing the Outcome, Acceptance criteria, Design or Boundaries clears the approval and moves it to draft/. Take the spec's revision with `spx rev` before you read it and pass it as `--base`: if the spec changed since, nothing is written and it exits 4, so read the spec again and redo the edit.
+- `spx edit <slug> <file> [--base <rev>]`: Refine a spec by editing a copy outside the store and passing it here. The file is the whole spec with a usable `title:` (exit 2 otherwise). Keep every existing Log line unchanged and in order, and the spx-filled fields as stored, or it exits 3. On an approved spec, changing the Outcome, Acceptance criteria, Design or Boundaries clears the approval and sets its stage to draft. Take the spec's revision with `spx rev` before you read it and pass it as `--base`: if the spec changed since, nothing is written and it exits 4, so read the spec again and redo the edit.
 - `spx rev <slug>`: Run before you read a spec you will hand back with `spx edit` or `spx amend`, and pass the revision as `--base`. It prints one line, changes whenever the stored file changes, and writes nothing. Dropped specs exit 1 like the other commands.
 - `spx approve <slug> "<one line>" [--cold-read <result>]`: Run only after the user said yes; spx records the approval, it never decides one. The one line says what was approved; pass the cold read's result with --cold-read (default `not run`). Drafts only: an approved spec exits 3. An unset git user.name exits 5.
-- `spx start <slug> --branch <name>`: Run when work on an approved spec begins, with the branch you work on. It first runs the sweep (a gh failure only warns), then needs the spec in approved/ and every `depends-on` in done/ (exit 3 otherwise). It sets `status: in-progress`, logs the branch and moves the spec to started/. Run from the project's main checkout or a worktree of it, it also records `<project>/.spx` when the project has no pin and is the current project. The repo gets no copy yet: `spx place` writes it.
+- `spx start <slug> --branch <name>`: Run when work on an approved spec begins, with the branch you work on. It first runs the sweep (a gh failure only warns), then needs the spec at stage approved and every `depends-on` in done/ (exit 3 otherwise). It sets `status: in-progress`, logs the branch and sets its stage to started. Run from the project's main checkout or a worktree of it, it also records `<project>/.spx` when the project has no pin and is the current project. The repo gets no copy yet: `spx place` writes it.
 - `spx send-back <slug> "<questions>"`: Use when a spec needs the user's answers before it can be approved. Pass the questions as one line. Started, done and dropped specs exit 3.
 - `spx drop <slug> "<why>"`: Use when the user abandons a spec. Pass the reason as one line. Done and dropped specs exit 3.
 - `spx reopen <slug> "<why>"`: Use when the user asks to reconsider a dropped spec. Pass the reason as one line. It is not an approval: the draft still needs the user's yes. Only dropped specs reopen; any other status exits 3.
@@ -97,3 +102,4 @@ the input and run again. Don't work around it by touching the store another way.
 - 3, wrong status: the transition isn't allowed from the spec's current status, or a precondition on the spec fails. The spec is not in a state that allows the step.
 - 4, store conflict: the store isn't a git repo, isn't on main, has a .git/index.lock, a touched path has an uncommitted change, or a --base is not the spec's current revision. For a stale `--base`, take `spx rev` again, read the spec again and redo the edit. Otherwise the user resolves the store; don't touch it to clear this.
 - 5, tool failure: git is missing, fails for another reason, or lacks configuration a command needs (such as user.name). The tooling needs fixing first.
+- 6, migration required: the store uses the old layout (draft/, approved/ and started/ folders) and the user has not confirmed migrating it, or spx cannot ask because stdin is not a terminal. The store needs migrating to the flat layout and an agent cannot confirm that. Tell the user to run any spx command in a terminal and confirm, or to install the last 2.x release of spx to keep the old layout. Don't retry.

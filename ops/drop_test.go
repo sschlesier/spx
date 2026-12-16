@@ -22,10 +22,10 @@ func TestDropFromEachLiveStatus(t *testing.T) {
 			t.Fatalf("%s: %v", s.Status, err)
 		}
 		got, _ := os.ReadFile(filepath.Join(root, "p/dropped", s.Slug+".md"))
-		if want := AppendLog(before, "2026-10-12", "Dropped: superseded by q/x"); string(got) != string(want) {
+		if want := AppendLog(removeField(before, "stage"), "2026-10-12", "Dropped: superseded by q/x"); string(got) != string(want) {
 			t.Errorf("%s: file:\n%s", s.Status, got)
 		}
-		paths := []string{"p/" + s.Status + "/" + s.Slug + ".md", "p/dropped/" + s.Slug + ".md"}
+		paths := []string{"p/" + s.Slug + ".md", "p/dropped/" + s.Slug + ".md"}
 		slices.Sort(paths)
 		committedOnly(t, root, h, "p: drop "+s.Slug, strings.Join(paths, "\n"))
 	}

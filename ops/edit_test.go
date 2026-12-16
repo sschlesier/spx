@@ -218,7 +218,7 @@ func TestExitCodesAreComplete(t *testing.T) {
 			t.Errorf("exit code %d: %+v", i, c)
 		}
 	}
-	if len(ExitCodes) != CodeTool+1 {
+	if len(ExitCodes) != CodeMigration+1 {
 		t.Errorf("%d codes listed", len(ExitCodes))
 	}
 }

@@ -41,12 +41,12 @@ func TestCommandHelpPrintsUsageAndExitsZero(t *testing.T) {
 	}
 }
 
-// gitStore makes a committed git repo on main with p/draft/one.md and points spx at it.
+// gitStore makes a committed git repo on main with p/one.md and points spx at it.
 func gitStore(t *testing.T) string {
 	t.Helper()
 	root := makeStore(t, "p")
 	spec := "---\ntitle: One\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n"
-	if err := os.WriteFile(filepath.Join(root, "p", "draft", "one.md"), []byte(spec), 0o644); err != nil {
+	if err := writeOld(filepath.Join(root, "p", "draft", "one.md"), []byte(spec), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for _, args := range [][]string{
@@ -70,7 +70,7 @@ func TestLogCommandAppendsAndCommits(t *testing.T) {
 	if r.code != 0 || r.stdout != "" || r.stderr != "" || r.model != nil {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
-	got, _ := os.ReadFile(filepath.Join(root, "p", "draft", "one.md"))
+	got, _ := os.ReadFile(filepath.Join(root, "p", "one.md"))
 	if want := "- " + time.Now().Format("2006-01-02") + ": did it\n"; !strings.HasSuffix(string(got), "first\n"+want) {
 		t.Errorf("file:\n%s", got)
 	}
@@ -82,7 +82,7 @@ func TestLogCommandAppendsAndCommits(t *testing.T) {
 
 func TestLogCommandExitCodes(t *testing.T) {
 	root := gitStore(t)
-	spec := filepath.Join(root, "p", "draft", "one.md")
+	spec := filepath.Join(root, "p", "one.md")
 	before, _ := os.ReadFile(spec)
 	tests := []struct {
 		args []string
@@ -124,14 +124,14 @@ func TestLogCommandWrongStatusAndConflict(t *testing.T) {
 	if err := os.MkdirAll(dropped, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dropped, "gone.md"), []byte("---\ntitle: Gone\n---\n"), 0o644); err != nil {
+	if err := writeOld(filepath.Join(dropped, "gone.md"), []byte("---\ntitle: Gone\n---\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if r := runCLI(t, t.TempDir(), "log", "p/gone", "x"); r.code != 3 || !strings.Contains(r.stderr, "dropped") {
 		t.Errorf("wrong status: code=%d stderr=%q", r.code, r.stderr)
 	}
 	// the untracked dropped spec is a dirty path only for a command that touches it; one.md is still clean
-	if err := os.WriteFile(filepath.Join(root, "p", "draft", "one.md"), []byte("edited\n"), 0o644); err != nil {
+	if err := writeOld(filepath.Join(root, "p", "draft", "one.md"), []byte("edited\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if r := runCLI(t, t.TempDir(), "log", "p/one", "x"); r.code != 4 {
@@ -141,11 +141,11 @@ func TestLogCommandWrongStatusAndConflict(t *testing.T) {
 
 func TestLogCommandScopesABareSlugToTheCheckoutsProject(t *testing.T) {
 	root := gitStore(t)
-	other := filepath.Join(root, "q", "draft")
+	other := filepath.Join(root, "q")
 	if err := os.MkdirAll(other, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(other, "one.md"), []byte("---\ntitle: Q one\n---\n"), 0o644); err != nil {
+	if err := writeOld(filepath.Join(other, "one.md"), []byte("---\ntitle: Q one\n---\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if out, err := exec.Command("git", "-C", root, "add", "-A").CombinedOutput(); err != nil {
@@ -170,7 +170,7 @@ func TestLogCommandScopesABareSlugToTheCheckoutsProject(t *testing.T) {
 	if got, _ := os.ReadFile(filepath.Join(other, "one.md")); !strings.Contains(string(got), ": x\n") {
 		t.Errorf("q/one not logged:\n%s", got)
 	}
-	if got, _ := os.ReadFile(filepath.Join(root, "p", "draft", "one.md")); strings.Contains(string(got), ": x\n") {
+	if got, _ := os.ReadFile(filepath.Join(root, "p", "one.md")); strings.Contains(string(got), ": x\n") {
 		t.Errorf("p/one logged:\n%s", got)
 	}
 }
@@ -181,7 +181,7 @@ func TestLogCommandOnADoneSpecIsExitThree(t *testing.T) {
 	if err := os.MkdirAll(done, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(done, "old.md"), []byte("---\ntitle: Old\n---\n"), 0o644); err != nil {
+	if err := writeOld(filepath.Join(done, "old.md"), []byte("---\ntitle: Old\n---\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if r := runCLI(t, t.TempDir(), "log", "p/old", "x"); r.code != 3 || !strings.Contains(r.stderr, "done") {

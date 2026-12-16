@@ -45,7 +45,7 @@ func TestEveryLineLevelCommandKeepsTheAgentLine(t *testing.T) {
 			if err := c.run(root, specAt(root, c.from, slug)); err != nil {
 				t.Fatal(err)
 			}
-			got, err := os.ReadFile(filepath.Join(root, "p", c.to, slug+".md"))
+			got, err := os.ReadFile(specPath(root, "p", c.to, slug))
 			if err != nil {
 				t.Fatal(err)
 			}

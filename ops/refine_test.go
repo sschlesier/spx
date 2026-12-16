@@ -14,6 +14,7 @@ priority: 2
 depends-on: []
 parent:
 approved: "Test, 2026-10-01: ok. Cold read: pass"
+stage: approved
 ---
 
 The outcome.
@@ -49,7 +50,7 @@ Stop and ask if: lost.
 // stamped is s as new, edit and amend store it.
 func stamped(s string) string { return string(stampAgent([]byte(s))) }
 
-// approvedStore is newStore plus p/approved/full.md holding approvedSpec.
+// approvedStore is newStore plus p/full.md holding approvedSpec.
 func approvedStore(t *testing.T) string {
 	t.Helper()
 	root := newStore(t)
@@ -77,15 +78,15 @@ func TestEditDemotesOnAnApprovalChange(t *testing.T) {
 			if err != nil || !res.Demoted {
 				t.Fatalf("res=%+v err=%v", res, err)
 			}
-			if _, err := os.Stat(filepath.Join(root, "p/approved/full.md")); !os.IsNotExist(err) {
-				t.Error("still in approved/")
+			if s := loaded(t, root, "draft", "full"); s.Status != "draft" {
+				t.Errorf("status = %s", s.Status)
 			}
-			got, _ := os.ReadFile(filepath.Join(root, "p/draft/full.md"))
-			want := strings.Replace(stamped(in), "approved: \"Test, 2026-10-01: ok. Cold read: pass\"\n", "approved:\n", 1)
+			got, _ := os.ReadFile(filepath.Join(root, "p/full.md"))
+			want := strings.Replace(stamped(in), "approved: \"Test, 2026-10-01: ok. Cold read: pass\"\nstage: approved\n", "approved:\nstage: draft\n", 1)
 			if string(got) != want {
 				t.Errorf("file:\n%s", got)
 			}
-			committedOnly(t, root, h, "p: refine full", "p/approved/full.md\np/draft/full.md")
+			committedOnly(t, root, h, "p: refine full", "p/full.md")
 		})
 	}
 }
@@ -109,10 +110,10 @@ func TestEditKeepsApprovalOnOtherChanges(t *testing.T) {
 			if err != nil || res.Demoted || res.Unchanged {
 				t.Fatalf("res=%+v err=%v", res, err)
 			}
-			if got, _ := os.ReadFile(filepath.Join(root, "p/approved/full.md")); string(got) != stamped(in) {
+			if got, _ := os.ReadFile(filepath.Join(root, "p/full.md")); string(got) != stamped(in) {
 				t.Errorf("file:\n%s", got)
 			}
-			committedOnly(t, root, h, "p: refine full", "p/approved/full.md")
+			committedOnly(t, root, h, "p: refine full", "p/full.md")
 		})
 	}
 }
@@ -128,10 +129,10 @@ func TestEditADraftReplacesItInPlace(t *testing.T) {
 	if err != nil || res.Demoted {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
-	if got, _ := os.ReadFile(filepath.Join(root, "p/draft/one.md")); string(got) != stamped(in) {
+	if got, _ := os.ReadFile(filepath.Join(root, "p/one.md")); string(got) != stamped(in) {
 		t.Errorf("file:\n%s", got)
 	}
-	committedOnly(t, root, h, "p: refine one", "p/draft/one.md")
+	committedOnly(t, root, h, "p: refine one", "p/one.md")
 }
 
 func TestEditUnchangedCommitsNothing(t *testing.T) {
@@ -192,7 +193,7 @@ func TestEditOwnedFields(t *testing.T) {
 			root := approvedStore(t)
 			h := head(t, root)
 			stored := approvedSpec
-			if key != "approved" {
+			if key != "approved" && key != "stage" {
 				stored = strings.Replace(approvedSpec, "---\n\n", key+": kept\n---\n\n", 1)
 				write(t, filepath.Join(root, "p/approved/full.md"), stored)
 				gitIn(t, root, "commit", "-q", "-am", "with "+key)

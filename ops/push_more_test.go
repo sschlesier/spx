@@ -139,7 +139,7 @@ func TestFailedPushWarningNamesTheRemoteAndGitsMessage(t *testing.T) {
 func TestFailedChangePushesNothing(t *testing.T) {
 	root := newStore(t)
 	origin := bare(t, root, "origin")
-	err := Store{Root: root}.Apply("p: x", []string{"p/draft/one.md"}, func() error { return fail(CodeUsage, "no") })
+	err := Store{Root: root}.Apply("p: x", []string{"p/one.md"}, func() error { return fail(CodeUsage, "no") })
 	if err == nil {
 		t.Fatal("want an error")
 	}

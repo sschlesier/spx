@@ -13,7 +13,7 @@ import (
 func draftFile(t *testing.T, content string) (dir, name string) {
 	t.Helper()
 	dir = t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "draft.md"), []byte(content), 0o644); err != nil {
+	if err := writeOld(filepath.Join(dir, "draft.md"), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return dir, "draft.md"
@@ -35,10 +35,11 @@ func commitFile(t *testing.T, root, rel, content string) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+	if err := writeOld(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	gitOut(t, root, "add", "--", rel)
+	flat, _ := oldLayout(rel, nil)
+	gitOut(t, root, "add", "--", flat)
 	gitOut(t, root, "commit", "-q", "-m", "add "+rel)
 }
 
@@ -49,7 +50,7 @@ func TestNewCommandPrintsTheSlugAndCommits(t *testing.T) {
 	if r.code != 0 || r.stdout != "make-it-so\n" || r.stderr != "" || r.model != nil {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
-	if _, err := os.Stat(filepath.Join(root, "p", "draft", "make-it-so.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "p", "make-it-so.md")); err != nil {
 		t.Fatal(err)
 	}
 	if msg := gitOut(t, root, "log", "-1", "--format=%s"); msg != "p: draft make-it-so" {
@@ -63,14 +64,14 @@ func TestNewCommandTakesAnAbsoluteFilePath(t *testing.T) {
 	if r := runCLI(t, t.TempDir(), "new", "p", filepath.Join(dir, name)); r.code != 0 || r.stdout != "abs\n" {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
-	if _, err := os.Stat(filepath.Join(root, "p", "draft", "abs.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "p", "abs.md")); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestNewCommandProjectNames(t *testing.T) {
 	root := gitStore(t)
-	if err := os.MkdirAll(filepath.Join(root, "Odd_Name", "draft"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "Odd_Name"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	dir, name := draftFile(t, "---\ntitle: T\n---\n")
@@ -89,7 +90,7 @@ func TestNewCommandProjectNames(t *testing.T) {
 	if r := runCLI(t, dir, "new", "brand-new", name); r.code != 0 {
 		t.Errorf("a new folder: code=%d stderr=%q", r.code, r.stderr)
 	}
-	if _, err := os.Stat(filepath.Join(root, "brand-new", "draft", "t.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "brand-new", "t.md")); err != nil {
 		t.Error(err)
 	}
 }
@@ -145,7 +146,7 @@ func TestEditCommandDemotesAndSaysSo(t *testing.T) {
 	if r.code != 0 || r.stdout != "approval cleared; moved to draft\n" || r.stderr != "" {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
-	if _, err := os.Stat(filepath.Join(root, "p", "draft", "a.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "p", "a.md")); err != nil {
 		t.Fatal(err)
 	}
 	if msg := gitOut(t, root, "log", "-1", "--format=%s"); msg != "p: refine a" {
@@ -160,7 +161,7 @@ func TestEditCommandKeepsApprovalQuietly(t *testing.T) {
 	if r := runCLI(t, dir, "edit", "p/a", name); r.code != 0 || r.stdout != "" || r.stderr != "" {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
-	if _, err := os.Stat(filepath.Join(root, "p", "approved", "a.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "p", "a.md")); err != nil {
 		t.Fatal(err)
 	}
 	if r := runCLI(t, dir, "edit", "p/a", name); r.code != 0 || !strings.Contains(r.stderr, "no change") {
@@ -253,7 +254,7 @@ func TestDraftSideWalk(t *testing.T) {
 	dir, name := draftFile(t, draft)
 	steps := [][]string{{"new", "p", name}}
 	refined := strings.Replace(draft, "It walks.", "It walks the line.", 1) + "- " + date + ": Refined.\n"
-	if err := os.WriteFile(filepath.Join(dir, "refined.md"), []byte(refined), 0o644); err != nil {
+	if err := writeOld(filepath.Join(dir, "refined.md"), []byte(refined), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	steps = append(steps,
@@ -325,7 +326,7 @@ func TestApproveCommandColdRead(t *testing.T) {
 			t.Fatalf("%q: code=%d stdout=%q stderr=%q", tt.args, r.code, r.stdout, r.stderr)
 		}
 		want := `approved: "Test, ` + date + `: ok. Cold read: ` + tt.want + `"`
-		if got := approvedField(t, root, "p/approved/one.md"); got != want {
+		if got := approvedField(t, root, "p/one.md"); got != want {
 			t.Errorf("%q: %s, want %s", tt.args, got, want)
 		}
 		if msg := gitOut(t, root, "log", "-1", "--format=%s"); msg != "p: approve one" {
