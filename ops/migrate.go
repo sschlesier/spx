@@ -108,7 +108,8 @@ func stageData(data []byte, stage string) ([]byte, error) {
 	return SetField(data, "stage", stage)
 }
 
-// Migrate carries out m in one commit, MigrateMessage, then removes the emptied folders. A
+// Migrate carries out m in one commit, MigrateMessage, then removes every project's empty
+// old-layout folders, whether or not the project had specs to move. A
 // store left half-migrated by an interrupted run is finished: the moves already made are kept.
 // It refuses with a store conflict, changing nothing, when the store is not a git repo or not on main, has an
 // index lock or has an uncommitted change under a project that is not part of the migration.
@@ -152,12 +153,25 @@ func Migrate(root string, m *Migration) error {
 	if err != nil {
 		return err
 	}
-	for _, p := range projects {
+	removeEmptyOldFolders(root)
+	return nil
+}
+
+// removeEmptyOldFolders is best effort: the migration is already committed, and git tracks no
+// empty folder.
+func removeEmptyOldFolders(root string) {
+	projects, err := store.Projects(root)
+	if err != nil {
+		return
+	}
+	for _, project := range projects {
 		for _, stage := range oldFolders {
-			os.Remove(filepath.Join(root, p, stage)) // only when empty
+			dir := filepath.Join(root, project, stage)
+			if info, err := os.Lstat(dir); err == nil && info.IsDir() {
+				os.Remove(dir) // fails unless empty
+			}
 		}
 	}
-	return nil
 }
 
 // leftovers checks the projects for uncommitted changes. What an interrupted migration left is

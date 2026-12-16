@@ -78,7 +78,7 @@ Invariants:
   is migrated before any command that reads the store runs (not `help`, `--version` or a usage error):
   spx prints how many specs in how many projects will move and asks the user to confirm (default no); on
   yes every spec moves to `<project>/<slug>.md` with `stage:` set to its folder name, in one commit
-  `spx: migrate store to flat layout`, pushed like any other, and the emptied folders are removed. When stdin is not a
+  `spx: migrate store to flat layout`, pushed like any other, and every project's empty `draft/`, `approved/` and `started/` folders are removed (a project with nothing to move included). When stdin is not a
   terminal or the user declines, nothing changes and spx exits 6. The migration is refused with exit 4, changing
   nothing, when the store is not a git repo or on main, has an index lock, has an uncommitted change under a
   project (except what an interrupted migration left), holds a stray non-spec file in an old folder (hidden entries such as `.DS_Store` are ignored and left in place), or two specs would

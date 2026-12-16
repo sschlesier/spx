@@ -123,6 +123,33 @@ func TestMigrateMovesEverySpecInOneCommit(t *testing.T) {
 	}
 }
 
+func TestMigrateRemovesEmptyOldFoldersInEveryProject(t *testing.T) {
+	root := oldStore(t)
+	for _, rel := range []string{"empty/draft", "empty/approved", "empty/started", "p/empty-not-old", "linked"} {
+		if err := os.MkdirAll(filepath.Join(root, rel), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rawWrite(t, root, "hidden/draft/.DS_Store", "x")
+	if err := os.Symlink(t.TempDir(), filepath.Join(root, "linked/draft")); err != nil {
+		t.Fatal(err)
+	}
+	// linked/ is untracked, which is allowed: the migration only checks the projects it moves.
+	if err := migrate(t, root); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"empty/draft", "empty/approved", "empty/started"} {
+		if exists(root, rel) {
+			t.Errorf("%s left behind", rel)
+		}
+	}
+	for _, rel := range []string{"empty", "p/empty-not-old", "hidden/draft/.DS_Store", "linked/draft"} {
+		if !exists(root, rel) {
+			t.Errorf("%s removed", rel)
+		}
+	}
+}
+
 func TestMigrateRefusalsChangeNothing(t *testing.T) {
 	cases := map[string]struct {
 		setup func(t *testing.T, root string)
