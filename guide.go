@@ -70,10 +70,10 @@ const (
 )
 
 var transitions = []transition{
-	{"a finished draft written outside the store becomes a spec in draft/", "new", byAgent},
+	{"a finished draft written outside the store becomes a draft spec", "new", byAgent},
 	{"a draft or approved spec is refined", "edit", byAgent},
 	{"draft → approved", "approve", byUser},
-	{"a spec that needs the user's answers goes back to draft/", "send-back", byAgent},
+	{"a spec that needs the user's answers goes back to draft", "send-back", byAgent},
 	{"approved → started, once its dependencies are done", "start", byAgent},
 	{"started → done: the user accepts the work", "accept", byUser},
 	{"a spec moves into an epic, to another epic, or out of its epic", "adopt", byAgent},
@@ -81,7 +81,7 @@ var transitions = []transition{
 	{"the accepted, merged spec is moved to done/", "close", byAgent},
 	{"an epic whose children are all done or dropped, at least one done, is moved to done/ with `spx close`", "close", byUser},
 	{"an abandoned spec moves to dropped/", "drop", byUser},
-	{"a dropped spec the user asks to reconsider goes back to draft/; it is not an approval", "reopen", byAgent},
+	{"a dropped spec the user asks to reconsider goes back to draft; it is not an approval", "reopen", byAgent},
 }
 
 // exitAdvice is what the agent does on each exit code. A test fails if a code in ops.ExitCodes
@@ -100,10 +100,15 @@ const guideStore = `## The store
 
 The spec store is a git repository of markdown files. Its root on this machine is ` + "`%s`" + `
 (` + "`$AGENT_SPECS_DIR`, or `~/src/specs` when that is unset" + `). A spec lives at
-` + "`<project>/<status>/<slug>.md`" + `: the folder is the status (draft, approved, started, done or dropped), so
-a status change moves the file. The slug comes from the spec's title and never changes. Name a spec
+` + "`<project>/<slug>.md`" + ` while it is a draft, approved or started: its ` + "`stage:`" + ` field says which, so
+those changes leave the file where it is. A done spec is at ` + "`<project>/done/<slug>.md`" + ` and a dropped one at
+` + "`<project>/dropped/<slug>.md`" + `, without a stage. The slug comes from the spec's title and never changes. Name a spec
 in a command by its slug, or ` + "`<project>/<slug>`" + ` from anywhere; a bare slug means the project of the
 current git checkout, or any project when the session is not in one.
+
+A store written by spx before 3.0 keeps draft, approved and started specs in ` + "`draft/`, `approved/` and `started/`" + ` folders.
+The first command that reads it asks the user to migrate it to the layout above; an agent cannot answer, so
+the command exits 6 and changes nothing until the user runs spx in a terminal and confirms.
 
 The agent session the TUI's ` + "`c`, `C` and `a`" + ` start runs ` + "`claude --name {name} {prompt}`" + ` unless configured: set
 ` + "`SPX_AGENT`" + `, or ` + "`agent = <command>`" + ` in ` + "`$XDG_CONFIG_HOME/spx/config`" + ` (default ` + "`~/.config/spx/config`" + `);
@@ -121,7 +126,7 @@ Frontmatter you write: ` + "`title`, `type`, `priority`, `depends-on`" + ` (a li
 A bare slug in ` + "`depends-on` or `parent`" + ` names a spec in the spec's own project; a spec in another
 project is written ` + "`<project>/<slug>`" + `.
 
-Frontmatter spx fills: ` + "`approved`" + ` (who approved, when, and what), ` + "`status`, `accepted`, `pr` and `path`" + `.
+Frontmatter spx fills: ` + "`approved`" + ` (who approved, when, and what), ` + "`stage`" + ` (draft, approved or started; a flat spec without one is a draft), ` + "`status`, `accepted`, `pr` and `path`" + `.
 Leave them empty in a new spec; in an edit, copy them unchanged from the stored spec.
 ` + "`agent`" + ` is the first frontmatter line, a short note to use spx for store steps, pointing at ` + "`spx help <command>`" + ` and ` + "`spx help --brief`" + `; spx writes it on
 every new, edit and amend, so leave it out of a new spec and don't change it.

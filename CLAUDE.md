@@ -14,7 +14,8 @@ the Claude session you start with `c` or `C` or from `e`'s review, by `e`'s scra
 - `cli_epic.go` - The `adopt`, `detach` and `epic` entries and handlers (an epic's close is in `cli_finish.go`)
 - `cli_finish.go` - The `place`, `accept`, `close` and `sweep` entries and handlers (the sweep core is `sweep`)
 - `guide.go` - `spx help`: the store guide (`--skill`), generated from the command table
-- `ops/` - Store-writing operations: exit codes, spec resolution, line-level edits, git commit with rollback
+- `migrate_cli.go` - The pre-3.0 layout check and its confirm prompt, run before any command reads the store
+- `ops/` - Store-writing operations: exit codes, spec resolution, line-level edits, git commit with rollback, `migrate.go` the move to the flat layout
 - `store/` - Store discovery, frontmatter parsing, sorting (read-only)
 - `ui/` - Bubble Tea model: list pane, detail pane, key handling (`ui.go` model and list state, `children.go` an epic's Children section, progress header and next action, `attention.go` the attention view (`n`): specs grouped by the attention each needs, with folds, a peek strip and its keys, `epic.go` the epic scope (`E`): the views narrowed to an epic and its children, `epic_summary.go` the epic's summary that `spx epic` prints, `waves.go` and `waves_plan.go` the waves view (`w`): an epic's children in dependency-wave columns, the critical path and the chain lengths `Next:` picks by, `reload.go` store reloads, `keys.go` key handlers, `picker.go` project popup, `render.go` drawing, `state.go` whose turn a spec is: the list glyph and detail state line)
 - `tickets/` - Specs for work in this repo
@@ -37,7 +38,8 @@ Deploy:    The user's own machine, run in a terminal. Network only through `gh`,
            starts to read pull request state, and `git push` to the store's remote after each
            store commit.
 Load:      One user; a store of tens to low hundreds of specs.
-Data:      Reads markdown files under the store root. Writes under the store root only through
+Data:      Reads markdown files under the store root (a spec at <project>/<slug>.md with a `stage:` field,
+           done/ and dropped/ in folders). Writes under the store root only through
            the CLI commands (each commits to the store's git repo) or a Claude session opened with `c`, `C` or
            from `e`; `v` and `e` write scratch files in a temporary directory outside the store (removed
            when the editor or session exits, kept after a failed `spx edit` or `amend`). Outside the
@@ -68,9 +70,19 @@ Invariants:
   store root is `spx place <slug> [--dir <repo>]`: it overwrites `<repo>/<ticket folder>/<slug>.md`
   (`tickets/`, or `Ticket folder:` from the repo's AGENTS.md or CLAUDE.md) with the started
   spec's text, creating the folder, and nothing else in the repo; it commits nothing.
-- Only <root>/<project>/{draft,approved,started}/*.md are listed, and dropped/*.md only
+- Only <root>/<project>/*.md (draft, approved or started, by its `stage:` field; a missing or
+  unknown stage lists as a draft) are listed, and <project>/dropped/*.md only
   under the `x` filter; nothing under a dot entry is ever listed. <project>/done/*.md is read
   only to resolve `depends-on` slugs in the detail pane (watched, never listed).
+- A store with spec files in a project's `draft/`, `approved/` or `started/` folder (the layout before 3.0)
+  is migrated before any command that reads the store runs (not `help`, `--version` or a usage error):
+  spx prints how many specs in how many projects will move and asks the user to confirm (default no); on
+  yes every spec moves to `<project>/<slug>.md` with `stage:` set to its folder name, in one commit
+  `spx: migrate store to flat layout`, pushed like any other, and the emptied folders are removed. When stdin is not a
+  terminal or the user declines, nothing changes and spx exits 6. The migration is refused with exit 4, changing
+  nothing, when the store is not a git repo or on main, has an index lock, has an uncommitted change under a
+  project (except what an interrupted migration left), holds a stray non-spec file in an old folder, or two specs would
+  get one path. The layout is detected from the folders, so an interrupted migration finishes on the next run.
 - An unreadable root exits 1 with `spx: spec store not found: <path>` before the UI starts;
   quitting exits 0 and restores the terminal.
 - The CLI is `spx [-d] [-a] [-s] [-r] [project]` (`spx --version` alone prints `spx <version>`) and
@@ -87,7 +99,7 @@ Invariants:
   not usable as a project name. Exit codes (listed once in `ops.ExitCodes`): 0 success or `-h`/`--help`/`--version`; 1 not found (store,
   project, slug, input file); 2 usage error; 3 wrong status; 4 store conflict (not a git repo,
   not on main, index lock, uncommitted change on a touched path, or an `edit`/`amend` `--base` that is not the spec's current revision); 5 tool failure (git missing,
-  failing or unconfigured). Status flags print the matching specs to stdout instead of starting
+  failing or unconfigured); 6 migration required (the store has the pre-3.0 layout and the migration was declined or could not be asked). Status flags print the matching specs to stdout instead of starting
   the UI. Usage paths and `--version` never read the store. The only processes spx starts are
   `git rev-parse` at startup, to scope to the current repo's project; `git` in the store root
   for the commands other than `rev`, including `git push <remote> main` after each commit; `gh pr view <url> --json state` (read-only) for `spx sweep`, which `spx start` also

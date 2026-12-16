@@ -3,6 +3,17 @@
 A terminal browser for the spec store (`$AGENT_SPECS_DIR`, or `~/src/specs`): a list of
 specs beside the selected spec's rendered markdown. Run `spx help` for the commands.
 
+## Store layout
+
+A draft, approved or started spec is `<project>/<slug>.md`; its `stage:` field says which, so its
+path does not change while it is worked on. Done and dropped specs are in `<project>/done/` and
+`<project>/dropped/`.
+
+Before 3.0, specs lived in `draft/`, `approved/` and `started/` folders. The first spx run on such a
+store asks to migrate it (one commit, default no); a run without a terminal exits 6 and changes
+nothing. A spx older than 3.0 lists nothing from a migrated store: to keep the old layout, stay on the
+last 2.x release.
+
 ## Install
 
 ### Homebrew (macOS, Linux)

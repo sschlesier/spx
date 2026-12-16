@@ -46,7 +46,7 @@ var commands = []command{
 		Name:     "new",
 		Brief:    "add a finished draft file as a new spec",
 		Synopsis: `spx new <project> <file>`,
-		Effect:   "Add a finished draft written outside the store as a new spec in <project>/draft/ and commit it.",
+		Effect:   "Add a finished draft written outside the store as a new spec in <project>/<slug>.md with `stage: draft` and commit it.",
 		Rule:     "Write the whole spec in a file outside the store first, then run this once. The slug comes from `title:` and is printed; it never changes. Leave the spx-filled fields empty (exit 2 otherwise). A project is named for the folder of its repo's main checkout, exactly as spelled (`Ready.API` stays `Ready.API`); a `<project>/.spx` file pins a project to another repo path. A new project folder is created for any name that is not empty, has no `/` and no leading `.`, and is not a command name.",
 		Usage: "usage: spx new <project> <file>\n" +
 			"<file> is the finished draft, with a title: in its frontmatter. Prints the new spec's slug.",
@@ -69,7 +69,7 @@ var commands = []command{
 		Brief:    "replace a draft or approved spec from a file; take `spx rev` before reading, pass --base",
 		Synopsis: `spx edit <slug> <file> [--base <rev>]`,
 		Effect:   "Replace a draft or approved spec's content with <file> and commit it.",
-		Rule:     "Refine a spec by editing a copy outside the store and passing it here. The file is the whole spec with a usable `title:` (exit 2 otherwise). Keep every existing Log line unchanged and in order, and the spx-filled fields as stored, or it exits 3. On an approved spec, changing the Outcome, Acceptance criteria, Design or Boundaries clears the approval and moves it to draft/. Take the spec's revision with `spx rev` before you read it and pass it as `--base`: if the spec changed since, nothing is written and it exits 4, so read the spec again and redo the edit.",
+		Rule:     "Refine a spec by editing a copy outside the store and passing it here. The file is the whole spec with a usable `title:` (exit 2 otherwise). Keep every existing Log line unchanged and in order, and the spx-filled fields as stored, or it exits 3. On an approved spec, changing the Outcome, Acceptance criteria, Design or Boundaries clears the approval and sets its stage to draft. Take the spec's revision with `spx rev` before you read it and pass it as `--base`: if the spec changed since, nothing is written and it exits 4, so read the spec again and redo the edit.",
 		Usage: "usage: spx edit <slug> <file> [--base <rev>]\n" +
 			"<slug> is a spec in the current checkout's project, or <project>/<slug> from anywhere.\n" +
 			"<file> is the spec's full new content.\n" +
@@ -90,7 +90,7 @@ var commands = []command{
 		Name:     "approve",
 		Brief:    "approve a draft (the user's yes)",
 		Synopsis: `spx approve <slug> "<one line>" [--cold-read <result>]`,
-		Effect:   "Record the user's approval of a draft, move it to approved/ and commit it.",
+		Effect:   "Record the user's approval of a draft, set its stage to approved and commit it.",
 		Rule:     "Run only after the user said yes; spx records the approval, it never decides one. The one line says what was approved; pass the cold read's result with --cold-read (default `not run`). Drafts only: an approved spec exits 3. An unset git user.name exits 5.",
 		Usage: "usage: spx approve <slug> \"<one line>\" [--cold-read <result>]\n" +
 			"<slug> is a spec in the current checkout's project, or <project>/<slug> from anywhere.\n" +
@@ -101,8 +101,8 @@ var commands = []command{
 		Name:     "start",
 		Brief:    "approved to started, on a branch",
 		Synopsis: "spx start <slug> --branch <name>",
-		Effect:   "Start an approved spec: set its status to in-progress, log the branch, move it to started/ and commit it.",
-		Rule:     "Run when work on an approved spec begins, with the branch you work on. It first runs the sweep (a gh failure only warns), then needs the spec in approved/ and every `depends-on` in done/ (exit 3 otherwise). It sets `status: in-progress`, logs the branch and moves the spec to started/. Run from the project's main checkout or a worktree of it, it also records `<project>/.spx` when the project has no pin and is the current project. The repo gets no copy yet: `spx place` writes it.",
+		Effect:   "Start an approved spec: set its status to in-progress, log the branch, set its stage to started and commit it.",
+		Rule:     "Run when work on an approved spec begins, with the branch you work on. It first runs the sweep (a gh failure only warns), then needs the spec at stage approved and every `depends-on` in done/ (exit 3 otherwise). It sets `status: in-progress`, logs the branch and sets its stage to started. Run from the project's main checkout or a worktree of it, it also records `<project>/.spx` when the project has no pin and is the current project. The repo gets no copy yet: `spx place` writes it.",
 		Usage: "usage: spx start <slug> --branch <name>\n" +
 			"<slug> is an approved spec in the current checkout's project, or <project>/<slug> from anywhere.\n" +
 			"<name> is the work branch, one word.",
@@ -112,7 +112,7 @@ var commands = []command{
 		Name:     "send-back",
 		Brief:    "return a spec to draft with questions",
 		Synopsis: `spx send-back <slug> "<questions>"`,
-		Effect:   "Clear a draft or approved spec's approval, log the open questions, move it to draft/ and commit it.",
+		Effect:   "Clear a draft or approved spec's approval, log the open questions, set its stage to draft and commit it.",
 		Rule:     "Use when a spec needs the user's answers before it can be approved. Pass the questions as one line. Started, done and dropped specs exit 3.",
 		Usage: "usage: spx send-back <slug> \"<questions>\"\n" +
 			"<slug> is a spec in the current checkout's project, or <project>/<slug> from anywhere.",
@@ -132,7 +132,7 @@ var commands = []command{
 		Name:     "reopen",
 		Brief:    "bring a dropped spec back to draft",
 		Synopsis: `spx reopen <slug> "<why>"`,
-		Effect:   "Clear a dropped spec's approval and progress status, log why it is reconsidered, move it to draft/ and commit it.",
+		Effect:   "Clear a dropped spec's approval and progress status, log why it is reconsidered, move it back to <project>/<slug>.md with `stage: draft` and commit it.",
 		Rule:     "Use when the user asks to reconsider a dropped spec. Pass the reason as one line. It is not an approval: the draft still needs the user's yes. Only dropped specs reopen; any other status exits 3.",
 		Usage: "usage: spx reopen <slug> \"<why>\"\n" +
 			"<slug> is a dropped spec in the current checkout's project, or <project>/<slug> from anywhere.",
