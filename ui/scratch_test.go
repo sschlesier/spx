@@ -19,7 +19,7 @@ const scratchSpecText = "---\ntitle: Thing\ntype: feature\npriority: 2\n---\n\nT
 // arguments, and an editor script that runs editBody with $1 as the file it was given.
 type scratchEnv struct {
 	root, spec, log, editorLog string
-	initial                      string // the stored file as written, stage: included
+	initial                    string // the stored file as written, stage: included
 }
 
 func newScratchEnv(t *testing.T, status, editBody string) (scratchEnv, Model) {

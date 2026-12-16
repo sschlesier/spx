@@ -339,7 +339,7 @@ func TestLoadReadsDoneReceipts(t *testing.T) {
 	root := t.TempDir()
 	for rel, body := range map[string]string{
 		"p/a.md":      "---\ntitle: A\ndepends-on: [d]\nstage: started\n---\n",
-		"p/done/d.md":    "---\ntitle: Receipt\n---\n",
+		"p/done/d.md": "---\ntitle: Receipt\n---\n",
 	} {
 		path := filepath.Join(root, rel)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
