@@ -16,7 +16,11 @@ var (
 	stdin           io.Reader = os.Stdin
 	stdinIsTerminal           = func() bool {
 		info, err := os.Stdin.Stat()
-		return err == nil && info.Mode()&os.ModeCharDevice != 0
+		if err != nil || info.Mode()&os.ModeCharDevice == 0 {
+			return false
+		}
+		null, err := os.Stat(os.DevNull)
+		return err != nil || !os.SameFile(info, null)
 	}
 )
 

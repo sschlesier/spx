@@ -139,3 +139,25 @@ func TestHelpAndVersionNeverTouchAnOldStore(t *testing.T) {
 		t.Error("the store changed")
 	}
 }
+
+func TestRealTerminalCheckRejectsAPipeAndDevNull(t *testing.T) {
+	pipeR, pipeW, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pipeR.Close()
+	defer pipeW.Close()
+	null, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer null.Close()
+	old := os.Stdin
+	defer func() { os.Stdin = old }()
+	for name, f := range map[string]*os.File{"pipe": pipeR, "devnull": null} {
+		os.Stdin = f
+		if stdinIsTerminal() {
+			t.Errorf("%s counts as a terminal", name)
+		}
+	}
+}
