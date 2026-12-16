@@ -72,3 +72,7 @@ Stop and ask if: the migration would need to touch anything other than spec file
 - 2026-12-15: Assumption: an interrupted migration is finished when its leftovers (old files deleted in the tree, their flat copies identical to what the migration writes) are the only uncommitted changes; any other uncommitted change under an affected project refuses with exit 4.
 - 2026-12-15: Follow-up (out of scope here): the pr-review skill names started/ in a path and needs updating to <project>/<slug>.md.
 - 2026-12-15: Status: in-review: Implementation done; Verification passes locally
+- 2026-12-15: Review dismissal: a flat spec with a missing or invalid stage: is not rewritten by status-preserving commands; the spec says it lists as a draft, and the next stage change writes the field.
+- 2026-12-15: Review dismissal: symlinked specs in old folders are refused as non-spec entries; refusing changes nothing and is the safe side of the Boundaries rule.
+- 2026-12-15: Review dismissal: the surviving mutant dropping the D guard in leftovers is equivalent for an edited old spec, because PlanMigration already refuses a flat copy that differs from what the migration would write.
+- 2026-12-15: Review: spx rev and spx epic run the migration step first on a pre-3.0 store, as the criterion 'every command that reads the store' requires; CLAUDE.md now says so.
