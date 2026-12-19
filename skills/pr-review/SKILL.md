@@ -7,7 +7,11 @@ hooks:
     - matcher: AskUserQuestion
       hooks:
         - type: command
-          command: "python3 \"${HOME}/.config/claude/skills/pr-review/scripts/record-answers.py\""
+          command: |-
+            IFS= read -r script <<'SKILL_PATH'
+            {{skill_dir}}/scripts/record-answers.py
+            SKILL_PATH
+            python3 "$script"
 ---
 
 # PR review

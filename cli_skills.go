@@ -20,16 +20,23 @@ var shippedSkills embed.FS
 
 var skillsCommand = command{
 	Name:     "skills",
-	Brief:    "list the agent skills this spx ships",
-	Synopsis: "spx skills list",
-	Effect:   "Print the name and description of each agent skill this version of spx ships.",
-	Rule:     "Use to see which skills match this spx. It prints one line per skill, sorted by name, and never reads the store.",
+	Brief:    "list or install the agent skills this spx ships",
+	Synopsis: "spx skills list | spx skills install --target <dir> [--force]",
+	Effect:   "Print the agent skills this version of spx ships, or copy them into a skill directory.",
+	Rule:     "Use to see which skills match this spx. It prints one line per skill, sorted by name. `install --target <dir>` copies every shipped skill into `<dir>/<name>/` and prints each as installed, upgraded, unchanged or refused; run it again after upgrading spx. There is no default directory: pass the one your agent reads. A skill changed since it was installed, not installed by spx, or a symlink is refused and left alone, the others are still installed, and it exits 3; `--force` replaces it, so pass that only after the user said yes. Neither form reads the store.",
 	Usage: "usage: spx skills list\n" +
-		"Prints one line per shipped skill: its name, a tab, then its description.",
+		"       spx skills install --target <dir> [--force]\n" +
+		"list prints one line per shipped skill: its name, a tab, then its description.\n" +
+		"install copies every shipped skill into <dir>/<name>/, creating <dir>, and prints each name,\n" +
+		"a tab, then installed, upgraded, unchanged or refused.\n" +
+		"--force replaces a skill that was changed, not installed by spx, or is a symlink.",
 	Run: runSkills,
 }
 
 func runSkills(c command, args []string, e env) int {
+	if len(args) > 0 && args[0] == "install" {
+		return runSkillsInstall(c, args[1:], e)
+	}
 	if len(args) != 1 || args[0] != "list" {
 		return usageError(c, e)
 	}
