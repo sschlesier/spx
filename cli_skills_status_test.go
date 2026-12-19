@@ -272,7 +272,7 @@ func TestBriefNamesTheSkillsSubcommands(t *testing.T) {
 	}
 }
 
-func TestSkillsUninstallForceRemovesAReadOnlySkill(t *testing.T) {
+func TestSkillsUninstallForceFreesTheNameOfAReadOnlySkill(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root writes to a read-only directory")
 	}
@@ -287,7 +287,11 @@ func TestSkillsUninstallForceRemovesAReadOnlySkill(t *testing.T) {
 			os.Chmod(dir, 0o755)
 		}
 	})
-	wantResult(t, uninstallStub(target, true), 0, "a\tremoved\nb\tremoved\n")
+	r := uninstallStub(target, true)
+	wantResult(t, r, 0, "a\tremoved\nb\tremoved\n")
+	if !strings.Contains(r.stderr, "the removed skill is left at ") {
+		t.Errorf("stderr = %q", r.stderr)
+	}
 	wantResult(t, statusStub(stubSkills(nil), target), 3, "a\tmissing\nb\tmissing\n")
 }
 
