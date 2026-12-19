@@ -7,7 +7,7 @@ depends-on: [embed-the-spec-skills-in-spx-and-list-them]
 parent: ship-and-maintain-the-spec-skills-with-spx
 approved: "Scott Schlesier, 2026-12-15: Scott Schlesier, 2026-12-15: spx skills install --target <dir> (single required target), refuse edited/foreign skills, upgrade unmodified ones, fill {{skill_dir}} at install. Cold read: not run. Cold read: not run"
 stage: started
-status: in-review
+status: done
 ---
 
 `spx skills install --target <dir>` copies the skills the installed spx ships into that skill directory, and running it again after an spx upgrade brings them up to date without overwriting anything I changed, so a machine has matching skills wherever its agent looks.
@@ -32,9 +32,9 @@ Where an agent reads skills differs: Claude Code documents `~/.claude/skills`, t
 - [x] A leading `~` in the target means the home directory, and a relative path is relative to the directory spx was run from. [default]
 - [x] Installing twice in a row rewrites no file: the second run reports unchanged for every skill and leaves every file's modification time as it was. [default]
 - [x] An installed skill whose files are all as an earlier spx installed them is replaced as a whole by the shipped version, including deleting files the shipped version no longer has, and is reported as upgraded. [you]
-- [x] A skill directory that has a file changed, added or removed since install, that was not installed by spx, or that is a symlink, is not touched: it is reported as refused, the other skills are still installed, and the command exits 3 at the end. `--force` replaces it. [you]
+- [x] A skill directory that has a file changed, added or removed since install, that was not installed by spx, that has a file spx can't read, or that is a symlink, is not touched: it is reported as refused, the other skills are still installed, and the command exits 3 at the end. `--force` replaces it. [you]
 - [x] A copy that fails part way leaves the previously installed version of that skill intact. [default]
-- [x] A text file in a skill that contains `{{skill_dir}}` is written with every occurrence replaced by the absolute path of that skill's installed directory (`~` and a relative target resolved, symlinks not resolved), and the shipped `pr-review` skill's hook runs `scripts/record-answers.py` through it, so the hook works in any target. [you]
+- [x] A text file in a skill that contains `{{skill_dir}}` is written with every occurrence replaced by the absolute path of that skill's installed directory (`~` and a relative target resolved, symlinks not resolved), and the shipped `pr-review` skill's hook runs `scripts/record-answers.py` through it, so the hook works in any target. A target whose path contains a line break exits 2 and writes nothing. [you]
 - [x] No shipped skill file names a fixed home path (`~/.claude`, `.config/claude`, `.agents`, `/Users/`). [default]
 - [x] `install` never reads or writes the store and starts no process; the only files written are under `<dir>`. `CLAUDE.md`'s description of what spx writes names the target directory. [repo]
 
@@ -67,3 +67,6 @@ Don't touch: any directory outside `--target`.
 - 2026-12-19: Status: in-review
 - 2026-12-19: Review round 1 dismissed: symlink-case mutant (equivalent but for the message); failed-rename rollback untested (needs rename injection); 'skills install -h' exiting 2 matches other commands taking -h only alone; ~user stays literal, as elsewhere in spx.
 - 2026-12-19: Review round 1 dismissed: the 'file added since install' mutant only changes the refusal message.
+- 2026-12-19: Amended: Review round 1 decisions: refuse a skill with an unreadable file; reject a target containing a line break
+- 2026-12-19: Review round 1: keeping the older version in an unchanged skill's record (D1) and the leftovers of a killed install (R1) accepted; the hook reads its version from .spx-skill.
+- 2026-12-19: Status: done: Reviewed round 1: 10/10 criteria verified; unreadable skills refused and line-break targets rejected per review
