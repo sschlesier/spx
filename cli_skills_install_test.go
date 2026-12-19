@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -91,6 +92,8 @@ func TestSkillsInstallThenAgainRewritesNothing(t *testing.T) {
 	t.Setenv("AGENT_SPECS_DIR", filepath.Join(t.TempDir(), "nope"))
 	t.Setenv("PATH", t.TempDir())
 	target := filepath.Join(t.TempDir(), "new", "skills")
+	old := syscall.Umask(0o077)
+	defer syscall.Umask(old)
 	r := runCLI(t, t.TempDir(), "skills", "install", "--target", target)
 	wantResult(t, r, 0, allShipped("installed"))
 
@@ -109,7 +112,7 @@ func TestSkillsInstallThenAgainRewritesNothing(t *testing.T) {
 		if d.IsDir() || filepath.Base(filepath.Dir(p)) == "scripts" {
 			want = 0o755
 		}
-		if p != target && info.Mode().Perm() != want {
+		if p != target && p != filepath.Dir(target) && info.Mode().Perm() != want {
 			t.Errorf("%s: mode %v, want %v", p, info.Mode().Perm(), want)
 		}
 		if !d.IsDir() {
@@ -232,6 +235,7 @@ func TestSkillsInstallUsage(t *testing.T) {
 		{}, {"--target"}, {"--target", ""}, {"--target="}, {"--force"},
 		{"--target", "--force"}, {"--target", "x", "y"}, {"--target", "x", "--target", "y"},
 		{"--target", "x", "--force", "--force"}, {"--target", "x", "--nope", "y"},
+		{"--target", "--force", "x"}, {"--target=--force"}, {"--target", "x", "--force=1"},
 	} {
 		r := runCLI(t, dir, append([]string{"skills", "install"}, args...)...)
 		if r.code != 2 || r.stdout != "" || r.stderr != skillsCommand.Usage+"\n" {
@@ -365,5 +369,57 @@ func TestSkillsInstallFailedCopyKeepsThePreviousVersion(t *testing.T) {
 		if after[p] != was {
 			t.Errorf("%s changed", p)
 		}
+	}
+}
+
+func TestSkillsInstallCommandRefusesAnEditedSkillWithoutForce(t *testing.T) {
+	target := t.TempDir()
+	install := func(extra ...string) result {
+		return runCLI(t, t.TempDir(), append([]string{"skills", "install", "--target", target}, extra...)...)
+	}
+	wantResult(t, install(), 0, allShipped("installed"))
+	edited := filepath.Join(target, "spec-review", "SKILL.md")
+	writeFixture(t, edited, "mine")
+
+	// The shipped version has not changed since the install.
+	wantResult(t, install(), 3, "implement-spec\tunchanged\npr-review\tunchanged\nspec-review\trefused\n")
+	if data, err := os.ReadFile(edited); err != nil || string(data) != "mine" {
+		t.Errorf("edited file = %q, %v", data, err)
+	}
+	wantResult(t, install("--force"), 0, "implement-spec\tunchanged\npr-review\tunchanged\nspec-review\tupgraded\n")
+}
+
+func TestSkillsInstallRefusesWhatOnlyLooksInstalled(t *testing.T) {
+	for name, change := range map[string]func(skill, elsewhere string) error{
+		"record is a symlink": func(skill, elsewhere string) error {
+			record, moved := filepath.Join(skill, skillRecordName), filepath.Join(elsewhere, "record")
+			return errors.Join(os.Rename(record, moved), os.Symlink(moved, record))
+		},
+		"file is a link to the same content": func(skill, elsewhere string) error {
+			file, moved := filepath.Join(skill, "SKILL.md"), filepath.Join(elsewhere, "SKILL.md")
+			return errors.Join(os.Rename(file, moved), os.Symlink(moved, file))
+		},
+		"empty record": func(skill, _ string) error {
+			return errors.Join(os.Remove(filepath.Join(skill, "SKILL.md")),
+				os.WriteFile(filepath.Join(skill, skillRecordName), []byte("{}"), 0o644))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			target := t.TempDir()
+			wantResult(t, installStub(stubSkills(nil), target, false), 0, "a\tinstalled\nb\tinstalled\n")
+			if err := change(filepath.Join(target, "a"), t.TempDir()); err != nil {
+				t.Fatal(err)
+			}
+			wantResult(t, installStub(stubSkills(nil), target, false), 3, "a\trefused\nb\tunchanged\n")
+		})
+	}
+}
+
+func TestSkillsInstallCopiesNonUTF8AsIs(t *testing.T) {
+	data := "\xff{{skill_dir}}"
+	target := t.TempDir()
+	wantResult(t, installStub(stubSkills(map[string]string{"skills/a/latin1": data}), target, false), 0, "a\tinstalled\nb\tinstalled\n")
+	if got := tree(t, target)["a/latin1"]; got != data {
+		t.Errorf("latin1 = %q", got)
 	}
 }
