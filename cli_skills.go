@@ -13,9 +13,9 @@ import (
 	"spx/ops"
 )
 
-// shippedSkills holds every file under skills/; all: keeps the ones starting with . or _.
+// shippedSkills holds the files under skills/, leaving out those starting with . or _.
 //
-//go:embed all:skills
+//go:embed skills
 var shippedSkills embed.FS
 
 var skillsCommand = command{

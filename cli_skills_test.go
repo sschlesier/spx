@@ -15,8 +15,17 @@ func TestShippedSkillsMatchTheSourceTree(t *testing.T) {
 	read := func(fsys fs.FS) map[string][]byte {
 		files := map[string][]byte{}
 		err := fs.WalkDir(fsys, "skills", func(path string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() {
+			if err != nil {
 				return err
+			}
+			if strings.HasPrefix(d.Name(), ".") || strings.HasPrefix(d.Name(), "_") {
+				if d.IsDir() {
+					return fs.SkipDir
+				}
+				return nil
+			}
+			if d.IsDir() {
+				return nil
 			}
 			files[path], err = fs.ReadFile(fsys, path)
 			return err
