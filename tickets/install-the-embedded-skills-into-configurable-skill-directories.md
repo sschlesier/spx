@@ -65,3 +65,4 @@ Don't touch: any directory outside `--target`.
 - 2026-12-19: Started on branch install-skills-into-directory
 - 2026-12-19: Assumed: a skill whose files already match is reported unchanged and its .spx-skill keeps the older version; --force replacing an existing skill reports upgraded; a .DS_Store Finder adds counts as a file added since install, so that skill is refused; the pr-review hook passes the script path through a quoted heredoc so any path without a newline works.
 - 2026-12-19: Status: in-review
+- 2026-12-19: Review round 1 dismissed: symlink-case mutant (equivalent but for the message); failed-rename rollback untested (needs rename injection); 'skills install -h' exiting 2 matches other commands taking -h only alone; ~user stays literal, as elsewhere in spx.
