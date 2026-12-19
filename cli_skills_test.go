@@ -117,7 +117,7 @@ func TestSkillsListNeedsNoStoreAndStartsNoProcess(t *testing.T) {
 	}
 	var want strings.Builder
 	for _, s := range skills {
-		want.WriteString(s.Name + "  " + s.Description + "\n")
+		want.WriteString(s.Name + "\t" + s.Description + "\n")
 	}
 	if r.stdout != want.String() {
 		t.Errorf("stdout = %q, want %q", r.stdout, want.String())

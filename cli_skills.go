@@ -25,7 +25,7 @@ var skillsCommand = command{
 	Effect:   "Print the name and description of each agent skill this version of spx ships.",
 	Rule:     "Use to see which skills match this spx. It prints one line per skill, sorted by name, and never reads the store.",
 	Usage: "usage: spx skills list\n" +
-		"Prints one line per shipped skill: its name, then its description.",
+		"Prints one line per shipped skill: its name, a tab, then its description.",
 	Run: runSkills,
 }
 
@@ -38,7 +38,7 @@ func runSkills(c command, args []string, e env) int {
 		return report(e, err)
 	}
 	for _, s := range skills {
-		fmt.Fprintf(e.stdout, "%s  %s\n", s.Name, s.Description)
+		fmt.Fprintf(e.stdout, "%s\t%s\n", s.Name, s.Description)
 	}
 	return ops.CodeOK
 }
