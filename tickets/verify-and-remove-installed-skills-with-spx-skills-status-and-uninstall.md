@@ -53,3 +53,4 @@ Don't touch: any directory outside `--target`.
 - 2026-12-19: Started on branch skills-status-and-uninstall
 - 2026-12-19: Assumed: a skill whose record can be read but not its files is modified, one whose record can't be read is foreign; files copied over an install without updating the record count as modified, as install treats them; uninstall exits 0 for a missing skill
 - 2026-12-19: Status: in-review
+- 2026-12-19: Review round 1: fixed the partly failed uninstall and four smaller findings; dismissed the duplicated text in the approved: line and Log, which is store data from approval, not the implementation
