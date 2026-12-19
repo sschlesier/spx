@@ -7,7 +7,7 @@ depends-on: []
 parent: ship-and-maintain-the-spec-skills-with-spx
 approved: "Scott Schlesier, 2026-12-15: Scott Schlesier, 2026-12-15: embed the three skills in spx from the chezmoi copy and add spx skills list. Cold read: not run. Cold read: not run"
 stage: started
-status: in-review
+status: done
 ---
 
 The spx binary carries its own copy of the spec-review, implement-spec and pr-review skills, and `spx skills list` shows the skills the installed version ships, so the spx version fixes the skills' version.
@@ -20,13 +20,13 @@ The skills are maintained in the chezmoi dotfiles and the work plugin marketplac
 
 - Installing, verifying or removing skills on a machine.
 - Editing the chezmoi dotfiles or the marketplace.
-- Changing what a skill says, beyond removing `pr-review`'s calibration-issue filing and its references to the work marketplace repo (this repo is public; rule corrections are made in this repo). The other exception, the `pr-review` hook path, is in the install spec.
+- Changing what a skill says, beyond removing `pr-review`'s calibration-issue filing and its references to the work marketplace repo (this repo is public; rule corrections are made in this repo). Also excepted: `spec-review` and `pr-review` name the flat spec path instead of the pre-3.0 status folders. The `pr-review` hook path is in the install spec.
 
 ## Acceptance criteria
 
 - [x] The repo holds `skills/spec-review/`, `skills/implement-spec/` and `skills/pr-review/`, each with every file of the skill's current maintained copy (the calibration-issue filing and work repo name removed), and from now on these are the copies to edit. [you]
-- [x] The built binary contains every file under `skills/`, and serves the same bytes when run on a machine with no source tree. [default]
-- [x] `spx skills list` prints one line per shipped skill, sorted by name: the name, then the `description:` from its SKILL.md frontmatter on one line. [default]
+- [x] The built binary contains every file under `skills/` except those whose name, or a folder's name, starts with `.` or `_`, and serves the same bytes when run on a machine with no source tree. [default]
+- [x] `spx skills list` prints one line per shipped skill, sorted by name: the name, a tab, then the `description:` from its SKILL.md frontmatter on one line. [default]
 - [x] A directory added under `skills/` is shipped and listed with no code change. [default]
 - [x] A directory under `skills/` whose SKILL.md is missing, lacks `name:` or `description:`, or whose `name:` differs from the directory name fails `go test ./...`. [default]
 - [x] `spx skills` with no subcommand or an unknown one exits 2 with usage; `spx skills -h` exits 0. [repo]
@@ -63,3 +63,6 @@ Stop and ask if: the chezmoi copy and the marketplace copy differ in a way that 
 - 2026-12-19: Status: in-review
 - 2026-12-19: Review round 1 dismissed mutants: all:skills to skills (no dot or _ files today; the byte test would catch one), altered list comparison (contrived), ignored load error (unreachable with a valid embed), dropped continue (equivalent)
 - 2026-12-19: Review dismissed: unreachable load and ReadDir error paths, equivalent mutants (all:skills, dropped continue), ReadFile error message and closing-fence loosening as minor; after the third verify, the list test compares full lines (killed a truncation mutant, not re-verified cold)
+- 2026-12-19: Amended: Review round 1: skip . and _ files (D1), tab-separated list (D2), fix the pre-3.0 spec paths in the skills (C1)
+- 2026-12-19: Review round 1: accepted the risk that the work marketplace copy was never compared (R1)
+- 2026-12-19: Status: done: Reviewed round 1: D1 drop all:, D2 tab, R1 risk accepted, C1 paths fixed; post-answer fixes verified by the implementing session, not by a cold verify
