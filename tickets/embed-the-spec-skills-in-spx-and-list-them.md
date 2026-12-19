@@ -61,3 +61,4 @@ Stop and ask if: the chezmoi copy and the marketplace copy differ in a way that 
 - 2026-12-19: Assumption: the marketplace copy could not be compared (gh gets 404 for the work repo), so the chezmoi source copy was taken as current
 - 2026-12-19: Assumption: list lines are the name, two spaces, then the description
 - 2026-12-19: Status: in-review
+- 2026-12-19: Review round 1 dismissed mutants: all:skills to skills (no dot or _ files today; the byte test would catch one), altered list comparison (contrived), ignored load error (unreachable with a valid embed), dropped continue (equivalent)
