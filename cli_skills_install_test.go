@@ -101,6 +101,11 @@ func TestSkillsInstallThenAgainRewritesNothing(t *testing.T) {
 	if err != nil || len(shipped) != 3 {
 		t.Fatal(shipped, err)
 	}
+	data, err := os.ReadFile(filepath.Join(target, "pr-review", skillRecordName))
+	var record skillRecord
+	if err != nil || json.Unmarshal(data, &record) != nil || record.Version != version {
+		t.Errorf("record = %s, %v; want version %q", data, err, version)
+	}
 	past := time.Now().Add(-time.Hour).Truncate(time.Second)
 	var files []string
 	filepath.WalkDir(target, func(p string, d fs.DirEntry, err error) error {
