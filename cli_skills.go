@@ -37,6 +37,9 @@ func runSkills(c command, args []string, e env) int {
 	if len(args) > 0 && args[0] == "install" {
 		return runSkillsInstall(c, args[1:], e)
 	}
+	if len(args) > 0 && args[0] == "status" {
+		return runSkillsStatus(c, args[1:], e)
+	}
 	if len(args) != 1 || args[0] != "list" {
 		return usageError(c, e)
 	}

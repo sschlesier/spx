@@ -31,6 +31,15 @@ type skillRecord struct {
 	Files   map[string]string `json:"files"`
 }
 
+// The states of an installed skill, compared with what this spx would install there.
+const (
+	skillCurrent  = "current"
+	skillOutdated = "outdated"
+	skillModified = "modified"
+	skillForeign  = "foreign"
+	skillMissing  = "missing"
+)
+
 // The results of installing one skill.
 const (
 	skillInstalled = "installed"
@@ -49,27 +58,38 @@ type skillInstaller struct {
 }
 
 func runSkillsInstall(c command, args []string, e env) int {
+	in, code := parseSkillsTarget(c, args, e, true)
+	if code != ops.CodeOK {
+		return code
+	}
+	return in.run(e)
+}
+
+// parseSkillsTarget reads `--target <dir>`, and --force when allowForce is set. A code other than
+// CodeOK means the arguments were refused and reported.
+func parseSkillsTarget(c command, args []string, e env, allowForce bool) (skillInstaller, int) {
+	var in skillInstaller
 	// --force is taken out before splitFlags, which only knows options that take a value, but not
 	// from where it stands as --target's value.
 	rest, forced := slices.Clone(args), false
-	if i := slices.Index(rest, "--force"); i >= 0 && (i == 0 || rest[i-1] != "--target") {
+	if i := slices.Index(rest, "--force"); allowForce && i >= 0 && (i == 0 || rest[i-1] != "--target") {
 		rest, forced = slices.Delete(rest, i, i+1), true
 	}
 	pos, flags, ok := splitFlags(rest, "--target")
 	if !ok || len(pos) != 0 || flags["--target"] == "" || flags["--target"] == "--force" {
-		return usageError(c, e)
+		return in, usageError(c, e)
 	}
 	target, err := targetDir(e, flags["--target"])
 	if err != nil {
-		return report(e, err)
+		return in, report(e, err)
 	}
 	// The path is written into skill files, where a line break would split the line holding it.
 	if strings.ContainsAny(target, "\n\r") {
 		fmt.Fprintf(e.stderr, "spx: --target can't contain a line break: %q\n", target)
-		return usageError(c, e)
+		return in, usageError(c, e)
 	}
-	in := skillInstaller{fsys: shippedSkills, target: target, version: version, force: forced, writeFile: os.WriteFile}
-	return in.run(e)
+	in = skillInstaller{fsys: shippedSkills, target: target, version: version, force: forced, writeFile: os.WriteFile}
+	return in, ops.CodeOK
 }
 
 // targetDir is dir as an absolute path: a leading ~ is the home directory, and a relative path is
@@ -116,30 +136,59 @@ func (in skillInstaller) install(e env, name string) (result, reason string, err
 	if err != nil {
 		return "", "", err
 	}
+	record := in.record(files)
+	state, reason, err := inspectSkill(dest, record)
+	if err != nil {
+		return "", "", err
+	}
+	switch state {
+	case skillCurrent:
+		return skillUnchanged, "", nil
+	case skillMissing:
+		result = skillInstalled
+	case skillOutdated:
+		result = skillUpgraded
+	default:
+		if !in.force {
+			return skillRefused, reason, nil
+		}
+		result = skillUpgraded
+	}
+	return result, "", in.write(e, dest, files, record, state != skillMissing)
+}
+
+// record is the record of an install of files.
+func (in skillInstaller) record(files map[string][]byte) skillRecord {
 	record := skillRecord{Version: in.version, Files: map[string]string{}}
 	for rel, data := range files {
 		record.Files[rel] = hashHex(data)
 	}
-	result = skillInstalled
+	return record
+}
+
+// inspectSkill is the state of the skill at dest, where want records what would be installed
+// there. reason says why a modified or foreign skill is one.
+func inspectSkill(dest string, want skillRecord) (state, reason string, err error) {
 	info, err := os.Lstat(dest)
-	switch {
-	case os.IsNotExist(err):
-	case err != nil:
+	if os.IsNotExist(err) {
+		return skillMissing, "", nil
+	} else if err != nil {
 		return "", "", err
-	default:
-		result = skillUpgraded
-		installed, reason, err := installedSkill(dest, info)
-		if err != nil {
-			reason = "can't be read: " + err.Error()
-		}
-		if reason == "" && maps.Equal(installed.Files, record.Files) {
-			return skillUnchanged, "", nil
-		}
-		if reason != "" && !in.force {
-			return skillRefused, reason, nil
-		}
 	}
-	return result, "", in.write(e, dest, files, record, result == skillUpgraded)
+	installed, reason, err := installedSkill(dest, info)
+	if err != nil {
+		reason = "can't be read: " + err.Error()
+	}
+	switch {
+	// Without a record read, nothing shows that spx installed it.
+	case reason != "" && len(installed.Files) == 0:
+		return skillForeign, reason, nil
+	case reason != "":
+		return skillModified, reason, nil
+	case maps.Equal(installed.Files, want.Files):
+		return skillCurrent, "", nil
+	}
+	return skillOutdated, "", nil
 }
 
 // render reads the skill's files, keyed by slash-separated path, with the placeholder in text

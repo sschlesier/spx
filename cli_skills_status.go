@@ -1,0 +1,49 @@
+package main
+
+import (
+	"fmt"
+	"path/filepath"
+
+	"spx/ops"
+)
+
+func runSkillsStatus(c command, args []string, e env) int {
+	in, code := parseSkillsTarget(c, args, e, false)
+	if code != ops.CodeOK {
+		return code
+	}
+	return in.status(e)
+}
+
+// status prints the state of every shipped skill. It writes nothing.
+func (in skillInstaller) status(e env) int {
+	skills, err := readSkills(in.fsys)
+	if err != nil {
+		return report(e, err)
+	}
+	code := ops.CodeOK
+	for _, s := range skills {
+		state, reason, err := in.state(s.Name)
+		if err != nil {
+			return report(e, fmt.Errorf("%s: %w", s.Name, err))
+		}
+		fmt.Fprintf(e.stdout, "%s\t%s\n", s.Name, state)
+		if reason != "" {
+			fmt.Fprintf(e.stderr, "spx: %s: %s\n", filepath.Join(in.target, s.Name), reason)
+		}
+		if state != skillCurrent {
+			code = ops.CodeWrongStatus
+		}
+	}
+	return code
+}
+
+// state is inspectSkill for the shipped skill name in the target.
+func (in skillInstaller) state(name string) (state, reason string, err error) {
+	dest := filepath.Join(in.target, name)
+	files, err := in.render(name, dest)
+	if err != nil {
+		return "", "", err
+	}
+	return inspectSkill(dest, in.record(files))
+}
