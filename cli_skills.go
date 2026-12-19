@@ -20,16 +20,23 @@ var shippedSkills embed.FS
 
 var skillsCommand = command{
 	Name:     "skills",
-	Brief:    "list or install the agent skills this spx ships",
-	Synopsis: "spx skills list | spx skills install --target <dir> [--force]",
-	Effect:   "Print the agent skills this version of spx ships, or copy them into a skill directory.",
-	Rule:     "Use to see which skills match this spx. It prints one line per skill, sorted by name. `install --target <dir>` copies every shipped skill into `<dir>/<name>/` and prints each as installed, upgraded, unchanged or refused; run it again after upgrading spx. There is no default directory: pass the one your agent reads. A skill changed since it was installed, not installed by spx, unreadable, or a symlink is refused and left alone, the others are still installed, and it exits 3; `--force` replaces it, so pass that only after the user said yes. Neither form reads the store.",
+	Brief:    "list, install, status or uninstall the agent skills this spx ships",
+	Synopsis: "spx skills list | spx skills install --target <dir> [--force] | spx skills status --target <dir> | spx skills uninstall --target <dir> [--force]",
+	Effect:   "Print the agent skills this version of spx ships, or copy them into, check them in or remove them from a skill directory.",
+	Rule:     "Use to see which skills match this spx, and to check the installed ones. `list` prints one line per skill, sorted by name. `install --target <dir>` copies every shipped skill into `<dir>/<name>/` and prints each as installed, upgraded, unchanged or refused; run it again after upgrading spx. `status --target <dir>` prints each as current, outdated (installed by an spx that shipped other content), modified, foreign (not installed by spx, or a symlink) or missing, and exits 3 unless all are current. `uninstall --target <dir>` removes each shipped skill and prints it as removed, missing or refused, leaving everything else in `<dir>`. There is no default directory: pass the one your agent reads. `install` and `uninstall` refuse a skill changed since it was installed, not installed by spx, unreadable, or a symlink: it is left alone, the others are still done, and they exit 3; `--force` replaces or removes it, so pass that only after the user said yes. None of these reads the store.",
 	Usage: "usage: spx skills list\n" +
 		"       spx skills install --target <dir> [--force]\n" +
+		"       spx skills status --target <dir>\n" +
+		"       spx skills uninstall --target <dir> [--force]\n" +
 		"list prints one line per shipped skill: its name, a tab, then its description.\n" +
 		"install copies every shipped skill into <dir>/<name>/, creating <dir>, and prints each name,\n" +
 		"a tab, then installed, upgraded, unchanged or refused.\n" +
-		"--force replaces a skill that was changed, can't be read, was not installed by spx, or is a symlink.",
+		"status prints each name, a tab, then current, outdated, modified, foreign or missing,\n" +
+		"and exits 3 unless every skill is current.\n" +
+		"uninstall removes each shipped skill's directory and prints each name, a tab, then removed,\n" +
+		"missing or refused.\n" +
+		"--force replaces or removes a skill that was changed, can't be read, was not installed by spx,\n" +
+		"or is a symlink.",
 	Run: runSkills,
 }
 
