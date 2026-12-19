@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -54,7 +55,7 @@ func TestSkillsStatusStates(t *testing.T) {
 				code = 0
 			}
 			wantResult(t, statusStub(installed, target), code, "a\t"+c.state+"\nb\tcurrent\n")
-			if after := tree(t, target); len(after) != len(before) {
+			if after := tree(t, target); !maps.Equal(after, before) {
 				t.Errorf("status changed the target: %v, was %v", after, before)
 			}
 		})
@@ -237,14 +238,14 @@ func TestSkillsUninstallFailedDeleteLeavesNoPartialSkill(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		left, _ := filepath.Glob(filepath.Join(target, ".a.old-*", "a", "scripts"))
+		left, _ := filepath.Glob(filepath.Join(target, ".a.new-*.old", "scripts"))
 		for _, dir := range left {
 			os.Chmod(dir, 0o755)
 		}
 	})
 	r := uninstallStub(target, false)
 	wantResult(t, r, 0, "a\tremoved\nb\tremoved\n")
-	if !strings.Contains(r.stderr, "the removed skill is left at "+filepath.Join(target, ".a.old-")) {
+	if !strings.Contains(r.stderr, "the removed skill is left at "+filepath.Join(target, ".a.new-")) {
 		t.Errorf("stderr = %q", r.stderr)
 	}
 	wantResult(t, statusStub(stubSkills(nil), target), 3, "a\tmissing\nb\tmissing\n")
@@ -268,5 +269,44 @@ func TestBriefNamesTheSkillsSubcommands(t *testing.T) {
 		if !slices.Contains(strings.FieldsFunc(line, func(r rune) bool { return r == ' ' || r == ',' }), sub) {
 			t.Errorf("skills line %q lacks %s", line, sub)
 		}
+	}
+}
+
+func TestSkillsUninstallForceRemovesAReadOnlySkill(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes to a read-only directory")
+	}
+	target := t.TempDir()
+	wantResult(t, installStub(stubSkills(nil), target, false), 0, "a\tinstalled\nb\tinstalled\n")
+	if err := os.Chmod(filepath.Join(target, "a"), 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		left, _ := filepath.Glob(filepath.Join(target, ".a.new-*.old"))
+		for _, dir := range left {
+			os.Chmod(dir, 0o755)
+		}
+	})
+	wantResult(t, uninstallStub(target, true), 0, "a\tremoved\nb\tremoved\n")
+	wantResult(t, statusStub(stubSkills(nil), target), 3, "a\tmissing\nb\tmissing\n")
+}
+
+func TestSkillsUninstallFailedRemovalExits5(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes to a read-only directory")
+	}
+	target := t.TempDir()
+	wantResult(t, installStub(stubSkills(nil), target, false), 0, "a\tinstalled\nb\tinstalled\n")
+	before := tree(t, target)
+	if err := os.Chmod(target, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(target, 0o755) })
+	r := uninstallStub(target, false)
+	if r.code != 5 || r.stdout != "" || r.stderr == "" {
+		t.Errorf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
+	}
+	if after := tree(t, target); !maps.Equal(after, before) {
+		t.Errorf("target changed: %v", after)
 	}
 }

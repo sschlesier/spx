@@ -92,20 +92,22 @@ func (in skillInstaller) state(name string) (state, reason string, err error) {
 	return inspectSkill(dest, in.record(files))
 }
 
-// remove moves dest into a temporary sibling before deleting it, so a failed delete leaves no
-// partial skill under its name.
+// remove renames dest to a hidden sibling before deleting it, so a failed delete leaves no partial
+// skill under its name. The sibling stays in the target: moving a directory to another parent needs
+// write permission on it.
 func (in skillInstaller) remove(e env, dest string) error {
-	tmp, err := os.MkdirTemp(in.target, "."+filepath.Base(dest)+".old-*")
+	tmp, err := os.MkdirTemp(in.target, "."+filepath.Base(dest)+".new-*")
 	if err != nil {
 		return err
 	}
-	if err := os.Rename(dest, filepath.Join(tmp, filepath.Base(dest))); err != nil {
-		os.Remove(tmp)
+	defer os.Remove(tmp)
+	old := tmp + ".old"
+	if err := os.Rename(dest, old); err != nil {
 		return err
 	}
 	// RemoveAll removes a symlink itself, never what it points to.
-	if err := os.RemoveAll(tmp); err != nil {
-		fmt.Fprintf(e.stderr, "spx: warning: the removed skill is left at %s: %v\n", tmp, err)
+	if err := os.RemoveAll(old); err != nil {
+		fmt.Fprintf(e.stderr, "spx: warning: the removed skill is left at %s: %v\n", old, err)
 	}
 	return nil
 }
