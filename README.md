@@ -58,8 +58,8 @@ Check what is installed against the spx you are running:
 spx skills status --target ~/.claude/skills
 ```
 
-It prints each skill as `current`, `outdated`, `modified`, `foreign` (not installed by spx, or a
-symlink) or `missing`, and exits 3 unless every skill is current.
+It prints each skill as `current`, `outdated`, `modified`, `foreign` (not installed by spx, a
+symlink, or with an install record that can't be read) or `missing`, and exits 3 unless every skill is current.
 
 To upgrade, upgrade spx and then install again, once per directory:
 
