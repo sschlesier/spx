@@ -56,7 +56,7 @@ func TestShippedSkillsHaveValidFrontmatter(t *testing.T) {
 func TestReadSkills(t *testing.T) {
 	file := func(data string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(data)} }
 	good := fstest.MapFS{
-		"skills/b/SKILL.md": file("---\nname: b\ndescription: >\n  Two\n  lines.\n---\nbody\n"),
+		"skills/b/SKILL.md": file("---\nname: b\ndescription: |\n  Two\n  lines.\n---\nbody\n"),
 		"skills/a/SKILL.md": file("---\nname: a\ndescription: First.\n---\n"),
 		"skills/a/more.md":  file("more"),
 		"skills/README.md":  file("not a skill"),
@@ -72,6 +72,8 @@ func TestReadSkills(t *testing.T) {
 	}{
 		"missing SKILL.md":    {"skills/x/other.md", "text", "SKILL.md"},
 		"no frontmatter":      {"skills/x/SKILL.md", "name: x\n", "no frontmatter"},
+		"unclosed fence":      {"skills/x/SKILL.md", "---\nname: x\ndescription: D.\n", "no frontmatter"},
+		"no opening fence":    {"skills/x/SKILL.md", "name: x\ndescription: D.\n---\n", "no frontmatter"},
 		"missing name":        {"skills/x/SKILL.md", "---\ndescription: D.\n---\n", "no name:"},
 		"missing description": {"skills/x/SKILL.md", "---\nname: x\n---\n", "no description:"},
 		"malformed YAML":      {"skills/x/SKILL.md", "---\nname: x\ndescription: D.\ndescription: E.\n---\n", "SKILL.md frontmatter:"},
@@ -99,6 +101,13 @@ func TestSkillsListNeedsNoStoreAndStartsNoProcess(t *testing.T) {
 	r := runCLI(t, t.TempDir(), "skills", "list")
 	if r.code != 0 || r.stderr != "" || r.model != nil {
 		t.Fatalf("code=%d stderr=%q", r.code, r.stderr)
+	}
+	skills, err := readSkills(shippedSkills)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(r.stdout, "\n"); got != len(skills) {
+		t.Errorf("%d lines for %d shipped skills: %q", got, len(skills), r.stdout)
 	}
 	rest := "\n" + r.stdout
 	for _, prefix := range []string{"implement-spec  Implement an approved spec ", "pr-review  Review a spec'd change ", "spec-review  Refine a ticket "} {
