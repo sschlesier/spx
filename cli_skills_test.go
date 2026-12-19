@@ -106,16 +106,12 @@ func TestSkillsListNeedsNoStoreAndStartsNoProcess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Count(r.stdout, "\n"); got != len(skills) {
-		t.Errorf("%d lines for %d shipped skills: %q", got, len(skills), r.stdout)
+	var want strings.Builder
+	for _, s := range skills {
+		want.WriteString(s.Name + "  " + s.Description + "\n")
 	}
-	rest := "\n" + r.stdout
-	for _, prefix := range []string{"implement-spec  Implement an approved spec ", "pr-review  Review a spec'd change ", "spec-review  Refine a ticket "} {
-		_, after, found := strings.Cut(rest, "\n"+prefix)
-		if !found {
-			t.Fatalf("stdout = %q, want a line starting %q after the ones before it", r.stdout, prefix)
-		}
-		rest = after
+	if r.stdout != want.String() {
+		t.Errorf("stdout = %q, want %q", r.stdout, want.String())
 	}
 	if _, err := os.Stat(marker); err == nil {
 		t.Error("spx skills list started git or gh")
