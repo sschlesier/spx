@@ -55,3 +55,4 @@ Don't touch: any directory outside `--target`.
 - 2026-12-19: Status: in-review
 - 2026-12-19: Review round 1: fixed the partly failed uninstall and four smaller findings; dismissed the duplicated text in the approved: line and Log, which is store data from approval, not the implementation
 - 2026-12-19: Review round 1, second pass: fixed uninstall --force on a read-only skill directory and three smaller findings
+- 2026-12-19: Review round 1, third pass: fixed two wording findings; dismissed the untested error returns in cli_skills_status.go and the install record split nit, which the status tests cover on both sides
