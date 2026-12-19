@@ -126,3 +126,102 @@ func TestSkillsStatusCommand(t *testing.T) {
 		}
 	}
 }
+
+func uninstallStub(target string, force bool) result {
+	var stdout, stderr bytes.Buffer
+	in := skillInstaller{fsys: stubSkills(nil), target: target, version: "v", force: force}
+	code := in.uninstall(env{stdout: &stdout, stderr: &stderr})
+	return result{code: code, stdout: stdout.String(), stderr: stderr.String()}
+}
+
+func TestSkillsUninstallLeavesSiblings(t *testing.T) {
+	t.Setenv("AGENT_SPECS_DIR", filepath.Join(t.TempDir(), "nope"))
+	t.Setenv("PATH", t.TempDir())
+	target := t.TempDir()
+	writeFixture(t, filepath.Join(target, "notes.md"), "mine")
+	writeFixture(t, filepath.Join(target, "other-skill", "SKILL.md"), "mine")
+	before := tree(t, target)
+	run := func(sub string) result {
+		return runCLI(t, t.TempDir(), "skills", sub, "--target", target)
+	}
+
+	wantResult(t, run("install"), 0, allShipped("installed"))
+	wantResult(t, run("status"), 0, allShipped("current"))
+	wantResult(t, run("uninstall"), 0, allShipped("removed"))
+	wantResult(t, run("status"), 3, allShipped("missing"))
+	wantResult(t, run("uninstall"), 0, allShipped("missing"))
+	after := tree(t, target)
+	if len(after) != len(before) {
+		t.Errorf("after uninstall: %v, want %v", after, before)
+	}
+	for p, was := range before {
+		if after[p] != was {
+			t.Errorf("%s changed", p)
+		}
+	}
+}
+
+func TestSkillsUninstallOutdated(t *testing.T) {
+	target := t.TempDir()
+	older := stubSkills(map[string]string{"skills/a/old.md": "old"})
+	wantResult(t, installStub(older, target, false), 0, "a\tinstalled\nb\tinstalled\n")
+	wantResult(t, uninstallStub(target, false), 0, "a\tremoved\nb\tremoved\n")
+	if got := tree(t, target); len(got) != 0 {
+		t.Errorf("left %v", got)
+	}
+}
+
+func TestSkillsUninstallRefusesWithoutForce(t *testing.T) {
+	elsewhere := t.TempDir()
+	writeFixture(t, filepath.Join(elsewhere, "SKILL.md"), "mine")
+	for name, change := range map[string]func(dir string) error{
+		"modified": func(dir string) error { return os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("mine"), 0o644) },
+		"foreign":  func(dir string) error { return os.Remove(filepath.Join(dir, skillRecordName)) },
+		"symlink":  func(dir string) error { return errors.Join(os.RemoveAll(dir), os.Symlink(elsewhere, dir)) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			target := t.TempDir()
+			wantResult(t, installStub(stubSkills(nil), target, false), 0, "a\tinstalled\nb\tinstalled\n")
+			if err := change(filepath.Join(target, "a")); err != nil {
+				t.Fatal(err)
+			}
+			before := tree(t, target)
+
+			r := uninstallStub(target, false)
+			wantResult(t, r, 3, "a\trefused\nb\tremoved\n")
+			if !strings.Contains(r.stderr, filepath.Join(target, "a")+": ") || !strings.Contains(r.stderr, "--force removes it") {
+				t.Errorf("stderr = %q", r.stderr)
+			}
+			for p, was := range tree(t, target) {
+				if before[p] != was {
+					t.Errorf("%s changed", p)
+				}
+			}
+			if _, err := os.Lstat(filepath.Join(target, "a")); err != nil {
+				t.Fatal("refused skill removed:", err)
+			}
+
+			wantResult(t, uninstallStub(target, true), 0, "a\tremoved\nb\tmissing\n")
+			if got := tree(t, target); len(got) != 0 {
+				t.Errorf("after --force: %v", got)
+			}
+			if got := tree(t, elsewhere); len(got) != 1 || got["SKILL.md"] != "mine" {
+				t.Errorf("--force changed what a symlink pointed to: %v", got)
+			}
+		})
+	}
+}
+
+func TestSkillsUninstallCommandArguments(t *testing.T) {
+	dir := t.TempDir()
+	for _, args := range [][]string{{}, {"--force"}, {"--target", "--force"}, {"--target="}, {"--target", "a\nb"}} {
+		r := runCLI(t, dir, append([]string{"skills", "uninstall"}, args...)...)
+		if r.code != 2 || r.stdout != "" || !strings.HasSuffix(r.stderr, skillsCommand.Usage+"\n") {
+			t.Errorf("%q: code=%d stdout=%q stderr=%q", args, r.code, r.stdout, r.stderr)
+		}
+	}
+	wantResult(t, runCLI(t, dir, "skills", "uninstall", "--target", "nope", "--force"), 0, allShipped("missing"))
+	if got := tree(t, dir); len(got) != 0 {
+		t.Errorf("uninstall wrote %v", got)
+	}
+}
