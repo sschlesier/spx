@@ -30,7 +30,7 @@ var ExitCodes = []ExitCode{
 	{CodeUsage, "usage error", "the arguments are wrong; the command's usage is printed", "fix the arguments and rerun"},
 	{CodeWrongStatus, "wrong status", "the transition isn't allowed from the spec's current status, a precondition on the spec fails, or `skills install` or `uninstall` refused a skill, or `skills status` found one not current", "report it; the status or the skill's files don't allow the step"},
 	{CodeConflict, "store conflict", "the store isn't a git repo, isn't on main, has a .git/index.lock, a touched path has an uncommitted change, or a --base is not the spec's current revision", "stale --base: rerun `spx rev`, reread, redo; else report"},
-	{CodeTool, "tool failure", "git is missing, fails for another reason, or lacks configuration a command needs (such as user.name), or a file operation fails, such as on the `skills install` target", "report it; git or the file system needs fixing first"},
+	{CodeTool, "tool failure", "git is missing, fails for another reason, or lacks configuration a command needs (such as user.name), or a file operation fails, such as on the `--target` of a `skills` command", "report it; git or the file system needs fixing first"},
 	{CodeMigration, "migration required", "the store uses the old layout (draft/, approved/ and started/ folders) and the user has not confirmed migrating it, or spx cannot ask because stdin is not a terminal", "tell the user to run any spx command in a terminal and confirm the migration, or to install the last 2.x release of spx to keep the old layout; do not retry"},
 }
 
