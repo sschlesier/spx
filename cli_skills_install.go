@@ -49,23 +49,21 @@ type skillInstaller struct {
 }
 
 func runSkillsInstall(c command, args []string, e env) int {
-	forced := 0
-	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool {
-		if a == "--force" {
-			forced++
-			return true
-		}
-		return false
-	})
-	pos, flags, ok := splitFlags(args, "--target")
-	if !ok || forced > 1 || len(pos) != 0 || flags["--target"] == "" {
+	// --force is taken out before splitFlags, which only knows options that take a value, but not
+	// from where it stands as --target's value.
+	rest, forced := slices.Clone(args), false
+	if i := slices.Index(rest, "--force"); i >= 0 && (i == 0 || rest[i-1] != "--target") {
+		rest, forced = slices.Delete(rest, i, i+1), true
+	}
+	pos, flags, ok := splitFlags(rest, "--target")
+	if !ok || len(pos) != 0 || flags["--target"] == "" || flags["--target"] == "--force" {
 		return usageError(c, e)
 	}
 	target, err := targetDir(e, flags["--target"])
 	if err != nil {
 		return report(e, err)
 	}
-	in := skillInstaller{fsys: shippedSkills, target: target, version: version, force: forced == 1, writeFile: os.WriteFile}
+	in := skillInstaller{fsys: shippedSkills, target: target, version: version, force: forced, writeFile: os.WriteFile}
 	return in.run(e)
 }
 
