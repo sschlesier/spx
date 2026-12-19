@@ -148,7 +148,7 @@ don't run it and don't ask.
 
 Run it in a fresh `general-purpose` subagent so no conversation context leaks in. The
 subagent must not edit anything. Fill in `<HOW_TO_READ_SPEC>` (the spec's absolute path in the store,
-`<root>/<project>/<status>/<slug>.md`, root from the store guide) and `<REPO_PATH>`; change nothing else, so results stay comparable.
+`<root>/<project>/<slug>.md`, root from the store guide) and `<REPO_PATH>`; change nothing else, so results stay comparable.
 
 ```
 You are about to implement a spec with no human available to answer questions.

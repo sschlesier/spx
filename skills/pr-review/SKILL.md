@@ -50,7 +50,7 @@ refusal; never work around it by touching the store another way. For a command's
 
 ## 0. Setup
 
-- **Spec:** the started spec in the store, `<root>/<project>/started/<slug>.md`, with the
+- **Spec:** the started spec in the store, `<root>/<project>/<slug>.md`, with the
   root from the brief. Read it, including the Log. If the placed copy in the repo
   (`tickets/<slug>.md`, or the repo's `Ticket folder:`) exists and differs, say so.
 - **Profile:** the `## Review profile` section of `AGENTS.md` or `CLAUDE.md`. If there isn't
