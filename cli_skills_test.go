@@ -74,6 +74,7 @@ func TestReadSkills(t *testing.T) {
 		"no frontmatter":      {"skills/x/SKILL.md", "name: x\n", "no frontmatter"},
 		"missing name":        {"skills/x/SKILL.md", "---\ndescription: D.\n---\n", "no name:"},
 		"missing description": {"skills/x/SKILL.md", "---\nname: x\n---\n", "no description:"},
+		"malformed YAML":      {"skills/x/SKILL.md", "---\nname: x\ndescription: D.\ndescription: E.\n---\n", "SKILL.md frontmatter:"},
 		"other name":          {"skills/x/SKILL.md", "---\nname: y\ndescription: D.\n---\n", `named "y"`},
 	} {
 		_, err := readSkills(fstest.MapFS{c.path: file(c.data)})
