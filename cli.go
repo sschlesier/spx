@@ -19,7 +19,7 @@ type env struct {
 	dir            string // the directory spx was run from
 }
 
-// command is one store-writing subcommand. Every field is required.
+// command is one subcommand. Every field is required.
 type command struct {
 	Name     string
 	Synopsis string // one line, as in the usage
@@ -179,6 +179,7 @@ var commandNames []string
 func init() {
 	commands = append(commands, epicCommands...)
 	commands = append(commands, finishCommands...)
+	commands = append(commands, skillsCommand)
 	commands = append(commands, helpCommand) // helpCommand's handler reads the table
 	for _, c := range commands {
 		commandNames = append(commandNames, c.Name)

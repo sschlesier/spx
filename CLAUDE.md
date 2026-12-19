@@ -13,6 +13,8 @@ the Claude session you start with `c` or `C` or from `e`'s review, by `e`'s scra
 - `cli.go` - Command table (name, synopsis, effect, guide rule, usage, handler) and dispatch
 - `cli_epic.go` - The `adopt`, `detach` and `epic` entries and handlers (an epic's close is in `cli_finish.go`)
 - `cli_finish.go` - The `place`, `accept`, `close` and `sweep` entries and handlers (the sweep core is `sweep`)
+- `cli_skills.go` - The `skills` entry and handler: the skills embedded from `skills/` and their frontmatter check
+- `skills/` - The spec-review, implement-spec and pr-review agent skills the binary ships, one directory each; edit them here
 - `guide.go` - `spx help`: the store guide (`--skill`), generated from the command table
 - `migrate_cli.go` - The pre-3.0 layout check and its confirm prompt, run before any command reads the store
 - `ops/` - Store-writing operations: exit codes, spec resolution, line-level edits, git commit with rollback, `migrate.go` the move to the flat layout
@@ -95,7 +97,7 @@ Invariants:
   `spx adopt <slug> <epic>`, `spx detach <slug>`, `spx repo [project]`,
   `spx repo --set <project> <path>`, `spx place <slug> [--dir <repo>]`,
   `spx accept <slug> --pr <url> "<note>" [--round <n>]`, `spx close <slug>`,
-  `spx sweep [project]` and `spx help [--brief | --skill [--body] | <command>]`; a command name is
+  `spx sweep [project]`, `spx skills list` (prints the shipped skills; reads no store and starts no process) and `spx help [--brief | --skill [--body] | <command>]`; a command name is
   not usable as a project name. Exit codes (listed once in `ops.ExitCodes`): 0 success or `-h`/`--help`/`--version`; 1 not found (store,
   project, slug, input file); 2 usage error; 3 wrong status; 4 store conflict (not a git repo,
   not on main, index lock, uncommitted change on a touched path, or an `edit`/`amend` `--base` that is not the spec's current revision); 5 tool failure (git missing,

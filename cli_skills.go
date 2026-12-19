@@ -1,0 +1,100 @@
+package main
+
+import (
+	"bytes"
+	"embed"
+	"errors"
+	"fmt"
+	"io/fs"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+
+	"spx/ops"
+)
+
+// shippedSkills holds the files under skills/, leaving out those starting with . or _.
+//
+//go:embed skills
+var shippedSkills embed.FS
+
+var skillsCommand = command{
+	Name:     "skills",
+	Brief:    "list the agent skills this spx ships",
+	Synopsis: "spx skills list",
+	Effect:   "Print the name and description of each agent skill this version of spx ships.",
+	Rule:     "Use to see which skills match this spx. It prints one line per skill, sorted by name, and never reads the store.",
+	Usage: "usage: spx skills list\n" +
+		"Prints one line per shipped skill: its name, a tab, then its description.",
+	Run: runSkills,
+}
+
+func runSkills(c command, args []string, e env) int {
+	if len(args) != 1 || args[0] != "list" {
+		return usageError(c, e)
+	}
+	skills, err := readSkills(shippedSkills)
+	if err != nil {
+		return report(e, err)
+	}
+	for _, s := range skills {
+		fmt.Fprintf(e.stdout, "%s\t%s\n", s.Name, s.Description)
+	}
+	return ops.CodeOK
+}
+
+// skill is the frontmatter of a skill's SKILL.md.
+type skill struct {
+	Name        string `yaml:"name"`
+	Description string `yaml:"description"`
+}
+
+// readSkills reads each directory under skills/ in fsys, sorted by name, with its description on
+// one line. It reports every directory whose SKILL.md is missing, lacks a name or description, or
+// names a different skill.
+func readSkills(fsys fs.FS) ([]skill, error) {
+	entries, err := fs.ReadDir(fsys, "skills")
+	if err != nil {
+		return nil, err
+	}
+	var skills []skill
+	var errs []error
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		s, err := readSkill(fsys, entry.Name())
+		if err != nil {
+			errs = append(errs, fmt.Errorf("skills/%s: %w", entry.Name(), err))
+			continue
+		}
+		skills = append(skills, s)
+	}
+	return skills, errors.Join(errs...)
+}
+
+func readSkill(fsys fs.FS, dir string) (skill, error) {
+	var s skill
+	data, err := fs.ReadFile(fsys, "skills/"+dir+"/SKILL.md")
+	if err != nil {
+		return s, err
+	}
+	rest, opened := bytes.CutPrefix(data, []byte("---\n"))
+	front, _, closed := bytes.Cut(rest, []byte("\n---\n"))
+	if !opened || !closed {
+		return s, errors.New("SKILL.md has no frontmatter")
+	}
+	if err := yaml.Unmarshal(front, &s); err != nil {
+		return s, fmt.Errorf("SKILL.md frontmatter: %w", err)
+	}
+	s.Description = strings.Join(strings.Fields(s.Description), " ")
+	switch {
+	case s.Name == "":
+		return s, errors.New("SKILL.md has no name:")
+	case s.Description == "":
+		return s, errors.New("SKILL.md has no description:")
+	case s.Name != dir:
+		return s, fmt.Errorf("SKILL.md is named %q, not %q", s.Name, dir)
+	}
+	return s, nil
+}
