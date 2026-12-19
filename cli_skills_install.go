@@ -31,9 +31,6 @@ type skillRecord struct {
 	Files   map[string]string `json:"files"`
 }
 
-// The results of uninstalling one skill, besides skillMissing and skillRefused.
-const skillRemoved = "removed"
-
 // The states of an installed skill, compared with what this spx would install there.
 const (
 	skillCurrent  = "current"

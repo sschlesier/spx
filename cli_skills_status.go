@@ -8,6 +8,9 @@ import (
 	"spx/ops"
 )
 
+// The result of uninstalling a skill that was there and is gone.
+const skillRemoved = "removed"
+
 func runSkillsStatus(c command, args []string, e env) int {
 	in, code := parseSkillsTarget(c, args, e, false)
 	if code != ops.CodeOK {
@@ -47,8 +50,7 @@ func (in skillInstaller) uninstall(e env) int {
 			fmt.Fprintf(e.stderr, "spx: %s: %s; --force removes it\n", dest, reason)
 			code = ops.CodeWrongStatus
 		default:
-			// RemoveAll removes a symlink itself, never what it points to.
-			if err := os.RemoveAll(dest); err != nil {
+			if err := in.remove(e, dest); err != nil {
 				return report(e, fmt.Errorf("%s: %w", s.Name, err))
 			}
 		}
@@ -88,4 +90,22 @@ func (in skillInstaller) state(name string) (state, reason string, err error) {
 		return "", "", err
 	}
 	return inspectSkill(dest, in.record(files))
+}
+
+// remove moves dest into a temporary sibling before deleting it, so a failed delete leaves no
+// partial skill under its name.
+func (in skillInstaller) remove(e env, dest string) error {
+	tmp, err := os.MkdirTemp(in.target, "."+filepath.Base(dest)+".old-*")
+	if err != nil {
+		return err
+	}
+	if err := os.Rename(dest, filepath.Join(tmp, filepath.Base(dest))); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	// RemoveAll removes a symlink itself, never what it points to.
+	if err := os.RemoveAll(tmp); err != nil {
+		fmt.Fprintf(e.stderr, "spx: warning: the removed skill is left at %s: %v\n", tmp, err)
+	}
+	return nil
 }

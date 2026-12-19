@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -223,5 +224,49 @@ func TestSkillsUninstallCommandArguments(t *testing.T) {
 	wantResult(t, runCLI(t, dir, "skills", "uninstall", "--target", "nope", "--force"), 0, allShipped("missing"))
 	if got := tree(t, dir); len(got) != 0 {
 		t.Errorf("uninstall wrote %v", got)
+	}
+}
+
+func TestSkillsUninstallFailedDeleteLeavesNoPartialSkill(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root deletes from a read-only directory")
+	}
+	target := t.TempDir()
+	wantResult(t, installStub(stubSkills(map[string]string{"skills/a/scripts/s": "s"}), target, false), 0, "a\tinstalled\nb\tinstalled\n")
+	if err := os.Chmod(filepath.Join(target, "a", "scripts"), 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		left, _ := filepath.Glob(filepath.Join(target, ".a.old-*", "a", "scripts"))
+		for _, dir := range left {
+			os.Chmod(dir, 0o755)
+		}
+	})
+	r := uninstallStub(target, false)
+	wantResult(t, r, 0, "a\tremoved\nb\tremoved\n")
+	if !strings.Contains(r.stderr, "the removed skill is left at "+filepath.Join(target, ".a.old-")) {
+		t.Errorf("stderr = %q", r.stderr)
+	}
+	wantResult(t, statusStub(stubSkills(nil), target), 3, "a\tmissing\nb\tmissing\n")
+}
+
+func TestSkillsStatusAndUninstallOfAFileTargetExit5(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	writeFixture(t, file, "x")
+	for _, sub := range []string{"status", "uninstall"} {
+		r := runCLI(t, t.TempDir(), "skills", sub, "--target", file)
+		if r.code != 5 || r.stdout != "" || r.stderr == "" {
+			t.Errorf("%s: code=%d stdout=%q stderr=%q", sub, r.code, r.stdout, r.stderr)
+		}
+	}
+}
+
+func TestBriefNamesTheSkillsSubcommands(t *testing.T) {
+	_, line, _ := strings.Cut(briefGuide(), "\n- skills: ")
+	line, _, _ = strings.Cut(line, "\n")
+	for _, sub := range []string{"status", "install", "uninstall"} {
+		if !slices.Contains(strings.FieldsFunc(line, func(r rune) bool { return r == ' ' || r == ',' }), sub) {
+			t.Errorf("skills line %q lacks %s", line, sub)
+		}
 	}
 }
