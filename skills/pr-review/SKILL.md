@@ -7,7 +7,11 @@ hooks:
     - matcher: AskUserQuestion
       hooks:
         - type: command
-          command: "python3 \"${HOME}/.config/claude/skills/pr-review/scripts/record-answers.py\""
+          command: |-
+            IFS= read -r script <<'SKILL_PATH'
+            {{skill_dir}}/scripts/record-answers.py
+            SKILL_PATH
+            python3 "$script"
 ---
 
 # PR review
@@ -153,8 +157,8 @@ smallest rule change that would have fixed it: a change to `standard.md` (the lo
 checklist, the don't-mutate list, the budget, a prompt) or to the repo's review profile.
 
 Never edit the installed `standard.md` or `calibration.md`: they are copies of the ones in
-the spx repo's `skills/pr-review/`, and the next update overwrites them. Show the person the
-proposed rule change. It is made in the spx repo, through a PR that also adds the correction to
+the spx repo's `skills/pr-review/`, and `spx skills install` refuses to upgrade an edited copy.
+Show the person the proposed rule change. It is made in the spx repo, through a PR that also adds the correction to
 `calibration.md`'s Log.
 
 A change to the repo's review profile is a commit on the PR branch, made after the person's yes.
