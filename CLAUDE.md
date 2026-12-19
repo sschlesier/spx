@@ -5,7 +5,8 @@ specs beside the selected spec's rendered markdown. The UI is read-only; the onl
 the Claude session you start with `c` or `C` or from `e`'s review, by `e`'s scratch copy committed through `spx edit`, `amend` or `reopen`
 (`v` opens a read-only copy), by the store-writing CLI commands (`spx log`, `new`, `edit`,
 `approve`, `start`, `send-back`, `drop`, `reopen`, `status`, `check`, `amend`, `adopt`, `detach`, `repo --set`, `accept`, `close`,
-`sweep`) and by `spx place`, which writes one file into a project repo.
+`sweep`) and by `spx place`, which writes one file into a project repo, and by `spx skills install`, which writes only under
+the skill directory named by `--target`.
 
 ## Project Structure
 
@@ -14,6 +15,7 @@ the Claude session you start with `c` or `C` or from `e`'s review, by `e`'s scra
 - `cli_epic.go` - The `adopt`, `detach` and `epic` entries and handlers (an epic's close is in `cli_finish.go`)
 - `cli_finish.go` - The `place`, `accept`, `close` and `sweep` entries and handlers (the sweep core is `sweep`)
 - `cli_skills.go` - The `skills` entry and handler: the skills embedded from `skills/` and their frontmatter check
+- `cli_skills_install.go` - `spx skills install`: placeholder rendering, the `.spx-skill` record, refusals and the atomic replace
 - `skills/` - The spec-review, implement-spec and pr-review agent skills the binary ships, one directory each; edit them here
 - `guide.go` - `spx help`: the store guide (`--skill`), generated from the command table
 - `migrate_cli.go` - The pre-3.0 layout check and its confirm prompt, run before any command reads the store
@@ -45,7 +47,8 @@ Data:      Reads markdown files under the store root (a spec at <project>/<slug>
            the CLI commands (each commits to the store's git repo) or a Claude session opened with `c`, `C` or
            from `e`; `v` and `e` write scratch files in a temporary directory outside the store (removed
            when the editor or session exits, kept after a failed `spx edit` or `amend`). Outside the
-           store it writes only those and `spx place`'s one ticket file in a project repo. Nothing sensitive.
+           store it writes only those, `spx place`'s one ticket file in a project repo and
+           `spx skills install`'s files under its `--target`. Nothing sensitive.
 Staleness: Changes under the store show within about a second (fsnotify, 100 ms debounce);
            dropped/ isn't watched, so its changes show on the next reload from another change.
 
@@ -68,10 +71,16 @@ Invariants:
   `.spx` in the commit of any command that commits a change under that project (unless it has uncommitted
   changes; an empty `.repo` is just deleted, and one that isn't an absolute path stops the command with
   exit 4 until `spx repo --set` replaces it). `.spx` is the one non-spec file spx writes under the store root; it is never listed. A new
-  project's name may be anything that is not empty, has no `/` and no leading `.`, and is not a command name. The one write outside the
+  project's name may be anything that is not empty, has no `/` and no leading `.`, and is not a command name. Besides `spx skills install`, the one write outside the
   store root is `spx place <slug> [--dir <repo>]`: it overwrites `<repo>/<ticket folder>/<slug>.md`
   (`tickets/`, or `Ticket folder:` from the repo's AGENTS.md or CLAUDE.md) with the started
   spec's text, creating the folder, and nothing else in the repo; it commits nothing.
+- `spx skills install --target <dir> [--force]` writes only under `<dir>` (required: no default, environment
+  variable or config file), never reads or writes the store and starts no process. It copies each shipped
+  skill to `<dir>/<name>/`, replacing `{{skill_dir}}` in text files with that directory's absolute path, and
+  records the version and a SHA-256 per file in `<name>/.spx-skill`. A skill that differs from its record,
+  has none, or is a symlink is left alone (exit 3) unless `--force`; a skill is replaced by renaming a
+  temporary sibling into place.
 - Only <root>/<project>/*.md (draft, approved or started, by its `stage:` field; a missing or
   unknown stage lists as a draft) are listed, and <project>/dropped/*.md only
   under the `x` filter; nothing under a dot entry is ever listed. <project>/done/*.md is read
@@ -97,7 +106,8 @@ Invariants:
   `spx adopt <slug> <epic>`, `spx detach <slug>`, `spx repo [project]`,
   `spx repo --set <project> <path>`, `spx place <slug> [--dir <repo>]`,
   `spx accept <slug> --pr <url> "<note>" [--round <n>]`, `spx close <slug>`,
-  `spx sweep [project]`, `spx skills list` (prints the shipped skills; reads no store and starts no process) and `spx help [--brief | --skill [--body] | <command>]`; a command name is
+  `spx sweep [project]`, `spx skills list` (prints the shipped skills; reads no store and starts no process),
+  `spx skills install --target <dir> [--force]` (see Invariants) and `spx help [--brief | --skill [--body] | <command>]`; a command name is
   not usable as a project name. Exit codes (listed once in `ops.ExitCodes`): 0 success or `-h`/`--help`/`--version`; 1 not found (store,
   project, slug, input file); 2 usage error; 3 wrong status; 4 store conflict (not a git repo,
   not on main, index lock, uncommitted change on a touched path, or an `edit`/`amend` `--base` that is not the spec's current revision); 5 tool failure (git missing,

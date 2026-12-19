@@ -40,6 +40,18 @@ go build .
 
 Check the install with `spx --version`.
 
+## Agent skills
+
+spx ships the agent skills that match it. Copy them into the directory your agent reads skills
+from (for Claude Code, `~/.claude/skills` unless `CLAUDE_CONFIG_DIR` says otherwise):
+
+```bash
+spx skills install --target ~/.claude/skills
+```
+
+Run it again after upgrading spx, once per directory. A skill you changed, or one spx did not
+install, is left alone and the command exits 3; `--force` replaces it.
+
 ## Development
 
 ```bash
