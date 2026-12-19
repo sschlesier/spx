@@ -208,8 +208,15 @@ func TestShippedHookRunsTheInstalledScript(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))
 	}
-	if _, err := os.Stat(filepath.Join(root, "pr-review-answers.jsonl")); err != nil {
-		t.Error("the hook recorded nothing:", err)
+	answers, err := os.ReadFile(filepath.Join(root, "pr-review-answers.jsonl"))
+	if err != nil {
+		t.Fatal("the hook recorded nothing:", err)
+	}
+	var line struct {
+		Version string `json:"plugin_version"`
+	}
+	if err := json.Unmarshal(answers, &line); err != nil || line.Version != version {
+		t.Errorf("answer = %s, %v; want version %q", answers, err, version)
 	}
 }
 
@@ -426,5 +433,41 @@ func TestSkillsInstallCopiesNonUTF8AsIs(t *testing.T) {
 	wantResult(t, installStub(stubSkills(map[string]string{"skills/a/latin1": data}), target, false), 0, "a\tinstalled\nb\tinstalled\n")
 	if got := tree(t, target)["a/latin1"]; got != data {
 		t.Errorf("latin1 = %q", got)
+	}
+}
+
+func TestSkillsInstallRefusesAnUnreadableSkill(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads every file")
+	}
+	for _, name := range []string{"SKILL.md", skillRecordName} {
+		target := t.TempDir()
+		wantResult(t, installStub(stubSkills(nil), target, false), 0, "a\tinstalled\nb\tinstalled\n")
+		if err := os.Chmod(filepath.Join(target, "a", name), 0); err != nil {
+			t.Fatal(err)
+		}
+		newer := stubSkills(map[string]string{"skills/b/added.md": "added"})
+		r := installStub(newer, target, false)
+		wantResult(t, r, 3, "a\trefused\nb\tupgraded\n")
+		if !strings.Contains(r.stderr, "can't be read: ") {
+			t.Errorf("%s: stderr = %q", name, r.stderr)
+		}
+		wantResult(t, installStub(newer, target, true), 0, "a\tupgraded\nb\tunchanged\n")
+		if got := tree(t, target); !strings.HasSuffix(got["a/SKILL.md"], "old\n") {
+			t.Errorf("%s: after --force: %v", name, got)
+		}
+	}
+}
+
+func TestSkillsInstallRejectsATargetWithALineBreak(t *testing.T) {
+	for _, brk := range []string{"\n", "\r"} {
+		dir := t.TempDir()
+		r := runCLI(t, dir, "skills", "install", "--target", "a"+brk+"b")
+		if r.code != 2 || r.stdout != "" || !strings.Contains(r.stderr, "line break") {
+			t.Errorf("%q: code=%d stdout=%q stderr=%q", brk, r.code, r.stdout, r.stderr)
+		}
+		if got := tree(t, dir); len(got) != 0 {
+			t.Errorf("%q wrote %v", brk, got)
+		}
 	}
 }

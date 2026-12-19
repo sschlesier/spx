@@ -63,6 +63,11 @@ func runSkillsInstall(c command, args []string, e env) int {
 	if err != nil {
 		return report(e, err)
 	}
+	// The path is written into skill files, where a line break would split the line holding it.
+	if strings.ContainsAny(target, "\n\r") {
+		fmt.Fprintf(e.stderr, "spx: --target can't contain a line break: %q\n", target)
+		return usageError(c, e)
+	}
 	in := skillInstaller{fsys: shippedSkills, target: target, version: version, force: forced, writeFile: os.WriteFile}
 	return in.run(e)
 }
@@ -125,7 +130,7 @@ func (in skillInstaller) install(e env, name string) (result, reason string, err
 		result = skillUpgraded
 		installed, reason, err := installedSkill(dest, info)
 		if err != nil {
-			return "", "", err
+			reason = "can't be read: " + err.Error()
 		}
 		if reason == "" && maps.Equal(installed.Files, record.Files) {
 			return skillUnchanged, "", nil

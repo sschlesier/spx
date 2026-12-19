@@ -23,13 +23,13 @@ var skillsCommand = command{
 	Brief:    "list or install the agent skills this spx ships",
 	Synopsis: "spx skills list | spx skills install --target <dir> [--force]",
 	Effect:   "Print the agent skills this version of spx ships, or copy them into a skill directory.",
-	Rule:     "Use to see which skills match this spx. It prints one line per skill, sorted by name. `install --target <dir>` copies every shipped skill into `<dir>/<name>/` and prints each as installed, upgraded, unchanged or refused; run it again after upgrading spx. There is no default directory: pass the one your agent reads. A skill changed since it was installed, not installed by spx, or a symlink is refused and left alone, the others are still installed, and it exits 3; `--force` replaces it, so pass that only after the user said yes. Neither form reads the store.",
+	Rule:     "Use to see which skills match this spx. It prints one line per skill, sorted by name. `install --target <dir>` copies every shipped skill into `<dir>/<name>/` and prints each as installed, upgraded, unchanged or refused; run it again after upgrading spx. There is no default directory: pass the one your agent reads. A skill changed since it was installed, not installed by spx, unreadable, or a symlink is refused and left alone, the others are still installed, and it exits 3; `--force` replaces it, so pass that only after the user said yes. Neither form reads the store.",
 	Usage: "usage: spx skills list\n" +
 		"       spx skills install --target <dir> [--force]\n" +
 		"list prints one line per shipped skill: its name, a tab, then its description.\n" +
 		"install copies every shipped skill into <dir>/<name>/, creating <dir>, and prints each name,\n" +
 		"a tab, then installed, upgraded, unchanged or refused.\n" +
-		"--force replaces a skill that was changed, not installed by spx, or is a symlink.",
+		"--force replaces a skill that was changed, can't be read, was not installed by spx, or is a symlink.",
 	Run: runSkills,
 }
 

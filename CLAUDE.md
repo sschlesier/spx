@@ -79,7 +79,7 @@ Invariants:
   variable or config file), never reads or writes the store and starts no process. It copies each shipped
   skill to `<dir>/<name>/`, replacing `{{skill_dir}}` in text files with that directory's absolute path, and
   records the version and a SHA-256 per file in `<name>/.spx-skill`. A skill that differs from its record,
-  has none, or is a symlink is left alone (exit 3) unless `--force`; a skill is replaced by renaming a
+  has none, can't be read, or is a symlink is left alone (exit 3) unless `--force`; a skill is replaced by renaming a
   temporary sibling into place.
 - Only <root>/<project>/*.md (draft, approved or started, by its `stage:` field; a missing or
   unknown stage lists as a draft) are listed, and <project>/dropped/*.md only

@@ -54,7 +54,7 @@ def store_root():
 
 def plugin_version():
     here = os.path.dirname(os.path.abspath(__file__))
-    path = os.path.join(here, "..", "..", "..", ".claude-plugin", "plugin.json")
+    path = os.path.join(here, "..", ".spx-skill")
     try:
         with open(path) as f:
             return str(json.load(f).get("version", "unknown"))
