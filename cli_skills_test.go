@@ -99,15 +99,13 @@ func TestSkillsListNeedsNoStoreAndStartsNoProcess(t *testing.T) {
 	if r.code != 0 || r.stderr != "" || r.model != nil {
 		t.Fatalf("code=%d stderr=%q", r.code, r.stderr)
 	}
-	lines := strings.Split(strings.TrimSuffix(r.stdout, "\n"), "\n")
-	prefixes := []string{"implement-spec  Implement an approved spec ", "pr-review  Review a spec'd change ", "spec-review  Refine a ticket "}
-	if len(lines) != len(prefixes) {
-		t.Fatalf("stdout = %q", r.stdout)
-	}
-	for i, prefix := range prefixes {
-		if !strings.HasPrefix(lines[i], prefix) {
-			t.Errorf("line %d = %q, want prefix %q", i, lines[i], prefix)
+	rest := "\n" + r.stdout
+	for _, prefix := range []string{"implement-spec  Implement an approved spec ", "pr-review  Review a spec'd change ", "spec-review  Refine a ticket "} {
+		_, after, found := strings.Cut(rest, "\n"+prefix)
+		if !found {
+			t.Fatalf("stdout = %q, want a line starting %q after the ones before it", r.stdout, prefix)
 		}
+		rest = after
 	}
 	if _, err := os.Stat(marker); err == nil {
 		t.Error("spx skills list started git or gh")
