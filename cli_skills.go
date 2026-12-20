@@ -23,7 +23,7 @@ var skillsCommand = command{
 	Brief:    "list, install, status or uninstall the agent skills this spx ships",
 	Synopsis: "spx skills list | spx skills install --target <dir> [--force] | spx skills status --target <dir> | spx skills uninstall --target <dir> [--force]",
 	Effect:   "Print the agent skills this version of spx ships, or copy them into, check them in or remove them from a skill directory.",
-	Rule:     "Use to see which skills match this spx, and to check the installed ones. `list` prints one line per skill, sorted by name. `install --target <dir>` copies every shipped skill into `<dir>/<name>/` and prints each as installed, upgraded, unchanged or refused; run it again after upgrading spx. `status --target <dir>` prints each as current, outdated (installed by an spx that shipped other content), modified, foreign (not installed by spx, a symlink, or with an install record that can't be read) or missing, and exits 3 unless all are current. `uninstall --target <dir>` removes each shipped skill and prints it as removed, missing or refused, leaving everything else in `<dir>`. There is no default directory: pass the one your agent reads. `install` and `uninstall` refuse a skill changed since it was installed, not installed by spx, unreadable, or a symlink: it is left alone, the others are still done, and they exit 3; `--force` replaces or removes it, so pass that only after the user said yes. None of these reads the store.",
+	Rule:     "Use to see which skills match this spx, and to check the installed ones. `list` prints one line per skill, sorted by name. `install --target <dir>` copies every shipped skill into `<dir>/<name>/` and prints each as installed, upgraded, unchanged or refused; run it again after upgrading spx. `status --target <dir>` prints each as current, outdated (installed by an spx that shipped other content), modified, foreign (not installed by spx, a symlink, or with an install record that can't be read) or missing, and exits 3 unless all are current. `uninstall --target <dir>` removes each shipped skill and prints it as removed, missing or refused, leaving everything else in `<dir>`. There is no default directory: pass the one your agent reads. `install` and `uninstall` refuse a skill changed since it was installed, not installed by spx, unreadable, or a symlink: it is left alone, the others are still done, and they exit 3; `--force` replaces or removes it, so pass that only after the user said yes. `status` and `uninstall` report a skill they can't check or remove, do the others and exit 5; `uninstall` also exits 5 when files of a removed skill are left behind. A symlink to the directory skills were installed into counts as that directory. None of these reads the store.",
 	Usage: "usage: spx skills list\n" +
 		"       spx skills install --target <dir> [--force]\n" +
 		"       spx skills status --target <dir>\n" +
@@ -35,6 +35,7 @@ var skillsCommand = command{
 		"and exits 3 unless every skill is current.\n" +
 		"uninstall removes each shipped skill's directory and prints each name, a tab, then removed,\n" +
 		"missing or refused.\n" +
+		"status and uninstall report a skill they can't check or remove, do the others and exit 5.\n" +
 		"--force replaces or removes a skill that was changed, can't be read, was not installed by spx,\n" +
 		"or is a symlink.",
 	Run: runSkills,

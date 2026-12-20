@@ -244,8 +244,8 @@ func TestSkillsUninstallFailedDeleteLeavesNoPartialSkill(t *testing.T) {
 		}
 	})
 	r := uninstallStub(target, false)
-	wantResult(t, r, 0, "a\tremoved\nb\tremoved\n")
-	if !strings.Contains(r.stderr, "the removed skill is left at "+filepath.Join(target, ".a.new-")) {
+	wantResult(t, r, 5, "a\tremoved\nb\tremoved\n")
+	if !strings.Contains(r.stderr, "files of the removed skill are left: in "+filepath.Join(target, ".a.new-")) {
 		t.Errorf("stderr = %q", r.stderr)
 	}
 	wantResult(t, statusStub(stubSkills(nil), target), 3, "a\tmissing\nb\tmissing\n")
@@ -288,8 +288,8 @@ func TestSkillsUninstallForceFreesTheNameOfAReadOnlySkill(t *testing.T) {
 		}
 	})
 	r := uninstallStub(target, true)
-	wantResult(t, r, 0, "a\tremoved\nb\tremoved\n")
-	if !strings.Contains(r.stderr, "the removed skill is left at ") {
+	wantResult(t, r, 5, "a\tremoved\nb\tremoved\n")
+	if !strings.Contains(r.stderr, "files of the removed skill are left: ") {
 		t.Errorf("stderr = %q", r.stderr)
 	}
 	wantResult(t, statusStub(stubSkills(nil), target), 3, "a\tmissing\nb\tmissing\n")
@@ -313,4 +313,63 @@ func TestSkillsUninstallFailedRemovalExits5(t *testing.T) {
 	if after := tree(t, target); !maps.Equal(after, before) {
 		t.Errorf("target changed: %v", after)
 	}
+}
+
+func TestSkillsSymlinkedTargetIsTheSameTarget(t *testing.T) {
+	fsys := stubSkills(map[string]string{"skills/a/doc.md": "{{skill_dir}}"})
+	for _, throughLink := range []bool{false, true} {
+		real := t.TempDir()
+		link := filepath.Join(t.TempDir(), "link")
+		if err := os.Symlink(real, link); err != nil {
+			t.Fatal(err)
+		}
+		at, other := real, link
+		if throughLink {
+			at, other = link, real
+		}
+		wantResult(t, installStub(fsys, at, false), 0, "a\tinstalled\nb\tinstalled\n")
+		wantResult(t, statusStub(fsys, other), 0, "a\tcurrent\nb\tcurrent\n")
+		wantResult(t, installStub(fsys, other, false), 0, "a\tunchanged\nb\tunchanged\n")
+		if !throughLink {
+			continue
+		}
+		// The installed files name a path that no longer leads here.
+		if err := os.Remove(link); err != nil {
+			t.Fatal(err)
+		}
+		wantResult(t, statusStub(fsys, real), 3, "a\toutdated\nb\tcurrent\n")
+		wantResult(t, installStub(fsys, real, false), 0, "a\tupgraded\nb\tunchanged\n")
+		wantResult(t, statusStub(fsys, real), 0, "a\tcurrent\nb\tcurrent\n")
+	}
+}
+
+func TestSkillsErrorOnOneSkillDoesNotStopTheOthers(t *testing.T) {
+	// A name too long for the file system fails for that skill alone.
+	long := strings.Repeat("a", 300)
+	fsys := stubSkills(map[string]string{"skills/" + long + "/SKILL.md": "---\nname: " + long + "\ndescription: L.\n---\n"})
+	target := t.TempDir()
+	wantResult(t, installStub(stubSkills(nil), target, false), 0, "a\tinstalled\nb\tinstalled\n")
+
+	r := statusStub(fsys, target)
+	wantResult(t, r, 5, "a\tcurrent\nb\tcurrent\n")
+	if !strings.Contains(r.stderr, "spx: "+long+": ") {
+		t.Errorf("stderr = %q", r.stderr)
+	}
+	var stdout, stderr bytes.Buffer
+	in := skillInstaller{fsys: fsys, target: target}
+	code := in.uninstall(env{stdout: &stdout, stderr: &stderr})
+	wantResult(t, result{code: code, stdout: stdout.String(), stderr: stderr.String()}, 5, "a\tremoved\nb\tremoved\n")
+}
+
+// The recorded directory still exists, but it is not the one asked about.
+func TestSkillsCopiedInstallIsOutdated(t *testing.T) {
+	fsys := stubSkills(map[string]string{"skills/a/doc.md": "{{skill_dir}}"})
+	first, second := t.TempDir(), t.TempDir()
+	wantResult(t, installStub(fsys, first, false), 0, "a\tinstalled\nb\tinstalled\n")
+	for _, name := range []string{"a", "b"} {
+		if err := os.CopyFS(filepath.Join(second, name), os.DirFS(filepath.Join(first, name))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wantResult(t, statusStub(fsys, second), 3, "a\toutdated\nb\tcurrent\n")
 }

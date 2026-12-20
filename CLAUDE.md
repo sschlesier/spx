@@ -84,10 +84,12 @@ Invariants:
   temporary sibling into place.
 - `spx skills status --target <dir>` writes nothing, reads no store and starts no process; it judges each
   shipped skill by content (what this spx would install for `<dir>`, the files on disk and the record) and
-  exits 3 unless all are current. `spx skills uninstall --target <dir> [--force]` reads no store, starts no
+  exits 3 unless all are current. A target that reaches an installed skill's recorded directory by another path
+  (a symlink) is the same target. `spx skills uninstall --target <dir> [--force]` reads no store, starts no
   process and removes only shipped skills' `<dir>/<name>`: current and outdated ones, and with `--force` also
   modified and foreign ones (a symlink itself, never what it points to). Each is renamed to a hidden
-  `<dir>/.<name>.new-*.old` sibling before it is deleted; one that can't be deleted stays there, with a warning.
+  `<dir>/.<name>.new-*.old` sibling before it is deleted; one that can't be deleted stays there, with a warning and exit 5.
+  An error on one skill doesn't stop `status` or `uninstall`, which then exit 5.
 - Only <root>/<project>/*.md (draft, approved or started, by its `stage:` field; a missing or
   unknown stage lists as a draft) are listed, and <project>/dropped/*.md only
   under the `x` filter; nothing under a dot entry is ever listed. <project>/done/*.md is read

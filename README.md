@@ -74,7 +74,8 @@ Remove the installed skills, leaving everything else in the directory:
 spx skills uninstall --target ~/.claude/skills
 ```
 
-A modified or foreign skill is left alone and the command exits 3; `--force` removes it.
+A modified or foreign skill is left alone and the command exits 3; `--force` removes it. `status` and
+`uninstall` carry on past a skill they can't check or remove, then exit 5.
 
 ## Development
 

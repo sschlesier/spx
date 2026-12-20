@@ -24,10 +24,12 @@ const (
 	skillDirPlaceholder = "{{skill_dir}}"
 )
 
-// skillRecord is the content of a skillRecordName file. Files maps each installed file's
-// slash-separated path within the skill to the SHA-256 of its installed bytes.
+// skillRecord is the content of a skillRecordName file. Dir is the path the skill was installed
+// at, as written into its files. Files maps each installed file's slash-separated path within the
+// skill to the SHA-256 of its installed bytes.
 type skillRecord struct {
 	Version string            `json:"version"`
+	Dir     string            `json:"dir"`
 	Files   map[string]string `json:"files"`
 }
 
@@ -132,12 +134,7 @@ func (in skillInstaller) run(e env) int {
 // install brings <target>/<name> up to date. reason says why a skill was refused.
 func (in skillInstaller) install(e env, name string) (result, reason string, err error) {
 	dest := filepath.Join(in.target, name)
-	files, err := in.render(name, dest)
-	if err != nil {
-		return "", "", err
-	}
-	record := in.record(files)
-	state, reason, err := inspectSkill(dest, record)
+	state, reason, err := in.state(name)
 	if err != nil {
 		return "", "", err
 	}
@@ -154,6 +151,12 @@ func (in skillInstaller) install(e env, name string) (result, reason string, err
 		}
 		result = skillUpgraded
 	}
+	files, err := in.render(name, dest)
+	if err != nil {
+		return "", "", err
+	}
+	record := in.record(files)
+	record.Dir = dest
 	return result, "", in.write(e, dest, files, record, state != skillMissing)
 }
 
