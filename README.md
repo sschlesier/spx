@@ -49,8 +49,33 @@ from (for Claude Code, `~/.claude/skills` unless `CLAUDE_CONFIG_DIR` says otherw
 spx skills install --target ~/.claude/skills
 ```
 
-Run it again after upgrading spx, once per directory. A skill you changed, or one spx did not
-install, is left alone and the command exits 3; `--force` replaces it.
+A skill you changed, or one spx did not install, is left alone and the command exits 3; `--force`
+replaces it.
+
+Check what is installed against the spx you are running:
+
+```bash
+spx skills status --target ~/.claude/skills
+```
+
+It prints each skill as `current`, `outdated`, `modified`, `foreign` (not installed by spx, a
+symlink, or with an install record that can't be read) or `missing`, and exits 3 unless every skill is current.
+
+To upgrade, upgrade spx and then install again, once per directory:
+
+```bash
+brew upgrade spx
+spx skills install --target ~/.claude/skills
+```
+
+Remove the installed skills, leaving everything else in the directory:
+
+```bash
+spx skills uninstall --target ~/.claude/skills
+```
+
+A modified or foreign skill is left alone and the command exits 3; `--force` removes it. `status` and
+`uninstall` carry on past a skill they can't check or remove, then exit 5.
 
 ## Development
 
