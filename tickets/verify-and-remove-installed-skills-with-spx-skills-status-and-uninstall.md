@@ -7,7 +7,7 @@ depends-on: [install-the-embedded-skills-into-configurable-skill-directories]
 parent: ship-and-maintain-the-spec-skills-with-spx
 approved: "Scott Schlesier, 2026-12-15: Scott Schlesier, 2026-12-15: spx skills status/uninstall with --target, exit 3 when not current, brief mentions skills status. Cold read: not run. Cold read: not run"
 stage: started
-status: in-review
+status: done
 ---
 
 `spx skills status --target <dir>` tells me whether the skills installed in that directory match the spx binary, and `spx skills uninstall --target <dir>` removes them, so I can check and script skill upgrades without opening the files.
@@ -40,6 +40,7 @@ status: in-review
 ## Design
 
 - **Status is judged by content, not version number.** It renders the embedded files for the given target (the install spec's `{{skill_dir}}` substitution), then compares them with the files on disk and with the install record, so a development build with the same version string still shows outdated or current correctly. [default]
+- **A symlinked path to the directory skills were installed into is the same target.** The install record holds the installed path, and the files are compared as rendered for it when it names the same directory. [you]
 - **Exit 3 reuses "wrong status"** rather than adding a code. [you]
 
 ## Boundaries
@@ -56,3 +57,6 @@ Don't touch: any directory outside `--target`.
 - 2026-12-19: Review round 1: fixed the partly failed uninstall and four smaller findings; dismissed the duplicated text in the approved: line and Log, which is store data from approval, not the implementation
 - 2026-12-19: Review round 1, second pass: fixed uninstall --force on a read-only skill directory and three smaller findings
 - 2026-12-19: Review round 1, third pass: fixed two wording findings; dismissed the untested error returns in cli_skills_status.go and the install record split nit, which the status tests cover on both sides
+- 2026-12-19: Amended: Review round 1 decision: a symlinked path to the installed directory reads as current
+- 2026-12-19: Review round 1 decisions: uninstall exits 5 when files of a removed skill are left; status and uninstall carry on past a skill that errors and exit 5; uninstall --force still deletes a plain file named like a skill; accepted that a leftover hidden folder might still load as a skill
+- 2026-12-19: Status: done: Reviewed round 1: 9/9 criteria verified; 4 decisions applied, 1 risk accepted; the decision changes are covered by tests but not by a cold pass
