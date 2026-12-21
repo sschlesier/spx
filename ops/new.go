@@ -149,6 +149,11 @@ func fillTemplate(data []byte) []byte {
 
 // lintContent refuses a file whose body has structure spx cannot read, listing every finding.
 func lintContent(data []byte, fm map[string]yaml.Node) error {
+	return lintContentAs(data, fm, "the file's structure is not one spx can read:\n%s")
+}
+
+// lintContentAs is lintContent with its own message; format takes the joined findings.
+func lintContentAs(data []byte, fm map[string]yaml.Node, format string) error {
 	lines := strings.Split(string(data), "\n")
 	end := closingFence(lines)
 	if end < 0 {
@@ -162,7 +167,7 @@ func lintContent(data []byte, fm map[string]yaml.Node) error {
 	for i, f := range findings {
 		msgs[i] = f.Message
 	}
-	return fail(CodeUsage, "the file's structure is not one spx can read:\n%s", strings.Join(msgs, "\n"))
+	return fail(CodeUsage, format, strings.Join(msgs, "\n"))
 }
 
 // lintData is lintContent for a file whose frontmatter has not been checked yet: it reports
@@ -174,4 +179,32 @@ func lintData(data []byte) error {
 		return nil
 	}
 	return lintContent(data, fm)
+}
+
+// requireWellFormed refuses a stored spec whose body has any finding Lint reports, for the verb
+// that would advance it. The user, not the agent, directs the fix: no spx command can change a
+// stored Log line.
+func requireWellFormed(spec store.Spec, verb string) error {
+	data, err := os.ReadFile(spec.Path)
+	if err != nil {
+		return fail(CodeTool, "reading %s: %v", spec.Path, err)
+	}
+	fm, err := frontmatter(data)
+	if err != nil {
+		return nil
+	}
+	format := fmt.Sprintf("%s/%s has structure spx cannot read, so %s refuses it:\n%%s\nThe fix must be directed by the user; do not repair the spec on your own.", spec.Project, spec.Slug, verb)
+	return lintContentAs(data, fm, format)
+}
+
+// requireCriteria refuses done and accept on a spec with no acceptance criteria; epics are exempt.
+func requireCriteria(spec store.Spec, data []byte, verb string) error {
+	fm, err := frontmatter(data)
+	if err != nil || fieldText(fm["type"]) == EpicType {
+		return nil
+	}
+	if len(store.ParseCriteria(data)) == 0 {
+		return fail(CodeWrongStatus, "%s/%s has no acceptance criteria, so %s refuses it; add \"- [ ] \" items under \"## Acceptance criteria\" with spx amend", spec.Project, spec.Slug, verb)
+	}
+	return nil
 }

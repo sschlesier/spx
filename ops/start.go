@@ -30,6 +30,9 @@ func Start(root string, all []store.Spec, spec store.Spec, branch, repo string, 
 	if spec.Status != "approved" {
 		return statusError(spec, "start", []string{"approved"})
 	}
+	if err := requireWellFormed(spec, "start"); err != nil {
+		return err
+	}
 	var open []string
 	for _, ref := range spec.DependsOn {
 		p, slug, qualified := strings.Cut(ref, "/")

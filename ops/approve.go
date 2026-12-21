@@ -29,6 +29,9 @@ func Approve(root string, spec store.Spec, line, coldRead string, now time.Time)
 	if spec.Status != "draft" {
 		return statusError(spec, "approve", []string{"draft"})
 	}
+	if err := requireWellFormed(spec, "approve"); err != nil {
+		return err
+	}
 	date := now.Format("2006-01-02")
 	return transition(root, spec, "approved", spec.Project+": approve "+spec.Slug, func(data []byte) ([]byte, error) {
 		name, err := approver(root)
