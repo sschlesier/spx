@@ -12,6 +12,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"spx/ops"
+	"spx/store"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")
@@ -299,5 +300,23 @@ func TestGuideStatesTheBareSlugRule(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("guide lacks %q", want)
 		}
+	}
+}
+
+func TestGuideExampleSpecParses(t *testing.T) {
+	out := guideOutput(t, "--skill")
+	const open = "```markdown\n"
+	i := strings.Index(out, open)
+	if i < 0 {
+		t.Fatal("the guide has no markdown example spec")
+	}
+	rest := out[i+len(open):]
+	j := strings.Index(rest, "\n```\n")
+	if j < 0 {
+		t.Fatal("the example spec's fence is not closed")
+	}
+	example := rest[:j+1]
+	if got := store.ParseCriteria([]byte(example)); len(got) == 0 {
+		t.Errorf("the criteria parser finds no criterion in the guide's example:\n%s", example)
 	}
 }

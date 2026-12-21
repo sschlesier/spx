@@ -24,7 +24,7 @@ the same presentation is regenerated, and open it in the default browser (`open 
 Layout, top to bottom (the same in `pr-review` and `spec-review`):
 
 1. **Header:** title, ref and presentation number.
-2. **Card:** the card below, as a table of its lines.
+2. **Card:** the card below, as a table of its lines. The card is a display format, not the spec's format: its `Acceptance criteria:` label and `A1.` lines never go into a spec file, where criteria are `- [ ] ` items under `## Acceptance criteria`.
 3. **Item blocks:** one section per block, in label order, with the same labels and fields as
    the terminal version.
 4. **Acceptance criteria:** word for word, each with its source mark (A1, A2…).
@@ -45,7 +45,7 @@ blocks in the main output as the last thing before the question.
 ## 1. The card
 
 Show it for the one spec in review. Criteria are word for word, never summarized, each with
-its source mark:
+its source mark. The card is not the spec's format: never copy its labels or `A1.` lines into a spec file.
 
 ```
 <title>   (<ref>, <type>, P<n>)

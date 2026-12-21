@@ -111,7 +111,8 @@ every OVER-SPECIFIED entry from the spec without asking.
 ## 4. Summarize
 
 Show this card on the review page for the one spec in review, then ask about the gaps. Step 6 reuses it. The
-format, with an example, is in `presenting.md`:
+format, with an example, is in `presenting.md`. The card is not the spec's format: never copy its labels into a spec file.
+
 
 ```
 <title>   (<ref>, <type>, P<n>)

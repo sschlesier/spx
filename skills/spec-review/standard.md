@@ -33,6 +33,8 @@ commands, flags, areas, entry points.
 
 Write a part only when it has real content. Never leave an empty heading.
 
+In the spec file a part is a line starting `## ` (`## Acceptance criteria`, `## Verification`, `## Log`), and a criterion is a top-level `- [ ] ` item under `## Acceptance criteria`. A label such as `Acceptance criteria:` or `**Acceptance criteria**` is not a section, and spx does not read it. `spx help --skill` shows a complete example spec.
+
 ## Checklist
 
 | #   | Item                    | Good when                                                                                                                  |
