@@ -41,3 +41,4 @@ Don't change how any command parses or refuses a spec; that is the later childre
 - 2026-12-21: Started on branch spec-format-in-guide
 - 2026-12-21: Status: in-progress: Implemented; verification passing
 - 2026-12-21: Status: in-review
+- 2026-12-21: Review round 1: dismissed the indented-criterion mutant (criterion 5 asks for at least one criterion), the doubled blank lines (cosmetic), and the unrun /code-review (diff reviewed by hand, nothing found)
