@@ -7,7 +7,7 @@ depends-on: []
 parent: reject-malformed-spec-structure-before-it-is-stored
 approved: "Scott Schlesier, 2026-12-21: Approved after review: parser reports duplicate/unclosed structure, linter rejects it. Cold read: pass"
 stage: started
-status: in-review
+status: done
 ---
 
 Every part of spx that finds a section in a spec body (criteria, Log, Outcome, approval sections, the logged branch) reads it through one code-fence-aware parser, so they cannot disagree about the same file.
@@ -49,26 +49,6 @@ Rejecting malformed specs, and defining the canonical section order. The parser 
 
 Stop and ask if: making the readers agree changes the result for a spec in the real store (compare each reader's output before and after across the store).
 
-## Log` headings, the Log reader, the appender and the logged-branch lookup all use the same one, and appending never creates a further `## Log`. [default]
-- [ ] An unclosed code fence is reported by the parser as such, and no reader treats the text after it as a section. [default]
-- [ ] Every existing test passes unchanged, except tests that asserted one of the divergences above. [repo]
-
-## Verification
-
-- `go vet ./...`
-- `go test ./...`
-- `go build .`
-- Tests in the parser's package for: fences, CRLF, duplicate headings, unclosed fence, a heading inside a fence.
-
-## Design
-
-- Matching stays exact (`## <Name>`, trailing spaces and tabs allowed): recognizing near-miss headings is the linter's job, not the parser's. [default]
-- No change to what any command writes to the store. [default]
-
-## Boundaries
-
-Stop and ask if: making the readers agree changes the result for a spec in the real store (compare each reader's output before and after across the store).
-
 ## Log
 
 - 2026-12-21: Adopted by `spx/reject-malformed-spec-structure-before-it-is-stored`
@@ -79,3 +59,5 @@ Stop and ask if: making the readers agree changes the result for a spec in the r
 - 2026-12-21: Status: in-review
 - 2026-12-21: Review round 1 dismissed: an empty '## ' line is a heading as before this change (it already ended a section); AppendLog on a file with an unclosed fence hiding '## Log' is unchanged from before and left to the linter spec.
 - 2026-12-21: Review round 1b dismissed: AppendLog takes its line ending from the Log heading line (documented choice; a mixed-ending file is an edge the linter can reject).
+- 2026-12-21: Amended: Removed a stray duplicated fragment after Boundaries (an older copy of Acceptance criteria, Verification, Design and Boundaries); no criterion, Design or Boundaries text changed
+- 2026-12-21: Status: done: Reviewed round 1: 6/6 criteria verified; stray duplicated block removed by amend
