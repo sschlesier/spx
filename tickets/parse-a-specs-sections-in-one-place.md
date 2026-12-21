@@ -77,3 +77,4 @@ Stop and ask if: making the readers agree changes the result for a spec in the r
 - 2026-12-21: Started on branch parse-sections-in-one-place
 - 2026-12-21: Compared every reader's output on main and this branch across the store: the only difference is this spec's own file, which has a repeated Design and Boundaries (first occurrence now wins). AppendLog on a CRLF file with no Log creates it with CRLF.
 - 2026-12-21: Status: in-review
+- 2026-12-21: Review round 1 dismissed: an empty '## ' line is a heading as before this change (it already ended a section); AppendLog on a file with an unclosed fence hiding '## Log' is unchanged from before and left to the linter spec.
