@@ -57,3 +57,4 @@ Don't add `lint --fix` or any rewriting of the file.
 - 2026-12-21: Approved: Scott Schlesier, 2026-12-21: Scott Schlesier, 2026-12-21: Linter refusal on new, edit and amend; 9 criteria. Cold read: not run. Cold read: not run
 - 2026-12-21: Started on branch reject-malformed-spec-structure
 - 2026-12-21: Status: in-review
+- 2026-12-21: Review round 1: dismissed open decisions on a bare known-name line and unindented Log prose (criteria 2 and 6 say a line that is just the name, or any Log line not '- YYYY-MM-DD: text', is a finding); dismissed the stored-Log risk (Design: accepted); added tests for the surviving mutants
