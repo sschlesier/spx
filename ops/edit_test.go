@@ -241,3 +241,16 @@ func TestAppendLogRepeatedLog(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestAppendLogCRLFEdges(t *testing.T) {
+	cases := []struct{ name, in, want string }{
+		{"heading only", "Out.\r\n\r\n## Log\r\n", "Out.\r\n\r\n## Log\r\n\r\n- 2026-01-02: b\r\n"},
+		{"create after a blank line", "Out.\r\n\r\n", "Out.\r\n\r\n## Log\r\n\r\n- 2026-01-02: b\r\n"},
+		{"one pasted CRLF line in an LF file", "Out.\r\n\n## Log\n\n- 2026-01-01: a\n", "Out.\r\n\n## Log\n\n- 2026-01-01: a\n- 2026-01-02: b\n"},
+	}
+	for _, c := range cases {
+		if got := string(AppendLog([]byte(c.in), "2026-01-02", "b")); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}

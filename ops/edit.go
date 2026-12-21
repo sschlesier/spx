@@ -154,13 +154,13 @@ func quotedEnd(t string) int {
 // don't count. The new line ends as the file's lines do. Nothing else changes.
 func AppendLog(data []byte, date, text string) []byte {
 	s := string(data)
-	eol := "\n"
-	if strings.Contains(s, "\r\n") {
-		eol = "\r\n"
-	}
 	entry := "- " + date + ": " + text
 	lines := strings.Split(strings.TrimSuffix(s, "\n"), "\n")
 	sec, ok := store.ParseSections(strings.Join(lines, "\n")).Find("Log")
+	eol := "\n"
+	if ok && strings.HasSuffix(lines[sec.Heading], "\r") || !ok && strings.Contains(s, "\r\n") {
+		eol = "\r\n"
+	}
 	if !ok {
 		out := s
 		if out != "" && !strings.HasSuffix(out, "\n") {
