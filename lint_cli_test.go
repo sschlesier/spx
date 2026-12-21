@@ -1,8 +1,6 @@
 package main
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -56,7 +54,7 @@ func TestNewEditAndAmendRefuseAnUnreadableBody(t *testing.T) {
 }
 
 func TestRefusalPrintsEveryFinding(t *testing.T) {
-	root := gitStore(t)
+	gitStore(t)
 	dir, file := draftFile(t, "---\ntitle: T\n---\n\nOutcome.\n\nDesign:\n\nBoundaries:\n\n## Acceptance criteria\n\n* [ ] one\n")
 	r := runCLI(t, dir, "new", "p", file)
 	if r.code != 2 || strings.Count(r.stderr, "\nline ")+strings.Count(r.stderr, "line ") < 3 {
@@ -67,7 +65,6 @@ func TestRefusalPrintsEveryFinding(t *testing.T) {
 			t.Errorf("missing %s in %q", want, r.stderr)
 		}
 	}
-	_ = root
 }
 
 func TestEditRefusesALabelledDesignOnAnApprovedSpec(t *testing.T) {
@@ -87,25 +84,29 @@ func TestEditRefusesALabelledDesignOnAnApprovedSpec(t *testing.T) {
 
 func TestNewEditAndAmendAcceptTheGuideExample(t *testing.T) {
 	root := startedStore(t)
-	commitFile(t, root, "p/draft/d.md", "---\ntitle: D\n---\n\nOutcome.\n"+crit)
 	ex := guideExampleSpec()
 	dir, file := draftFile(t, ex)
-	if r := runCLI(t, dir, "new", "p", file); r.code != 0 {
+	if r := runCLI(t, dir, "new", "p", file); r.code != 0 || r.stderr != "" {
 		t.Errorf("new: code=%d stderr=%q", r.code, r.stderr)
 	}
-	if r := runCLI(t, dir, "edit", "p/d", file); r.code != 0 && !strings.Contains(r.stderr, "Log") {
+	commitFile(t, root, "p/draft/d.md", "---\ntitle: D\n---\n\nOutcome.\n"+crit+"\n## Log\n\n- 2026-01-01: Drafted\n")
+	if r := runCLI(t, dir, "edit", "p/d", file); r.code != 0 || r.stderr != "" {
 		t.Errorf("edit: code=%d stderr=%q", r.code, r.stderr)
 	}
-	// Amend needs the stored Log kept; a lint-clean file only fails on that rule, never exit 2.
-	if r := runCLI(t, dir, "amend", "p/s", file, "why"); r.code == 2 {
+	stored := strings.Replace(startedFixture, "\n## Log\n\n- 2026-10-01: Started on branch b\n", "\n## Log\n\n- 2026-01-01: Drafted\n", 1)
+	stored = strings.Replace(stored, "approved: \"Someone, 2026-10-01: ok\"\n", "", 1)
+	stored = strings.Replace(stored, "status: in-progress\n", "", 1)
+	commitFile(t, root, "p/started/s.md", stored)
+	if r := runCLI(t, dir, "amend", "p/s", file, "why"); r.code != 0 || r.stderr != "" {
 		t.Errorf("amend: code=%d stderr=%q", r.code, r.stderr)
 	}
-	_, _ = os.Stat(filepath.Join(root, "p"))
 }
 
 func TestARepeatedLogProblemIsRefusedOnAmend(t *testing.T) {
 	root := startedStore(t)
 	stored := strings.Replace(startedFixture, "- 2026-10-01: Started on branch b", "- Started on branch b", 1)
+	stored = strings.Replace(stored, "approved: \"Someone, 2026-10-01: ok\"\n", "", 1)
+	stored = strings.Replace(stored, "status: in-progress\n", "", 1)
 	commitFile(t, root, "p/started/s.md", stored)
 	dir, file := draftFile(t, stored)
 	r := runCLI(t, dir, "amend", "p/s", file, "why")

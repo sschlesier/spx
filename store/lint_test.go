@@ -51,6 +51,9 @@ func TestLint(t *testing.T) {
 		{"crlf", strings.ReplaceAll(goodBody, "\n", "\r\n"), false, "crlf", ""},
 		{"log text", strings.Replace(goodBody, "- 2026-01-01: Drafted", "- Drafted", 1), false, "bad-log", `write "- YYYY-MM-DD: text"`},
 		{"log date", strings.Replace(goodBody, "- 2026-01-01:", "- 2026-1-1:", 1), false, "bad-log", ""},
+		{"log stray unindented line", strings.Replace(goodBody, "  continued\n", "stray\n", 1), false, "bad-log", ""},
+		{"single hash heading", strings.Replace(goodBody, "## Verification", "# Verification", 1), false, "bad-heading", ""},
+		{"fenced box in criteria", strings.Replace(goodBody, "- [x] two\n", "- [x] two\n\n```\n* [ ] example\n```\n", 1), false, "", ""},
 		{"log orphan continuation", strings.Replace(goodBody, "## Log\n", "## Log\n\n  stray\n", 1), false, "bad-log", ""},
 	}
 	for _, tt := range tests {
