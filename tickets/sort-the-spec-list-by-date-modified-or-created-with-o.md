@@ -7,7 +7,7 @@ depends-on: []
 parent:
 approved: "Scott Schlesier, 2026-12-21: Sort the list by modified or created with o; dates from store git history, shown in the detail header. Groups and epic trees kept. Cold read: not run"
 stage: started
-status: in-review
+status: done
 ---
 
 A reader can press `o` in the list to order specs by when they were last modified or first created, and sees both dates in the detail header; the list rows themselves do not change.
@@ -61,3 +61,4 @@ Don't touch: the store's write path or any `spx` store-writing command.
 - 2026-12-21: Status: in-review
 - 2026-12-21: Review round 1 triage: added tests for status grouping, undated/ties, startup and reload dates, staged changes, delete and re-add. Dismissed: removing -M (git default, equivalent mutant); attention guard in the top-line label (unreachable, equivalent); rename not deleting the old path (old path is never a spec path); git log cost (one process, store of tens to low hundreds of specs, 10 s timeout, falls back to mtime).
 - 2026-12-21: Review round 1, second verify: added tests for a store nested in a repo and the waves view label. Dismissed: both-undated comparator mutant and cycleOrder cursor mutant (equivalent: the fallback index only applies when the selected spec is gone); ls-files --exclude-standard (gitignored files are not specs).
+- 2026-12-21: Status: done: Reviewed round 1: 12/12 criteria verified; D1 keep as is, D2 keep, R1 accepted
