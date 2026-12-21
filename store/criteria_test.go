@@ -26,6 +26,8 @@ func TestParseCriteria(t *testing.T) {
 			[]Criterion{{1, false, "a", 1}}},
 		{"heading with a carriage return", "## Acceptance criteria\r\n- [ ] a\r\n",
 			[]Criterion{{1, false, "a", 1}}},
+		{"repeated heading uses the first section", "## Acceptance criteria\n- [ ] a\n## Design\n## Acceptance criteria\n- [ ] b\n",
+			[]Criterion{{1, false, "a", 1}}},
 		{"a ### heading does not end the section", "## Acceptance criteria\n- [ ] a\n### Sub\n- [ ] b\n",
 			[]Criterion{{1, false, "a", 1}, {2, false, "b", 3}}},
 		{"heading is case-sensitive", "## acceptance criteria\n- [ ] a\n", nil},
