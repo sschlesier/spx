@@ -9,7 +9,7 @@ depends-on:
 parent: reject-malformed-spec-structure-before-it-is-stored
 approved: "Scott Schlesier, 2026-12-21: Scott Schlesier, 2026-12-21: Linter refusal on new, edit and amend; 9 criteria. Cold read: not run. Cold read: not run"
 stage: started
-status: in-review
+status: done
 ---
 
 `spx new`, `spx edit` and `spx amend` refuse a spec file whose structure spx cannot read, naming the line and the fix, so a malformed section never reaches the store.
@@ -58,3 +58,4 @@ Don't add `lint --fix` or any rewriting of the file.
 - 2026-12-21: Started on branch reject-malformed-spec-structure
 - 2026-12-21: Status: in-review
 - 2026-12-21: Review round 1: dismissed open decisions on a bare known-name line and unindented Log prose (criteria 2 and 6 say a line that is just the name, or any Log line not '- YYYY-MM-DD: text', is a finding); dismissed the stored-Log risk (Design: accepted); added tests for the surviving mutants
+- 2026-12-21: Status: done: Reviewed round 1: all 9 criteria verified; 2 decisions and 2 risks cleared by the spec
