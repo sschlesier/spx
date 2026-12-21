@@ -45,7 +45,7 @@ func commitFile(t *testing.T, root, rel, content string) {
 
 func TestNewCommandPrintsTheSlugAndCommits(t *testing.T) {
 	root := gitStore(t)
-	dir, name := draftFile(t, "---\ntitle: Make it so\n---\n\nOutcome.\n")
+	dir, name := draftFile(t, "---\ntitle: Make it so\n---\n\nOutcome.\n"+crit)
 	r := runCLI(t, dir, "new", "p", name)
 	if r.code != 0 || r.stdout != "make-it-so\n" || r.stderr != "" || r.model != nil {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
@@ -60,7 +60,7 @@ func TestNewCommandPrintsTheSlugAndCommits(t *testing.T) {
 
 func TestNewCommandTakesAnAbsoluteFilePath(t *testing.T) {
 	root := gitStore(t)
-	dir, name := draftFile(t, "---\ntitle: Abs\n---\n")
+	dir, name := draftFile(t, "---\ntitle: Abs\n---\n"+crit)
 	if r := runCLI(t, t.TempDir(), "new", "p", filepath.Join(dir, name)); r.code != 0 || r.stdout != "abs\n" {
 		t.Fatalf("code=%d stdout=%q stderr=%q", r.code, r.stdout, r.stderr)
 	}
@@ -74,7 +74,7 @@ func TestNewCommandProjectNames(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "Odd_Name"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	dir, name := draftFile(t, "---\ntitle: T\n---\n")
+	dir, name := draftFile(t, "---\ntitle: T\n---\n"+crit)
 	for _, project := range []string{"log", "new", "a/b", "..", ".git", "."} {
 		h := gitOut(t, root, "rev-parse", "HEAD")
 		if r := runCLI(t, dir, "new", project, name); r.code != 2 || !strings.Contains(r.stderr, "can't be created") {
@@ -97,7 +97,7 @@ func TestNewCommandProjectNames(t *testing.T) {
 
 func TestNewCommandExitCodes(t *testing.T) {
 	gitStore(t)
-	dir, name := draftFile(t, "---\ntitle: T\n---\n")
+	dir, name := draftFile(t, "---\ntitle: T\n---\n"+crit)
 	tests := []struct {
 		args []string
 		code int
@@ -126,7 +126,7 @@ func TestNewCommandWarnsOnUnresolvedReferences(t *testing.T) {
 	root := gitStore(t)
 	commitFile(t, root, "q/done/x.md", "---\ntitle: X\n---\n")
 	commitFile(t, root, "r/approved/x.md", "---\ntitle: X\n---\n")
-	dir, name := draftFile(t, "---\ntitle: Deps\ndepends-on: [one, q/x, typo, q/nope]\nparent: x\n---\n")
+	dir, name := draftFile(t, "---\ntitle: Deps\ndepends-on: [one, q/x, typo, q/nope]\nparent: x\n---\n"+crit)
 	r := runCLI(t, dir, "new", "p", name)
 	want := "spx: warning: typo matches no spec in the store\n" +
 		"spx: warning: q/nope matches no spec in the store\n" +
@@ -136,7 +136,7 @@ func TestNewCommandWarnsOnUnresolvedReferences(t *testing.T) {
 	}
 }
 
-const approvedOne = "---\ntitle: A\napproved: \"T, 2026-10-01: ok. Cold read: pass\"\n---\n\nOutcome.\n\n## Log\n\n- 2026-10-01: first\n"
+const approvedOne = "---\ntitle: A\napproved: \"T, 2026-10-01: ok. Cold read: pass\"\n---\n\nOutcome.\n\n## Acceptance criteria\n\n- [ ] x\n\n## Log\n\n- 2026-10-01: first\n"
 
 func TestEditCommandDemotesAndSaysSo(t *testing.T) {
 	root := gitStore(t)
@@ -172,7 +172,7 @@ func TestEditCommandKeepsApprovalQuietly(t *testing.T) {
 func TestEditCommandExitCodes(t *testing.T) {
 	root := gitStore(t)
 	h := gitOut(t, root, "rev-parse", "HEAD")
-	dir, name := draftFile(t, "---\ntitle: One\n---\n\nBody\n")
+	dir, name := draftFile(t, "---\ntitle: One\n---\n\nBody\n"+crit)
 	tests := []struct {
 		args []string
 		code int
@@ -200,7 +200,7 @@ func TestEditCommandExitCodes(t *testing.T) {
 
 func TestEditCommandWarnsOnUnresolvedReferences(t *testing.T) {
 	gitStore(t)
-	dir, name := draftFile(t, "---\ntitle: One\nparent: nowhere\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n")
+	dir, name := draftFile(t, "---\ntitle: One\nparent: nowhere\n---\n\nBody\n\n## Acceptance criteria\n\n- [ ] x\n\n## Log\n\n- 2026-10-01: first\n")
 	r := runCLI(t, dir, "edit", "p/one", name)
 	if r.code != 0 || r.stderr != "spx: warning: nowhere matches no spec in the store\n" {
 		t.Fatalf("code=%d stderr=%q", r.code, r.stderr)
@@ -250,7 +250,7 @@ func TestDraftSideWalk(t *testing.T) {
 	root := gitStore(t)
 	start := gitOut(t, root, "rev-parse", "HEAD")
 	date := time.Now().Format("2006-01-02")
-	draft := "---\ntitle: Walk the line\n---\n\nIt walks.\n\n## Log\n\n- " + date + ": Drafted.\n"
+	draft := "---\ntitle: Walk the line\n---\n\nIt walks.\n\n## Acceptance criteria\n\n- [ ] x\n\n## Log\n\n- " + date + ": Drafted.\n"
 	dir, name := draftFile(t, draft)
 	steps := [][]string{{"new", "p", name}}
 	refined := strings.Replace(draft, "It walks.", "It walks the line.", 1) + "- " + date + ": Refined.\n"
@@ -404,12 +404,15 @@ func TestReopenCommand(t *testing.T) {
 func TestUnresolvedHintNamesTheOneOtherProjectMatch(t *testing.T) {
 	root := gitStore(t)
 	commitFile(t, root, "q/done/y.md", "---\ntitle: Y\n---\n")
-	dir, name := draftFile(t, "---\ntitle: One\ndepends-on: [y]\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n")
+	dir, name := draftFile(t, "---\ntitle: One\ndepends-on: [y]\n---\n\nBody\n\n## Acceptance criteria\n\n- [ ] x\n\n## Log\n\n- 2026-10-01: first\n")
 	if r := runCLI(t, dir, "new", "p", name); r.code != 0 || r.stderr != "spx: warning: y matches no spec in the store; did you mean q/y?\n" {
 		t.Errorf("new: code=%d stderr=%q", r.code, r.stderr)
 	}
-	dir, name = draftFile(t, "---\ntitle: One\nparent: y\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n")
+	dir, name = draftFile(t, "---\ntitle: One\nparent: y\n---\n\nBody\n\n## Acceptance criteria\n\n- [ ] x\n\n## Log\n\n- 2026-10-01: first\n")
 	if r := runCLI(t, dir, "edit", "p/one", name); r.code != 0 || r.stderr != "spx: warning: y matches no spec in the store; did you mean q/y?\n" {
 		t.Errorf("edit: code=%d stderr=%q", r.code, r.stderr)
 	}
 }
+
+// crit is the smallest valid body for a spec that is not an epic.
+const crit = "\n## Acceptance criteria\n\n- [ ] x\n"

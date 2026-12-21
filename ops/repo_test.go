@@ -92,7 +92,7 @@ func TestSetRepoRefusesAnUncommittedRepoFile(t *testing.T) {
 func TestNewRegisteringWritesRepoOnceInTheSameCommit(t *testing.T) {
 	root := newStore(t)
 	h := head(t, root)
-	if _, err := NewRegistering(root, "p", []byte("---\ntitle: A\n---\n"), "/checkout"); err != nil {
+	if _, err := NewRegistering(root, "p", []byte("---\ntitle: A\n---\n"+crit), "/checkout"); err != nil {
 		t.Fatal(err)
 	}
 	committedOnly(t, root, h, "p: draft a", "p/.spx\np/a.md")
@@ -101,7 +101,7 @@ func TestNewRegisteringWritesRepoOnceInTheSameCommit(t *testing.T) {
 	}
 
 	h = head(t, root)
-	if _, err := NewRegistering(root, "p", []byte("---\ntitle: B\n---\n"), "/other"); err != nil {
+	if _, err := NewRegistering(root, "p", []byte("---\ntitle: B\n---\n"+crit), "/other"); err != nil {
 		t.Fatal(err)
 	}
 	committedOnly(t, root, h, "p: draft b", "p/b.md")
@@ -124,12 +124,12 @@ func TestRepoGuessIsTheRecordedLineElseTheHomeConvention(t *testing.T) {
 func TestNewRegisteringInANewProjectAndWithoutARepo(t *testing.T) {
 	root := newStore(t)
 	h := head(t, root)
-	if _, err := NewRegistering(root, "fresh", []byte("---\ntitle: A\n---\n"), "/c"); err != nil {
+	if _, err := NewRegistering(root, "fresh", []byte("---\ntitle: A\n---\n"+crit), "/c"); err != nil {
 		t.Fatal(err)
 	}
 	committedOnly(t, root, h, "fresh: draft a", "fresh/.spx\nfresh/a.md")
 	h = head(t, root)
-	if _, err := New(root, "q", []byte("---\ntitle: A\n---\n")); err != nil {
+	if _, err := New(root, "q", []byte("---\ntitle: A\n---\n"+crit)); err != nil {
 		t.Fatal(err)
 	}
 	committedOnly(t, root, h, "q: draft a", "q/a.md")

@@ -62,6 +62,9 @@ func CheckDraft(data []byte) (string, error) {
 			return "", fail(CodeUsage, "the file sets %s:, which only spx commands set; leave it empty", key)
 		}
 	}
+	if err := lintContent(data, fm); err != nil {
+		return "", err
+	}
 	return slug, nil
 }
 
@@ -142,4 +145,33 @@ func fillTemplate(data []byte) []byte {
 		}
 	}
 	return []byte(strings.Join(slices.Insert(lines, end, add...), "\n"))
+}
+
+// lintContent refuses a file whose body has structure spx cannot read, listing every finding.
+func lintContent(data []byte, fm map[string]yaml.Node) error {
+	lines := strings.Split(string(data), "\n")
+	end := closingFence(lines)
+	if end < 0 {
+		return nil
+	}
+	findings := store.Lint(strings.Join(lines[end+1:], "\n"), fieldText(fm["type"]) == EpicType, end+2)
+	if len(findings) == 0 {
+		return nil
+	}
+	msgs := make([]string, len(findings))
+	for i, f := range findings {
+		msgs[i] = f.Message
+	}
+	return fail(CodeUsage, "the file's structure is not one spx can read:\n%s", strings.Join(msgs, "\n"))
+}
+
+// lintData is lintContent for a file whose frontmatter has not been checked yet: it reports
+// nothing when the frontmatter is unreadable, which the caller's own check then refuses. Call
+// it before the agent line is stamped, so the line numbers are those of the user's file.
+func lintData(data []byte) error {
+	fm, err := frontmatter(data)
+	if err != nil {
+		return nil
+	}
+	return lintContent(data, fm)
 }

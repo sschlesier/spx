@@ -18,7 +18,7 @@ func stageOf(t *testing.T, root, rel string) string {
 func TestNewRefusesAStageInTheFile(t *testing.T) {
 	root := newStore(t)
 	h := head(t, root)
-	_, err := New(root, "p", []byte("---\ntitle: Staged\nstage: approved\n---\n\nBody\n"))
+	_, err := New(root, "p", []byte("---\ntitle: Staged\nstage: approved\n---\n\nBody\n"+crit))
 	wantCode(t, err, CodeUsage)
 	if !strings.Contains(err.Error(), "stage:") {
 		t.Errorf("message: %v", err)
@@ -28,7 +28,7 @@ func TestNewRefusesAStageInTheFile(t *testing.T) {
 
 func TestStageChangesStayInThePlaceAndTerminalStatesLeaveTheFolder(t *testing.T) {
 	root := newStore(t)
-	slug, err := New(root, "p", []byte("---\ntitle: Walk\n---\n\nOutcome.\n\n## Log\n\n- 2026-10-01: Drafted.\n"))
+	slug, err := New(root, "p", []byte("---\ntitle: Walk\n---\n\nOutcome.\n"+crit+"\n## Log\n\n- 2026-10-01: Drafted.\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

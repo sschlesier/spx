@@ -178,6 +178,11 @@ const guideRulesFixed = `- Write content outside the store (a temporary file) an
 
 const guideRefusals = `On a refusal (a nonzero exit), report spx's message to the user, unless the code below says to fix
 the input and run again. Don't work around it by touching the store another way.
+
+` + "`new`, `edit` and `amend`" + ` exit 2 and write nothing when the body has structure spx cannot read, and list every finding as
+` + "`line N: ...`" + ` with the fix: a section name written as a label (` + "`Acceptance criteria:`, `**Verification**`" + `), a second heading for
+one, an unclosed code fence, Windows line endings, no ` + "`- [ ] `" + ` item under ` + "`## Acceptance criteria`" + ` (an epic needs none), a
+criterion written as ` + "`* [ ]`, `1. [ ]` or `- [] `" + `, or a Log line that is not ` + "`- YYYY-MM-DD: text`" + `. Fix the file and run again.
 `
 
 // commandOf reports whether name is in the command table.

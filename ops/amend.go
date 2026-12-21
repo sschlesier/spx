@@ -25,6 +25,9 @@ func AmendBase(root string, spec store.Spec, data []byte, reason, base string, n
 	if err := CheckLogText(reason); err != nil {
 		return AmendResult{}, err
 	}
+	if err := lintData(data); err != nil {
+		return AmendResult{}, err
+	}
 	data = stampAgent(data)
 	stored, err := os.ReadFile(spec.Path)
 	if err != nil {
