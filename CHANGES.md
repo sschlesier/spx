@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add `o` in the list to order specs by date modified, then date created (newest first, still grouped by status, children under their parent), then the default order; the top line names the order
+- Show `created:` and `modified:` dates in the detail header, read from the store's git history (file mtime when git is unavailable or the file has uncommitted changes)
+
 ## 2.4.1
 
 - Tint only the list pane in the split layout, never the spec pane
