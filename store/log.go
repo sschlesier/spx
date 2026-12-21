@@ -11,34 +11,17 @@ type LogEntry struct {
 // lastLog returns the last entry of the first "## Log" section of body, or the zero entry.
 func lastLog(body string) LogEntry {
 	var last LogEntry
-	inLog, fence := false, ""
+	sec, ok := ParseSections(body).Find("Log")
+	if !ok {
+		return last
+	}
 	cont := false // the previous line was an entry or a continuation of it
-	for line := range strings.SplitSeq(body, "\n") {
-		if marker := FenceMarker(line); marker != "" {
-			switch fence {
-			case "":
-				fence = marker
-			case marker:
-				fence = ""
-			}
+	for _, l := range sec.Content {
+		if l.Fence {
 			cont = false
 			continue
 		}
-		if fence != "" {
-			continue
-		}
-		if strings.HasPrefix(line, "## ") {
-			if inLog {
-				break
-			}
-			if strings.TrimRight(line, " \t") == "## Log" {
-				inLog = true
-			}
-			continue
-		}
-		if !inLog {
-			continue
-		}
+		line := strings.TrimSuffix(l.Text, "\r")
 		if date, text, ok := entryLine(line); ok {
 			last = LogEntry{Date: date, Text: text}
 			cont = true

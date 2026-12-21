@@ -160,28 +160,14 @@ func splitBody(data []byte) body {
 	if end := closingFence(lines); end >= 0 {
 		lines = lines[end+1:]
 	}
+	parsed := store.ParseSections(strings.Join(lines, "\n"))
 	b := body{sections: map[string][]string{}}
-	heading, fence := "", ""
-	var preamble []string
-	for _, line := range lines {
-		if marker := store.FenceMarker(line); marker != "" {
-			switch fence {
-			case "":
-				fence = marker
-			case marker:
-				fence = ""
-			}
-		} else if fence == "" && strings.HasPrefix(line, "## ") {
-			heading = strings.TrimRight(line, " \t")
-			continue
-		}
-		if heading == "" {
-			preamble = append(preamble, line)
-		} else {
-			b.sections[heading] = append(b.sections[heading], line)
+	for _, sec := range parsed.List {
+		if _, seen := b.sections["## "+sec.Name]; !seen {
+			b.sections["## "+sec.Name] = sec.Lines()
 		}
 	}
-	for _, line := range preamble {
+	for _, line := range parsed.Preamble {
 		if strings.TrimSpace(line) == "" {
 			if len(b.outcome) > 0 {
 				break

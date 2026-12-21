@@ -74,3 +74,19 @@ func TestCFallsBackToTheRepoWhenGitFails(t *testing.T) {
 		t.Errorf("dir %q notice %q, want %q", cmd.Dir, notice, e.repo)
 	}
 }
+
+func TestLoggedBranchReadsTheLogSection(t *testing.T) {
+	cases := map[string]string{
+		"crlf":     "## Log\r\n\r\n- 2026-01-01: Started on branch feat\r\n",
+		"repeated": "## Log\n- 2026-01-01: Started on branch feat\n## Design\n## Log\n- 2026-01-02: Started on branch other\n",
+		"fenced":   "## Log\n- 2026-01-01: Started on branch feat\n```\n- 2026-01-02: Started on branch other\n```\n",
+	}
+	for name, body := range cases {
+		if got := loggedBranch(body); got != "feat" {
+			t.Errorf("%s: loggedBranch = %q", name, got)
+		}
+	}
+	if got := loggedBranch("```\n## Log\n- 2026-01-01: Started on branch feat\n"); got != "" {
+		t.Errorf("unclosed fence: %q", got)
+	}
+}

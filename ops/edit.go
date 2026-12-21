@@ -16,7 +16,7 @@ var fieldOrder = []string{"title", "type", "priority", "depends-on", "parent", "
 // nullWords are the plain scalars YAML reads as null, which the store reads as no value.
 var nullWords = map[string]bool{"null": true, "Null": true, "NULL": true}
 
-var plainValue =regexp.MustCompile(`^[A-Za-z0-9_./][A-Za-z0-9_./ -]*$`)
+var plainValue = regexp.MustCompile(`^[A-Za-z0-9_./][A-Za-z0-9_./ -]*$`)
 
 // yamlScalar writes value as a YAML scalar that parses back to the same text: plain when that
 // is safe, otherwise double-quoted with escapes.
@@ -149,53 +149,36 @@ func quotedEnd(t string) int {
 	return -1
 }
 
-// AppendLog adds "- <date>: <text>" as the last line of the "## Log" section, or creates the
-// section at the end of the file when it is missing. Headings inside fenced code blocks
-// don't count. Nothing else changes.
+// AppendLog adds "- <date>: <text>" as the last line of the first "## Log" section, or creates
+// the section at the end of the file when it is missing. Headings inside fenced code blocks
+// don't count. The new line ends as the file's lines do. Nothing else changes.
 func AppendLog(data []byte, date, text string) []byte {
-	entry := "- " + date + ": " + text
 	s := string(data)
+	entry := "- " + date + ": " + text
 	lines := strings.Split(strings.TrimSuffix(s, "\n"), "\n")
-	heading, next := -1, len(lines)
-	fence := ""
-	for i, line := range lines {
-		if marker := store.FenceMarker(line); marker != "" {
-			switch fence {
-			case "":
-				fence = marker
-			case marker:
-				fence = ""
-			}
-			continue
-		}
-		if fence != "" || !strings.HasPrefix(line, "## ") {
-			continue
-		}
-		if heading >= 0 {
-			next = i
-			break
-		}
-		if strings.TrimRight(line, " \t") == "## Log" {
-			heading = i
-		}
+	sec, ok := store.ParseSections(strings.Join(lines, "\n")).Find("Log")
+	eol := "\n"
+	if ok && strings.HasSuffix(lines[sec.Heading], "\r") || !ok && strings.Contains(s, "\r\n") {
+		eol = "\r\n"
 	}
-	if heading < 0 {
+	if !ok {
 		out := s
 		if out != "" && !strings.HasSuffix(out, "\n") {
-			out += "\n"
+			out += eol
 		}
-		if out != "" && !strings.HasSuffix(out, "\n\n") {
-			out += "\n"
+		if out != "" && !strings.HasSuffix(out, "\n\n") && !strings.HasSuffix(out, "\n\r\n") {
+			out += eol
 		}
-		return []byte(out + "## Log\n\n" + entry + "\n")
+		return []byte(out + "## Log" + eol + eol + entry + eol)
 	}
-	last := next - 1
-	for last > heading && strings.TrimSpace(lines[last]) == "" {
+	last := sec.Heading + len(sec.Content)
+	for last > sec.Heading && strings.TrimSpace(lines[last]) == "" {
 		last--
 	}
-	add := []string{entry}
-	if last == heading {
-		add = []string{"", entry}
+	cr := eol[:len(eol)-1]
+	add := []string{entry + cr}
+	if last == sec.Heading {
+		add = []string{cr, entry + cr}
 	}
 	lines = slices.Insert(lines, last+1, add...)
 	return []byte(strings.Join(lines, "\n") + "\n")
