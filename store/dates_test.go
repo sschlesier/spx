@@ -125,3 +125,19 @@ func TestWithDatesDeletedAndReadded(t *testing.T) {
 		t.Errorf("created %v modified %v, want the first add and the last commit", s.Created, s.Modified)
 	}
 }
+
+func TestWithDatesStoreInsideARepo(t *testing.T) {
+	repo := t.TempDir()
+	root := filepath.Join(repo, "specs")
+	gitIn(t, repo, "2026-01-01T12:00:00Z", "init", "-q", "-b", "main")
+	write(t, root, "p/a.md", spec("A", "2"))
+	write(t, repo, "other.txt", "x")
+	gitIn(t, repo, "2026-01-01T12:00:00Z", "add", "-A")
+	gitIn(t, repo, "2026-01-01T12:00:00Z", "commit", "-qm", "add")
+	write(t, root, "p/a.md", spec("A2", "2"))
+	gitIn(t, repo, "2026-02-01T12:00:00Z", "commit", "-qam", "edit")
+	specs, _ := Load(root)
+	if s := WithDates(root, specs)[0]; !s.Created.Equal(day(2026, 1, 1)) || !s.Modified.Equal(day(2026, 2, 1)) {
+		t.Errorf("created %v modified %v, want Jan 1 and Feb 1", s.Created, s.Modified)
+	}
+}

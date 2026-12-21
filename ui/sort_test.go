@@ -212,3 +212,16 @@ func TestDateOrderRegroupsRowsByStatus(t *testing.T) {
 		t.Errorf("listed %v, want %v", got, want)
 	}
 }
+
+func TestSortLabelIsNotShownInTheWavesView(t *testing.T) {
+	m := press(t, start(t, scopeFixture(), 120, 20), "o")
+	for i, s := range m.specs {
+		if s.Slug == "ep" {
+			m.cursor = i
+		}
+	}
+	m = press(t, m, "w")
+	if m.waves == nil || strings.Contains(top(m), "sort:") {
+		t.Errorf("waves open %v, top line %q", m.waves != nil, top(m))
+	}
+}
