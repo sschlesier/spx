@@ -319,4 +319,21 @@ func TestGuideExampleSpecParses(t *testing.T) {
 	if got := store.ParseCriteria([]byte(example)); len(got) == 0 {
 		t.Errorf("the criteria parser finds no criterion in the guide's example:\n%s", example)
 	}
+
+	front, _, ok := strings.Cut(strings.TrimPrefix(example, "---\n"), "\n---\n")
+	if !strings.HasPrefix(example, "---\n") || !ok {
+		t.Fatalf("the example has no frontmatter block:\n%s", example)
+	}
+	var fields map[string]any
+	if err := yaml.Unmarshal([]byte(front), &fields); err != nil {
+		t.Fatalf("the example's frontmatter is not YAML: %v", err)
+	}
+	for _, k := range []string{"title", "type", "priority", "depends-on", "parent"} {
+		if _, ok := fields[k]; !ok {
+			t.Errorf("the example's frontmatter lacks %q", k)
+		}
+	}
+	if len(fields) != 5 {
+		t.Errorf("the example's frontmatter holds fields an author doesn't write: %v", fields)
+	}
 }
