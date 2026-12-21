@@ -183,6 +183,10 @@ the input and run again. Don't work around it by touching the store another way.
 ` + "`line N: ...`" + ` with the fix: a section name written as a label (` + "`Acceptance criteria:`, `**Verification**`" + `), a second heading for
 one, an unclosed code fence, Windows line endings, no ` + "`- [ ] `" + ` item under ` + "`## Acceptance criteria`" + ` (an epic needs none), a
 criterion written as ` + "`* [ ]`, `1. [ ]` or `- [] `" + `, or a Log line that is not ` + "`- YYYY-MM-DD: text`" + `. Fix the file and run again.
+
+` + "`approve` and `start`" + ` exit 2 and change nothing when the stored spec has any such finding, Log lines included: print every finding, and the
+fix must be directed by the user, so report it and do not repair the spec yourself. ` + "`status <slug> done` and `accept`" + ` exit 3 and
+change nothing when a spec has no acceptance criteria (an epic is exempt).
 `
 
 // commandOf reports whether name is in the command table.

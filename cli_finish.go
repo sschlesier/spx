@@ -31,7 +31,7 @@ var finishCommands = []command{
 		Brief:    "record the user's acceptance of the work",
 		Synopsis: `spx accept <slug> --pr <url> "<note>" [--round <n>]`,
 		Effect:   "Record the user's acceptance of a started spec whose status is done, with its PR and repo path, and commit it.",
-		Rule:     "Run only after the user said yes to the finished work, and after the spec's status is done and its final `spx place` is committed and pushed. Round defaults to 1. A spec that is not `done`, or already accepted, exits 3; so does a repo copy that differs from the store copy (run `spx place` again). When no repo resolves it warns and records `tickets/<slug>.md`. An unset git user.name exits 5.",
+		Rule:     "Run only after the user said yes to the finished work, and after the spec's status is done and its final `spx place` is committed and pushed. Round defaults to 1. A spec that is not `done`, or already accepted, exits 3; so does one with no acceptance criteria (an epic is exempt); so does a repo copy that differs from the store copy (run `spx place` again). When no repo resolves it warns and records `tickets/<slug>.md`. An unset git user.name exits 5.",
 		Usage: "usage: spx accept <slug> --pr <url> \"<note>\" [--round <n>]\n" +
 			"<slug> is a spec in the current checkout's project, or <project>/<slug> from anywhere.\n" +
 			"<url> is the pull request; <note> is one line; <n> is the review round and defaults to 1.",
