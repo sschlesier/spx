@@ -137,7 +137,7 @@ func TestRepoSetRefusals(t *testing.T) {
 func writeDraft(t *testing.T, title string) string {
 	t.Helper()
 	f := filepath.Join(t.TempDir(), "draft.md")
-	writeOld(f, []byte("---\ntitle: "+title+"\n---\n\nOutcome.\n"), 0o644)
+	writeOld(f, []byte("---\ntitle: "+title+"\n---\n\nOutcome.\n"+crit), 0o644)
 	return f
 }
 

@@ -21,7 +21,7 @@ The outcome.
 
 Context: why.
 
-Out of scope:
+## Out of scope
 
 - other things
 
@@ -213,7 +213,7 @@ func TestEditOwnedFields(t *testing.T) {
 		})
 	}
 	root := newStore(t)
-	_, err := EditBase(root, specAt(root, "draft", "two"), []byte("---\ntitle: Two\nstatus: in-progress\n---\n\nBody\n"), "")
+	_, err := EditBase(root, specAt(root, "draft", "two"), []byte("---\ntitle: Two\nstatus: in-progress\n---\n\nBody\n"+crit), "")
 	wantCode(t, err, CodeWrongStatus)
 }
 

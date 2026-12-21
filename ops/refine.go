@@ -29,6 +29,9 @@ func EditBase(root string, spec store.Spec, data []byte, base string) (EditResul
 	if !slices.Contains(EditStatuses, spec.Status) {
 		return EditResult{}, statusError(spec, "edit", EditStatuses)
 	}
+	if err := lintData(data); err != nil {
+		return EditResult{}, err
+	}
 	data = stampAgent(data)
 	stored, err := os.ReadFile(spec.Path)
 	if err != nil {

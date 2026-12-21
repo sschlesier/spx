@@ -20,6 +20,10 @@ approved:
 
 Body.
 
+## Acceptance criteria
+
+- [ ] it works
+
 ## Log
 
 - 2026-10-01: first

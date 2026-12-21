@@ -27,7 +27,7 @@ func committedOnly(t *testing.T, root, before, msg string, paths string) {
 func TestNewWritesFillsAndCommits(t *testing.T) {
 	root := newStore(t)
 	h := head(t, root)
-	in := "---\ntitle: A brand-new idea   # why\npriority: 1\n---\n\nOutcome.\n"
+	in := "---\ntitle: A brand-new idea   # why\npriority: 1\n---\n\nOutcome.\n"+crit
 	slug, err := New(root, "p", []byte(in))
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +36,7 @@ func TestNewWritesFillsAndCommits(t *testing.T) {
 		t.Fatalf("slug = %q", slug)
 	}
 	got, _ := os.ReadFile(filepath.Join(root, "p/a-brand-new-idea.md"))
-	want := "---\n" + agentLine + "\ntitle: A brand-new idea   # why\npriority: 1\ntype:\ndepends-on: []\nparent:\napproved:\nstage: draft\n---\n\nOutcome.\n"
+	want := "---\n" + agentLine + "\ntitle: A brand-new idea   # why\npriority: 1\ntype:\ndepends-on: []\nparent:\napproved:\nstage: draft\n---\n\nOutcome.\n"+crit
 	if string(got) != want {
 		t.Errorf("file:\n%s\nwant:\n%s", got, want)
 	}
@@ -45,7 +45,7 @@ func TestNewWritesFillsAndCommits(t *testing.T) {
 
 func TestNewKeepsACompleteDraftByteForByte(t *testing.T) {
 	root := newStore(t)
-	in := "---\ntitle: Full\ntype: bug # b\npriority: 3\ndepends-on: [one]\nparent:\napproved:\n---\nBody\n"
+	in := "---\ntitle: Full\ntype: bug # b\npriority: 3\ndepends-on: [one]\nparent:\napproved:\n---\nBody\n"+crit
 	if _, err := New(root, "p", []byte(in)); err != nil {
 		t.Fatal(err)
 	}
@@ -61,12 +61,12 @@ func TestNewSuffixesACollidingSlugAcrossAllStatusFolders(t *testing.T) {
 	gitIn(t, root, "add", "-A")
 	gitIn(t, root, "commit", "-q", "-m", "g2")
 	for title, want := range map[string]string{"One": "one-2", "Old!": "old-2", "Gone": "gone-3", "Fresh": "fresh"} {
-		slug, err := New(root, "p", []byte("---\ntitle: "+title+"\n---\n"))
+		slug, err := New(root, "p", []byte("---\ntitle: "+title+"\n---\n"+crit))
 		if err != nil || slug != want {
 			t.Errorf("%s: slug = %q, %v; want %q", title, slug, err, want)
 		}
 	}
-	if slug, _ := New(root, "p", []byte("---\ntitle: One\n---\n")); slug != "one-3" {
+	if slug, _ := New(root, "p", []byte("---\ntitle: One\n---\n"+crit)); slug != "one-3" {
 		t.Errorf("second collision: %q", slug)
 	}
 }
@@ -83,7 +83,7 @@ func TestNewSuffixesWhenTheStorePathHasGlobCharacters(t *testing.T) {
 	write(t, filepath.Join(root, "p/draft/one.md"), "---\ntitle: One\n---\n")
 	gitIn(t, root, "add", "-A")
 	gitIn(t, root, "commit", "-q", "-m", "seed")
-	slug, err := New(root, "p", []byte("---\ntitle: One\n---\nnew\n"))
+	slug, err := New(root, "p", []byte("---\ntitle: One\n---\nnew\n"+crit))
 	if err != nil || slug != "one-2" {
 		t.Fatalf("slug = %q, %v", slug, err)
 	}
@@ -96,7 +96,7 @@ func TestNewRefusesAConflictedStore(t *testing.T) {
 	root := newStore(t)
 	gitIn(t, root, "switch", "-q", "-c", "other")
 	h := head(t, root)
-	_, err := New(root, "fresh", []byte("---\ntitle: X\n---\n"))
+	_, err := New(root, "fresh", []byte("---\ntitle: X\n---\n"+crit))
 	wantCode(t, err, CodeConflict)
 	untouched(t, root, h)
 	if _, statErr := os.Stat(filepath.Join(root, "fresh")); !os.IsNotExist(statErr) {
@@ -107,7 +107,7 @@ func TestNewRefusesAConflictedStore(t *testing.T) {
 func TestNewCreatesAProjectFolder(t *testing.T) {
 	root := newStore(t)
 	h := head(t, root)
-	if _, err := New(root, "fresh-proj", []byte("---\ntitle: First\n---\n")); err != nil {
+	if _, err := New(root, "fresh-proj", []byte("---\ntitle: First\n---\n"+crit)); err != nil {
 		t.Fatal(err)
 	}
 	committedOnly(t, root, h, "fresh-proj: draft first", "fresh-proj/first.md")
@@ -151,7 +151,7 @@ func TestNewSaysWhenFrontmatterIsMissing(t *testing.T) {
 
 func TestNewAcceptsEmptyOwnedFields(t *testing.T) {
 	root := newStore(t)
-	in := "---\ntitle: Owned\napproved:\nstatus: \"\"\naccepted: null\npr:\npath: ~\n---\n"
+	in := "---\ntitle: Owned\napproved:\nstatus: \"\"\naccepted: null\npr:\npath: ~\n---\n"+crit
 	if _, err := New(root, "p", []byte(in)); err != nil {
 		t.Fatal(err)
 	}
@@ -161,15 +161,18 @@ func TestNewRemovesTheFileAndFolderWhenTheCommitFails(t *testing.T) {
 	root := newStore(t)
 	h := head(t, root)
 	failingGit(t)
-	_, err := New(root, "brand", []byte("---\ntitle: X\n---\n"))
+	_, err := New(root, "brand", []byte("---\ntitle: X\n---\n"+crit))
 	wantCode(t, err, CodeTool)
 	if _, statErr := os.Stat(filepath.Join(root, "brand")); !os.IsNotExist(statErr) {
 		t.Error("new project folder left behind")
 	}
-	_, err = New(root, "p", []byte("---\ntitle: X\n---\n"))
+	_, err = New(root, "p", []byte("---\ntitle: X\n---\n"+crit))
 	wantCode(t, err, CodeTool)
 	if _, statErr := os.Stat(filepath.Join(root, "p/x.md")); !os.IsNotExist(statErr) {
 		t.Error("file left behind")
 	}
 	untouched(t, root, h)
 }
+
+// crit is the smallest valid body for a spec that is not an epic.
+const crit = "\n## Acceptance criteria\n\n- [ ] x\n"
