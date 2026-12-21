@@ -7,7 +7,7 @@ depends-on: []
 parent: reject-malformed-spec-structure-before-it-is-stored
 approved: "Scott Schlesier, 2026-12-21: Spec format example in the guide and spec-review skill; 5 criteria. Cold read: not run"
 stage: started
-status: in-review
+status: done
 ---
 
 An agent writing a spec reads one complete, correct example of the spec format in `spx help --skill` and in the spec-review skill, so it writes `## ` headings and `- [ ]` criteria the first time.
@@ -42,3 +42,4 @@ Don't change how any command parses or refuses a spec; that is the later childre
 - 2026-12-21: Status: in-progress: Implemented; verification passing
 - 2026-12-21: Status: in-review
 - 2026-12-21: Review round 1: dismissed the indented-criterion mutant (criterion 5 asks for at least one criterion), the doubled blank lines (cosmetic), and the unrun /code-review (diff reviewed by hand, nothing found)
+- 2026-12-21: Status: done: Reviewed round 1: 5/5 criteria verified, no open decisions or risks
