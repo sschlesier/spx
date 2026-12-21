@@ -27,7 +27,7 @@ func committedOnly(t *testing.T, root, before, msg string, paths string) {
 func TestNewWritesFillsAndCommits(t *testing.T) {
 	root := newStore(t)
 	h := head(t, root)
-	in := "---\ntitle: A brand-new idea   # why\npriority: 1\n---\n\nOutcome.\n"+crit
+	in := "---\ntitle: A brand-new idea   # why\npriority: 1\n---\n\nOutcome.\n" + crit
 	slug, err := New(root, "p", []byte(in))
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +36,7 @@ func TestNewWritesFillsAndCommits(t *testing.T) {
 		t.Fatalf("slug = %q", slug)
 	}
 	got, _ := os.ReadFile(filepath.Join(root, "p/a-brand-new-idea.md"))
-	want := "---\n" + agentLine + "\ntitle: A brand-new idea   # why\npriority: 1\ntype:\ndepends-on: []\nparent:\napproved:\nstage: draft\n---\n\nOutcome.\n"+crit
+	want := "---\n" + agentLine + "\ntitle: A brand-new idea   # why\npriority: 1\ntype:\ndepends-on: []\nparent:\napproved:\nstage: draft\n---\n\nOutcome.\n" + crit
 	if string(got) != want {
 		t.Errorf("file:\n%s\nwant:\n%s", got, want)
 	}
@@ -45,7 +45,7 @@ func TestNewWritesFillsAndCommits(t *testing.T) {
 
 func TestNewKeepsACompleteDraftByteForByte(t *testing.T) {
 	root := newStore(t)
-	in := "---\ntitle: Full\ntype: bug # b\npriority: 3\ndepends-on: [one]\nparent:\napproved:\n---\nBody\n"+crit
+	in := "---\ntitle: Full\ntype: bug # b\npriority: 3\ndepends-on: [one]\nparent:\napproved:\n---\nBody\n" + crit
 	if _, err := New(root, "p", []byte(in)); err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestNewSaysWhenFrontmatterIsMissing(t *testing.T) {
 
 func TestNewAcceptsEmptyOwnedFields(t *testing.T) {
 	root := newStore(t)
-	in := "---\ntitle: Owned\napproved:\nstatus: \"\"\naccepted: null\npr:\npath: ~\n---\n"+crit
+	in := "---\ntitle: Owned\napproved:\nstatus: \"\"\naccepted: null\npr:\npath: ~\n---\n" + crit
 	if _, err := New(root, "p", []byte(in)); err != nil {
 		t.Fatal(err)
 	}

@@ -22,14 +22,14 @@ func TestAgentNoteIsShortAndPointsAtTheGuide(t *testing.T) {
 
 func TestStampAgentPutsOneLineFirst(t *testing.T) {
 	in := map[string]string{
-		"missing":    "---\ntitle: T\n---\nBody\n"+crit,
-		"elsewhere":  "---\ntitle: T\nagent: old\n---\nBody\n"+crit,
-		"first":      "---\nagent: other text\ntitle: T\n---\nBody\n"+crit,
-		"canonical":  "---\n" + agentLine + "\ntitle: T\n---\nBody\n"+crit,
-		"twice":      "---\nagent: a\ntitle: T\nagent: b\n---\nBody\n"+crit,
-		"block list": "---\ntitle: T\nagent:\n  - x\n---\nBody\n"+crit,
+		"missing":    "---\ntitle: T\n---\nBody\n" + crit,
+		"elsewhere":  "---\ntitle: T\nagent: old\n---\nBody\n" + crit,
+		"first":      "---\nagent: other text\ntitle: T\n---\nBody\n" + crit,
+		"canonical":  "---\n" + agentLine + "\ntitle: T\n---\nBody\n" + crit,
+		"twice":      "---\nagent: a\ntitle: T\nagent: b\n---\nBody\n" + crit,
+		"block list": "---\ntitle: T\nagent:\n  - x\n---\nBody\n" + crit,
 	}
-	want := "---\n" + agentLine + "\ntitle: T\n---\nBody\n"+crit
+	want := "---\n" + agentLine + "\ntitle: T\n---\nBody\n" + crit
 	for name, s := range in {
 		if got := string(stampAgent([]byte(s))); got != want {
 			t.Errorf("%s:\n%s", name, got)
