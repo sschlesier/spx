@@ -1,10 +1,15 @@
 package ui
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"charm.land/glamour/v2/styles"
 
 	"spx/store"
 )
@@ -140,5 +145,70 @@ func TestFooterAndHelpListO(t *testing.T) {
 	}
 	if h := screen(press(t, start(t, dated(), 120, 40), "?")); !strings.Contains(h, "order by date") {
 		t.Errorf("help lacks the o row:\n%s", h)
+	}
+}
+
+func TestDateOrderGroupsByStatusUndatedLastAndTiesKeepDefaultOrder(t *testing.T) {
+	mk := func(slug, status string, modified time.Time) store.Spec {
+		return store.Spec{Project: "p", Status: status, Slug: slug, Title: slug, Priority: 2, Created: modified, Modified: modified}
+	}
+	// In default order: started, then approved, then drafts. Undated specs come first in each group.
+	specs := []store.Spec{
+		mk("s-none", "started", time.Time{}), mk("s-old", "started", d(1)), mk("s-new", "started", d(9)),
+		mk("a-old", "approved", d(2)), mk("a-new", "approved", d(20)),
+		mk("d-none1", "draft", time.Time{}), mk("d-none2", "draft", time.Time{}), mk("d-x", "draft", d(5)), mk("d-y", "draft", d(5)),
+	}
+	m := press(t, start(t, specs, 120, 20), "o")
+	want := []string{"s-new", "s-old", "s-none", "a-new", "a-old", "d-x", "d-y", "d-none1", "d-none2"}
+	if got := listed(m); !reflect.DeepEqual(got, want) {
+		t.Errorf("listed %v, want %v", got, want)
+	}
+}
+
+// gitSpecStore is a git repo whose one spec was committed in 2020, long before its file's mtime.
+func gitSpecStore(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "p"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "p", "a.md"), []byte("---\ntitle: A\n---\n\nBody\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"add", "-A"}, {"commit", "-qm", "seed"}} {
+		cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_DATE=2020-03-04T12:00:00Z", "GIT_COMMITTER_DATE=2020-03-04T12:00:00Z",
+			"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t",
+			"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	return root
+}
+
+func TestReloadReadsDatesFromGitHistory(t *testing.T) {
+	root := gitSpecStore(t)
+	m := New(root, nil, styles.AsciiStyle)
+	msg := m.load()()
+	loaded, ok := msg.(loadedMsg)
+	if !ok || loaded.err != nil || len(loaded.specs) != 1 {
+		t.Fatalf("load gave %#v", msg)
+	}
+	if got := loaded.specs[0].Created.UTC().Format(time.DateOnly); got != "2020-03-04" {
+		t.Errorf("created %s after a load, want 2020-03-04", got)
+	}
+}
+
+func TestDateOrderRegroupsRowsByStatus(t *testing.T) {
+	mk := func(slug, status string, modified time.Time) store.Spec {
+		return store.Spec{Project: "p", Status: status, Slug: slug, Title: slug, Priority: 2, Created: modified, Modified: modified}
+	}
+	// A search lists matches by score, mixing statuses; the date order puts them back in groups.
+	specs := []store.Spec{mk("d-new", "draft", d(30)), mk("a-old", "approved", d(1)), mk("s-mid", "started", d(5)), mk("a-new", "approved", d(20))}
+	m := press(t, start(t, specs, 120, 20), "o")
+	want := []string{"s-mid", "a-new", "a-old", "d-new"}
+	if got := listed(m); !reflect.DeepEqual(got, want) {
+		t.Errorf("listed %v, want %v", got, want)
 	}
 }

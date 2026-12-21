@@ -65,8 +65,8 @@ func TestWithDatesFromHistory(t *testing.T) {
 	want := map[string][2]time.Time{
 		"a": {day(2026, 1, 1), day(2026, 2, 1)},
 		"b": {day(2026, 1, 1), day(2026, 3, 1)}, // the move keeps the created date
-		"c": {day(2026, 3, 5), mt},               // dirty: mtime as modified
-		"d": {mt, mt},                            // untracked: mtime for both
+		"c": {day(2026, 3, 5), mt},              // dirty: mtime as modified
+		"d": {mt, mt},                           // untracked: mtime for both
 	}
 	for slug, w := range want {
 		s := byslug(specs, slug)
@@ -88,5 +88,40 @@ func TestWithDatesWithoutGitUsesMtime(t *testing.T) {
 	specs = WithDates(root, specs)
 	if s := specs[0]; !s.Created.Equal(mt) || !s.Modified.Equal(mt) {
 		t.Errorf("created %v modified %v, want mtime %v for both", s.Created, s.Modified, mt)
+	}
+}
+
+func TestWithDatesStagedChangeUsesMtime(t *testing.T) {
+	root := t.TempDir()
+	gitIn(t, root, "2026-01-01T12:00:00Z", "init", "-q", "-b", "main")
+	write(t, root, "p/a.md", spec("A", "2"))
+	gitIn(t, root, "2026-01-01T12:00:00Z", "add", "-A")
+	gitIn(t, root, "2026-01-01T12:00:00Z", "commit", "-qm", "add")
+	write(t, root, "p/a.md", spec("A2", "2"))
+	gitIn(t, root, "2026-02-01T12:00:00Z", "add", "-A")
+	mt := day(2026, 6, 1)
+	if err := os.Chtimes(filepath.Join(root, "p/a.md"), mt, mt); err != nil {
+		t.Fatal(err)
+	}
+	specs, _ := Load(root)
+	if s := WithDates(root, specs)[0]; !s.Created.Equal(day(2026, 1, 1)) || !s.Modified.Equal(mt) {
+		t.Errorf("created %v modified %v, want Jan 1 and the mtime %v", s.Created, s.Modified, mt)
+	}
+}
+
+func TestWithDatesDeletedAndReadded(t *testing.T) {
+	root := t.TempDir()
+	gitIn(t, root, "2026-01-01T12:00:00Z", "init", "-q", "-b", "main")
+	write(t, root, "p/a.md", spec("A", "2"))
+	gitIn(t, root, "2026-01-01T12:00:00Z", "add", "-A")
+	gitIn(t, root, "2026-01-01T12:00:00Z", "commit", "-qm", "add")
+	gitIn(t, root, "2026-02-01T12:00:00Z", "rm", "-q", "p/a.md")
+	gitIn(t, root, "2026-02-01T12:00:00Z", "commit", "-qm", "rm")
+	write(t, root, "p/a.md", spec("A again", "2"))
+	gitIn(t, root, "2026-03-01T12:00:00Z", "add", "-A")
+	gitIn(t, root, "2026-03-01T12:00:00Z", "commit", "-qm", "re-add")
+	specs, _ := Load(root)
+	if s := WithDates(root, specs)[0]; !s.Created.Equal(day(2026, 1, 1)) || !s.Modified.Equal(day(2026, 3, 1)) {
+		t.Errorf("created %v modified %v, want the first add and the last commit", s.Created, s.Modified)
 	}
 }
