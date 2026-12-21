@@ -12,6 +12,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"spx/ops"
+	"spx/store"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")
@@ -299,5 +300,40 @@ func TestGuideStatesTheBareSlugRule(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("guide lacks %q", want)
 		}
+	}
+}
+
+func TestGuideExampleSpecParses(t *testing.T) {
+	out := guideOutput(t, "--skill")
+	const open = "```markdown\n"
+	i := strings.Index(out, open)
+	if i < 0 {
+		t.Fatal("the guide has no markdown example spec")
+	}
+	rest := out[i+len(open):]
+	j := strings.Index(rest, "\n```\n")
+	if j < 0 {
+		t.Fatal("the example spec's fence is not closed")
+	}
+	example := rest[:j+1]
+	if got := store.ParseCriteria([]byte(example)); len(got) == 0 {
+		t.Errorf("the criteria parser finds no criterion in the guide's example:\n%s", example)
+	}
+
+	front, _, ok := strings.Cut(strings.TrimPrefix(example, "---\n"), "\n---\n")
+	if !strings.HasPrefix(example, "---\n") || !ok {
+		t.Fatalf("the example has no frontmatter block:\n%s", example)
+	}
+	var fields map[string]any
+	if err := yaml.Unmarshal([]byte(front), &fields); err != nil {
+		t.Fatalf("the example's frontmatter is not YAML: %v", err)
+	}
+	for _, k := range []string{"title", "type", "priority", "depends-on", "parent"} {
+		if _, ok := fields[k]; !ok {
+			t.Errorf("the example's frontmatter lacks %q", k)
+		}
+	}
+	if len(fields) != 5 {
+		t.Errorf("the example's frontmatter holds fields an author doesn't write: %v", fields)
 	}
 }

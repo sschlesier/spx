@@ -45,6 +45,38 @@ Body, written by you: an Outcome paragraph first, then `## Acceptance criteria`,
 `## Design`, `## Boundaries`, and a `## Log` of dated lines (`- YYYY-MM-DD: text`). The Log is
 append only; spx adds to it.
 
+A section is a line that starts with `## `. A label such as `Acceptance criteria:` or `**Acceptance criteria**` is not a
+section, and spx does not read it. Criteria are top-level `- [ ] ` items (a dash, a space, the box, a space) directly
+under `## Acceptance criteria`; an indented item, or one under another heading, is not a criterion.
+
+A complete spec, as you write it (no `agent`, `approved` or `stage`; spx adds those):
+
+```markdown
+---
+title: Show the version in the footer
+type: task
+priority: 2
+depends-on: []
+parent:
+---
+
+The footer shows the running version, so a user can tell which build they have.
+
+## Acceptance criteria
+
+- [ ] The footer shows the version printed by `--version`.
+- [ ] A build without a version shows "dev".
+
+## Verification
+
+- `go test ./...`
+
+## Log
+
+- 2026-01-01: Drafted
+```
+
+
 ## Lifecycle
 
 draft → approved → started → done, or dropped from any live status. The steps with a command are listed below; a step needing the user's yes is never taken on the agent's own judgment.
