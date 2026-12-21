@@ -14,31 +14,18 @@ type Criterion struct {
 // "## Acceptance criteria" in text. Indented items, fenced code and other sections don't
 // count. It returns nil when there are none.
 func ParseCriteria(text []byte) []Criterion {
+	sec, ok := ParseSections(string(text)).Find("Acceptance criteria")
+	if !ok {
+		return nil
+	}
 	var out []Criterion
-	inSection, fence := false, ""
-	for i, line := range strings.Split(string(text), "\n") {
-		if marker := FenceMarker(line); marker != "" {
-			switch fence {
-			case "":
-				fence = marker
-			case marker:
-				fence = ""
-			}
-			continue
-		}
-		if fence != "" {
-			continue
-		}
-		if strings.HasPrefix(line, "## ") {
-			inSection = strings.TrimRight(line, " \t") == "## Acceptance criteria"
-			continue
-		}
-		if !inSection {
+	for _, l := range sec.Content {
+		if l.Fence {
 			continue
 		}
 		for _, box := range []string{"- [ ] ", "- [x] ", "- [X] "} {
-			if strings.HasPrefix(line, box) {
-				out = append(out, Criterion{Number: len(out) + 1, Ticked: box != "- [ ] ", Text: line[len(box):], Line: i})
+			if strings.HasPrefix(l.Text, box) {
+				out = append(out, Criterion{Number: len(out) + 1, Ticked: box != "- [ ] ", Text: strings.TrimSuffix(l.Text[len(box):], "\r"), Line: l.N})
 				break
 			}
 		}

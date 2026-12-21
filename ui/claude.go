@@ -116,14 +116,13 @@ func sessionDir(repo string, s store.Spec) string {
 func loggedBranch(body string) string {
 	const marker = ": Started on branch "
 	branch := ""
-	inLog := false
-	for _, line := range strings.Split(body, "\n") {
-		line = strings.TrimRight(line, " \t\r")
-		if strings.HasPrefix(line, "## ") {
-			inLog = line == "## Log"
-			continue
-		}
-		if !inLog || !strings.HasPrefix(line, "- ") {
+	sec, ok := store.ParseSections(body).Find("Log")
+	if !ok {
+		return ""
+	}
+	for _, l := range sec.Content {
+		line := strings.TrimRight(l.Text, " \t\r")
+		if l.Fence || !strings.HasPrefix(line, "- ") {
 			continue
 		}
 		if i := strings.Index(line, marker); i >= 0 {

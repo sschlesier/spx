@@ -232,3 +232,18 @@ func TestEditWrongStatus(t *testing.T) {
 	}
 	untouched(t, root, h)
 }
+
+func TestSplitBodyCRLFAndRepeated(t *testing.T) {
+	b := splitBody([]byte("---\na: b\n---\n\nOutcome.\r\n\r\n## Acceptance criteria\r\n- [ ] a\r\n## Design\r\nd\r\n## Design\r\nsecond\r\n"))
+	if norm(b.outcome) != "Outcome." {
+		t.Errorf("outcome = %q", b.outcome)
+	}
+	for _, h := range approvalSections[:2] {
+		if len(b.sections[h]) == 0 {
+			t.Errorf("no section %q", h)
+		}
+	}
+	if norm(b.sections["## Design"]) != "d" {
+		t.Errorf("first Design not used: %q", b.sections["## Design"])
+	}
+}
