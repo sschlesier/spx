@@ -76,6 +76,7 @@ var helpRows = []helpRow{
 	{allViews, "Act", "y/Y", "copy slug / path"},
 
 	{viewList, "View", "n", "attention"},
+	{viewList, "View", "o", "order by date modified or created, newest first; again for the default"},
 	{listViews, "View", "w", "waves of an epic, or of the epic a child belongs to"},
 	{viewWaves, "View", "w/esc", "back"},
 	{viewAttention, "View", "n/esc", "back to the list"},
@@ -86,7 +87,7 @@ var helpRows = []helpRow{
 
 // Footer hints, joined by " · ".
 const (
-	footerHelp    = "d/a/s/x/r status · n attention · ]/[ deps · v view · e edit · y/Y copy · c advance · tab spec · p project · ? help"
+	footerHelp    = "d/a/s/x/r status · n attention · o sort · ]/[ deps · v view · e edit · y/Y copy · c advance · tab spec · p project · ? help"
 	detailHelp    = "]/[ deps · v view · e edit · y/Y copy · tab list · c advance · ? help"
 	attentionHelp = "n back · enter fold/open · v view · e edit · y/Y copy · c advance · tab spec · p project · ? help"
 	wavesHelp     = "h/l wave · j/k card · enter open · v view · e edit · y/Y copy · c advance · tab spec · w back · ? help"

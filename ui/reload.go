@@ -64,6 +64,7 @@ func (m *Model) load() tea.Cmd {
 		}
 		msg.specs, msg.err = store.Load(root)
 		if msg.err == nil {
+			msg.specs = store.WithDates(root, msg.specs)
 			msg.projects, msg.err = store.Projects(root)
 		}
 		if msg.err == nil {

@@ -31,13 +31,14 @@ type Model struct {
 	done     []store.Spec // done receipts, for dependency lookup only; never listed
 	hl       string       // key of the highlighted dependency entry; empty for none
 	cursor   int
-	offset   int      // first list row shown
-	scope    string   // the only project listed; empty lists every project
-	epic     *epicRef // the epic whose children are listed, in every project; replaces scope while set
-	epicPrev string   // the scope to restore when the epic scope clears
-	filter   string   // the only status listed; empty lists the live statuses
-	query    string   // fuzzy text filter, applied after the status filter
-	typing   bool     // the query input has the keys
+	offset   int       // first list row shown
+	scope    string    // the only project listed; empty lists every project
+	epic     *epicRef  // the epic whose children are listed, in every project; replaces scope while set
+	epicPrev string    // the scope to restore when the epic scope clears
+	filter   string    // the only status listed; empty lists the live statuses
+	order    sortOrder // the list order; the default unless `o` chose a date
+	query    string    // fuzzy text filter, applied after the status filter
+	typing   bool      // the query input has the keys
 	input    textinput.Model
 
 	projects []string        // project folders in the store, alphabetical
@@ -209,8 +210,11 @@ func (m Model) visible() []store.Spec {
 	if m.attention {
 		return m.attentionRows(rows)
 	}
+	if m.order != orderDefault {
+		rows = m.sortByDate(rows)
+	}
 	rows = m.withParents(rows)
-	if m.query == "" {
+	if m.query == "" && m.order == orderDefault {
 		rows = actionableTree(rows, m.all, m.done)
 	}
 	rows, _ = treeLayout(m.epicRows(rows))

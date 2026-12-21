@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -33,6 +34,9 @@ func header(s store.Spec, width int, state string, deps []string) string {
 		s.Project + "/" + s.Status + "/" + s.Slug,
 		"type: " + orDash(s.Type) + "   priority: " + priority(s.Priority),
 	}
+	if dates := dateLine(s); dates != "" {
+		lines = append(lines, dates)
+	}
 	if state != "" {
 		lines = append(lines, state)
 	}
@@ -47,6 +51,18 @@ func header(s store.Spec, width int, state string, deps []string) string {
 	lines = append(lines, deps...)
 	style := lipgloss.NewStyle().Width(width).Padding(1, 2, 0)
 	return style.Render(strings.Join(lines, "\n"))
+}
+
+// dateLine is the created and modified dates of s as YYYY-MM-DD, leaving out an unknown one.
+func dateLine(s store.Spec) string {
+	var parts []string
+	if !s.Created.IsZero() {
+		parts = append(parts, "created: "+s.Created.Format(time.DateOnly))
+	}
+	if !s.Modified.IsZero() {
+		parts = append(parts, "modified: "+s.Modified.Format(time.DateOnly))
+	}
+	return strings.Join(parts, "   ")
 }
 
 const (
@@ -189,6 +205,9 @@ func (m Model) topLine() string {
 	}
 	if m.query != "" {
 		left = append(left, "/"+m.query)
+	}
+	if m.waves == nil && !m.attention && m.order != orderDefault {
+		left = append(left, m.order.label())
 	}
 	if m.waves != nil {
 		p := m.wavePlan()

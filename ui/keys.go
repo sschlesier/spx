@@ -84,6 +84,10 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	switch k {
+	case "o":
+		if !m.attention {
+			m.cycleOrder()
+		}
 	case "w":
 		return m.openWaves()
 	case "n":
