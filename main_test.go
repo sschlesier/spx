@@ -497,3 +497,24 @@ func TestStatusFlagsPrintActionableSpecsFirst(t *testing.T) {
 		}
 	}
 }
+
+func TestStartupShowsDatesFromGitHistory(t *testing.T) {
+	root := makeStore(t, "p")
+	if err := os.WriteFile(filepath.Join(root, "p", "a.md"), []byte("---\ntitle: A\n---\n\nBody\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"add", "-A"}, {"commit", "-qm", "seed"}} {
+		cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_DATE=2020-03-04T12:00:00Z", "GIT_COMMITTER_DATE=2020-03-04T12:00:00Z",
+			"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t",
+			"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	r := runCLI(t, t.TempDir())
+	next, _ := r.model.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	if screen := ansi.Strip(next.View().Content); !strings.Contains(screen, "created: 2020-03-04") {
+		t.Errorf("startup screen lacks the commit date:\n%s", screen)
+	}
+}

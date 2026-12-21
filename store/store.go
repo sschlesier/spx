@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -46,6 +47,8 @@ type Spec struct {
 	Body      string      // the file without its frontmatter
 	LastLog   LogEntry    // the last Log entry; empty when there is none
 	Criteria  []Criterion // the acceptance criteria of Body; nil when there are none; Line is a body line
+	Created   time.Time   // set by WithDates, not Load; zero when unknown
+	Modified  time.Time   // set by WithDates, not Load; zero when unknown
 }
 
 // Root returns $AGENT_SPECS_DIR when set and non-empty, otherwise ~/src/specs.

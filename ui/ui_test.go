@@ -35,6 +35,7 @@ var keys = map[string]tea.KeyPressMsg{
 	"r":         {Code: 'r', Text: "r"},
 	"t":         {Code: 't', Text: "t"},
 	"p":         {Code: 'p', Text: "p"},
+	"o":         {Code: 'o', Text: "o"},
 	"e":         {Code: 'e', Text: "e"},
 	"v":         {Code: 'v', Text: "v"},
 	"b":         {Code: 'b', Text: "b"},

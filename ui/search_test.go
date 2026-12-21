@@ -181,7 +181,7 @@ func TestNarrowFooterDropsHintsToKeepQuit(t *testing.T) {
 	m := press(t, start(t, findable(), 80, 20), "d", "/")
 	m = press(t, typed(t, m, "zebra"), "enter")
 	got := footer(m)
-	want := "d/a/s/x/r status · n attention · ]/[ deps · v view · e edit · p project · ? help"
+	want := "d/a/s/x/r status · n attention · o sort · ]/[ deps · v view · p project · ? help"
 	if got != want {
 		t.Fatalf("footer %q, want %q", got, want)
 	}
