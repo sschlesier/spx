@@ -297,6 +297,17 @@ func warnUnresolved(e env, v storeView, project string, data []byte) {
 	}
 }
 
+// warnUnknownKeys prints a warning for each frontmatter key in data that spx does not know.
+func warnUnknownKeys(e env, data []byte) {
+	for _, u := range ops.UnknownKeys(data) {
+		hint := ""
+		if u.Hint != "" {
+			hint = "; did you mean " + u.Hint + "?"
+		}
+		fmt.Fprintf(e.stderr, "spx: warning: frontmatter key %s is not one spx knows%s\n", u.Key, hint)
+	}
+}
+
 // runTextCommand is the handler of a command that takes a slug and one line of text.
 func runTextCommand(op func(root string, spec store.Spec, text string, now time.Time) error) func(command, []string, env) int {
 	return func(c command, args []string, e env) int {
@@ -344,6 +355,7 @@ func runNew(c command, args []string, e env) int {
 	}
 	fmt.Fprintln(e.stdout, slug)
 	warnUnresolved(e, v, project, data)
+	warnUnknownKeys(e, data)
 	return ops.CodeOK
 }
 
@@ -431,6 +443,7 @@ func runEdit(c command, args []string, e env) int {
 		fmt.Fprintln(e.stdout, "approval cleared; moved to draft")
 	}
 	warnUnresolved(e, v, spec.Project, data)
+	warnUnknownKeys(e, data)
 	return ops.CodeOK
 }
 

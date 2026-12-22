@@ -174,3 +174,16 @@ func TestAmendCommand(t *testing.T) {
 		t.Error("a refused command changed the store")
 	}
 }
+
+func TestAmendWarnsOnUnknownFrontmatterKeys(t *testing.T) {
+	startedStore(t)
+	dir := t.TempDir()
+	in := strings.Replace(startedFixture, "title:", "depends_on: []\ntitle:", 1)
+	if err := writeOld(filepath.Join(dir, "new.md"), []byte(in), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := runCLI(t, dir, "amend", "p/s", "new.md", "why")
+	if r.code != 0 || !strings.Contains(r.stderr, "key depends_on is not one spx knows; did you mean depends-on?") {
+		t.Errorf("code=%d stderr=%q", r.code, r.stderr)
+	}
+}

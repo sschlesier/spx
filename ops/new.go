@@ -159,7 +159,7 @@ func lintContentAs(data []byte, fm map[string]yaml.Node, format string) error {
 	if end < 0 {
 		return nil
 	}
-	findings := store.Lint(strings.Join(lines[end+1:], "\n"), fieldText(fm["type"]) == EpicType, end+2)
+	findings := store.Lint(strings.Join(lines[end+1:], "\n"), store.NormalizeType(fieldText(fm["type"])) == EpicType, end+2)
 	if len(findings) == 0 {
 		return nil
 	}
@@ -200,7 +200,7 @@ func requireWellFormed(spec store.Spec, verb string) error {
 // requireCriteria refuses done and accept on a spec with no acceptance criteria; epics are exempt.
 func requireCriteria(spec store.Spec, data []byte, verb string) error {
 	fm, err := frontmatter(data)
-	if err != nil || fieldText(fm["type"]) == EpicType {
+	if err != nil || store.NormalizeType(fieldText(fm["type"])) == EpicType {
 		return nil
 	}
 	if len(store.ParseCriteria(data)) == 0 {
