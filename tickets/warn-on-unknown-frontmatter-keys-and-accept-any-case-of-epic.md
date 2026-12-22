@@ -41,3 +41,4 @@ A misspelled frontmatter key (`depends_on`, `dependson`) warns on stderr instead
 - 2026-12-22: Status: in-progress
 - 2026-12-22: Implemented on branch warn-unknown-frontmatter-keys; go vet, go test, go build pass
 - 2026-12-22: Status: in-review
+- 2026-12-22: Review round 1: fixed comment placement and added tests for edit/amend warnings, key hints and epic case in new; subagent's note that the runEdit mutant FAIL was a build break was unverified
