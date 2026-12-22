@@ -7,7 +7,7 @@ depends-on: []
 parent: reject-malformed-spec-structure-before-it-is-stored
 approved: "Scott Schlesier, 2026-12-22: Warn on unknown keys, normalize type case once; both gaps answered. Cold read: not run"
 stage: started
-status: in-review
+status: done
 ---
 
 A misspelled frontmatter key (`depends_on`, `dependson`) warns on stderr instead of being ignored, and `type: Epic` is an epic wherever spx decides what is one.
@@ -43,3 +43,4 @@ A misspelled frontmatter key (`depends_on`, `dependson`) warns on stderr instead
 - 2026-12-22: Status: in-review
 - 2026-12-22: Review round 1: fixed comment placement and added tests for edit/amend warnings, key hints and epic case in new; subagent's note that the runEdit mutant FAIL was a build break was unverified
 - 2026-12-22: Review round 1 pass 2: added requireCriteria test for epic case (surviving mutant)
+- 2026-12-22: Status: done: Reviewed round 1: all 3 criteria verified; D1, D2 kept as built
