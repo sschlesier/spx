@@ -100,5 +100,6 @@ func runAmend(c command, args []string, e env) int {
 		return ops.CodeOK
 	}
 	warnUnresolved(e, v, spec.Project, data)
+	warnUnknownKeys(e, data)
 	return ops.CodeOK
 }

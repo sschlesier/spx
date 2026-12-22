@@ -416,3 +416,32 @@ func TestUnresolvedHintNamesTheOneOtherProjectMatch(t *testing.T) {
 
 // crit is the smallest valid body for a spec that is not an epic.
 const crit = "\n## Acceptance criteria\n\n- [ ] x\n"
+
+func TestNewWarnsOnUnknownFrontmatterKeys(t *testing.T) {
+	root := gitStore(t)
+	dir, name := draftFile(t, "---\ntitle: Keys\ndepends_on: []\nflavor: mint\n---\n\nOutcome.\n"+crit)
+	r := runCLI(t, dir, "new", "p", name)
+	if r.code != 0 {
+		t.Fatalf("code=%d stderr=%q", r.code, r.stderr)
+	}
+	if !strings.Contains(r.stderr, "key depends_on is not one spx knows; did you mean depends-on?") {
+		t.Errorf("no hint for the misspelled key: %q", r.stderr)
+	}
+	if !strings.Contains(r.stderr, "key flavor is not one spx knows\n") {
+		t.Errorf("unknown key with no close match: %q", r.stderr)
+	}
+	if _, err := os.Stat(filepath.Join(root, "p", "keys.md")); err != nil {
+		t.Error(err)
+	}
+	if r := runCLI(t, dir, "rev", "p/keys"); strings.Contains(r.stderr, "not one spx knows") {
+		t.Errorf("reading warned: %q", r.stderr)
+	}
+}
+
+func TestNewWarnsNothingForKnownKeys(t *testing.T) {
+	gitStore(t)
+	dir, name := draftFile(t, "---\ntitle: Fine\ntype: bug\npriority: 1\n---\n\nOutcome.\n"+crit)
+	if r := runCLI(t, dir, "new", "p", name); r.code != 0 || r.stderr != "" {
+		t.Errorf("code=%d stderr=%q", r.code, r.stderr)
+	}
+}
