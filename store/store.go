@@ -199,10 +199,10 @@ func read(project, status, path string) Spec {
 	return s
 }
 
-// scalar returns a non-null scalar's text as written, so `title: 2024` reads as "2024".
 // NormalizeType trims and lowercases a spec's type so every comparison sees one spelling.
 func NormalizeType(t string) string { return strings.ToLower(strings.TrimSpace(t)) }
 
+// scalar returns a non-null scalar's text as written, so `title: 2024` reads as "2024".
 func scalar(n yaml.Node) (string, bool) {
 	if n.Kind != yaml.ScalarNode || n.Tag == "!!null" {
 		return "", false
