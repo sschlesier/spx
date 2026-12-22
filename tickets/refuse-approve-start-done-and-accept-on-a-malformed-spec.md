@@ -44,3 +44,4 @@ Specs stored before the write-time check, or edited by hand, can still be malfor
 - 2026-12-21: Started on branch refuse-malformed-spec-on-approve-start-done-accept
 - 2026-12-21: Existing test fixtures lacked criteria; added one to the shared draft fixtures so approve's new check passes
 - 2026-12-21: Status: in-review
+- 2026-12-21: Review round 1: fixed help wording (cli.go) and added an unreadable-frontmatter test; pass 1 otherwise clean
