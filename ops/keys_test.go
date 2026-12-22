@@ -3,6 +3,8 @@ package ops
 import (
 	"reflect"
 	"testing"
+
+	"spx/store"
 )
 
 func keysOf(us []UnknownKey) []string {
@@ -55,5 +57,18 @@ func TestNewTreatsAnyCaseOfEpicAsAnEpic(t *testing.T) {
 		if _, err := New(root, "p", []byte(in)); err != nil {
 			t.Errorf("type %s: %v", typ, err)
 		}
+	}
+}
+
+func TestRequireCriteriaExemptsAnyCaseOfEpic(t *testing.T) {
+	for _, typ := range []string{"epic", "Epic", `"epic "`} {
+		data := []byte("---\ntitle: Big\ntype: " + typ + "\n---\n\nOutcome.\n")
+		if err := requireCriteria(store.Spec{Project: "p", Slug: "big"}, data, "done"); err != nil {
+			t.Errorf("type %s: %v", typ, err)
+		}
+	}
+	data := []byte("---\ntitle: T\ntype: Task\n---\n\nOutcome.\n")
+	if err := requireCriteria(store.Spec{Project: "p", Slug: "t"}, data, "done"); err == nil {
+		t.Error("a task with no criteria was not refused")
 	}
 }
