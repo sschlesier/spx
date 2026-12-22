@@ -165,7 +165,7 @@ func read(project, status, path string) Spec {
 		s.Title = strings.Join(strings.Fields(t), " ")
 	}
 	if t, ok := scalar(fm["type"]); ok {
-		s.Type = t
+		s.Type = NormalizeType(t)
 	}
 	if n := fm["priority"]; n.Kind == yaml.ScalarNode && n.Tag == "!!int" {
 		if p, err := strconv.Atoi(n.Value); err == nil && p >= 0 && p <= 4 {
@@ -200,6 +200,9 @@ func read(project, status, path string) Spec {
 }
 
 // scalar returns a non-null scalar's text as written, so `title: 2024` reads as "2024".
+// NormalizeType trims and lowercases a spec's type so every comparison sees one spelling.
+func NormalizeType(t string) string { return strings.ToLower(strings.TrimSpace(t)) }
+
 func scalar(n yaml.Node) (string, bool) {
 	if n.Kind != yaml.ScalarNode || n.Tag == "!!null" {
 		return "", false

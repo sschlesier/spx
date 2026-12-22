@@ -72,3 +72,25 @@ func TestAdoptAndDetachUsageAndNotFound(t *testing.T) {
 		t.Errorf("epic adopting itself: code=%d", r.code)
 	}
 }
+
+func TestEpicCommandsAcceptAnyCaseOfEpic(t *testing.T) {
+	for _, typ := range []string{"Epic", "\"epic \""} {
+		root := epicCLIStore(t)
+		path := filepath.Join(root, "p", "big.md")
+		data, _ := os.ReadFile(path)
+		if err := os.WriteFile(path, []byte(strings.Replace(string(data), "type: epic", "type: "+typ, 1)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		gitOut(t, root, "commit", "-aqm", "case")
+		dir := t.TempDir()
+		if r := runCLI(t, dir, "adopt", "p/s", "p/big"); r.code != 0 {
+			t.Errorf("adopt under type %s: code=%d stderr=%q", typ, r.code, r.stderr)
+		}
+		if r := runCLI(t, dir, "epic", "p/big"); r.code != 0 {
+			t.Errorf("epic under type %s: code=%d stderr=%q", typ, r.code, r.stderr)
+		}
+		if r := runCLI(t, dir, "close", "p/big"); r.code != 3 || !strings.Contains(r.stderr, "p/s (started)") {
+			t.Errorf("close under type %s: code=%d stderr=%q", typ, r.code, r.stderr)
+		}
+	}
+}

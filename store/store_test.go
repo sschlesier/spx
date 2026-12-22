@@ -342,3 +342,21 @@ func TestLoadReadsTheStageFieldOfFlatSpecs(t *testing.T) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
+
+func TestLoadNormalizesTypeCase(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "p/a.md", "---\ntitle: A\ntype: Epic\n---\n\nB.\n")
+	write(t, root, "p/b.md", "---\ntitle: B\ntype: \"epic \"\n---\n\nB.\n")
+	write(t, root, "p/c.md", "---\ntitle: C\ntype: Bug\n---\n\nB.\n")
+	specs, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, s := range specs {
+		got[s.Slug] = s.Type
+	}
+	if got["a"] != "epic" || got["b"] != "epic" || got["c"] != "bug" {
+		t.Errorf("types = %v", got)
+	}
+}
