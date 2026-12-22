@@ -8,7 +8,7 @@ depends-on:
 parent: reject-malformed-spec-structure-before-it-is-stored
 approved: "Scott Schlesier, 2026-12-21: Refuse approve, start, done and accept on a malformed spec; 5 criteria. Cold read: not run"
 stage: started
-status: in-review
+status: done
 ---
 
 A spec already in the store with malformed structure, or with no acceptance criteria, cannot be approved, started, marked done or accepted until it is fixed.
@@ -45,3 +45,5 @@ Specs stored before the write-time check, or edited by hand, can still be malfor
 - 2026-12-21: Existing test fixtures lacked criteria; added one to the shared draft fixtures so approve's new check passes
 - 2026-12-21: Status: in-review
 - 2026-12-21: Review round 1: fixed help wording (cli.go) and added an unreadable-frontmatter test; pass 1 otherwise clean
+- 2026-12-22: Review round 1 decisions: accept checks criteria before the repo copy; start checks malformed before dependencies (both kept)
+- 2026-12-22: Status: done: Reviewed round 1: 5/5 criteria verified, 7 mutants none survived
