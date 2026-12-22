@@ -86,3 +86,16 @@ func TestStatusDoneWithUntickedCriteriaStillSets(t *testing.T) {
 		t.Fatalf("open = %v, err = %v", open, err)
 	}
 }
+
+func TestApproveWithUnreadableFrontmatterKeepsItsOwnRefusal(t *testing.T) {
+	root := newStore(t)
+	write(t, filepath.Join(root, "p/draft/bad.md"), "no frontmatter here\n")
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "bad")
+	h := head(t, root)
+	err := Approve(root, specAt(root, "draft", "bad"), "ok", "not run", now)
+	if err == nil || strings.Contains(err.Error(), "directed by the user") {
+		t.Fatalf("err = %v", err)
+	}
+	untouched(t, root, h)
+}
