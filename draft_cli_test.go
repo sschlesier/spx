@@ -445,3 +445,13 @@ func TestNewWarnsNothingForKnownKeys(t *testing.T) {
 		t.Errorf("code=%d stderr=%q", r.code, r.stderr)
 	}
 }
+
+func TestEditWarnsOnUnknownFrontmatterKeys(t *testing.T) {
+	root := gitStore(t)
+	commitFile(t, root, "p/approved/a.md", approvedOne)
+	dir, name := draftFile(t, strings.Replace(approvedOne, "title:", "depends_on: []\ntitle:", 1))
+	r := runCLI(t, dir, "edit", "p/a", name)
+	if r.code != 0 || !strings.Contains(r.stderr, "key depends_on is not one spx knows; did you mean depends-on?") {
+		t.Errorf("code=%d stderr=%q", r.code, r.stderr)
+	}
+}
