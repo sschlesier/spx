@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -29,6 +30,15 @@ func Status(root string, spec store.Spec, value, note string, now time.Time) ([]
 	}
 	if !slices.Contains(StartedStatuses, value) {
 		return nil, fail(CodeWrongStatus, "status %q is not one of %s", value, strings.Join(StartedStatuses, ", "))
+	}
+	if value == "done" {
+		data, err := os.ReadFile(spec.Path)
+		if err != nil {
+			return nil, fail(CodeTool, "reading %s: %v", spec.Path, err)
+		}
+		if err := requireCriteria(spec, data, "status done"); err != nil {
+			return nil, err
+		}
 	}
 	text := "Status: " + value
 	if note != "" {

@@ -44,7 +44,7 @@ func newStore(t *testing.T) string {
 	gitIn(t, root, "config", "user.email", "test@example.com")
 	gitIn(t, root, "config", "commit.gpgsign", "false")
 	write(t, filepath.Join(root, "p/draft/one.md"), sample)
-	write(t, filepath.Join(root, "p/draft/two.md"), "---\ntitle: Two\n---\n\nBody\n")
+	write(t, filepath.Join(root, "p/draft/two.md"), "---\ntitle: Two\n---\n\nBody\n\n## Acceptance criteria\n\n- [ ] a\n")
 	write(t, filepath.Join(root, "p/done/old.md"), "---\ntitle: Old\n---\n")
 	write(t, filepath.Join(root, "p/dropped/gone.md"), "---\ntitle: Gone\n---\n")
 	gitIn(t, root, "add", "-A")

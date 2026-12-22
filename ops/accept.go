@@ -60,6 +60,9 @@ func Accept(root string, spec store.Spec, pr, note string, round int, repo strin
 		return fail(CodeWrongStatus, "%s/%s has status: %s; accept needs status: done",
 			spec.Project, spec.Slug, got)
 	}
+	if err := requireCriteria(spec, data, "accept"); err != nil {
+		return err
+	}
 	rel := DefaultTicketFolder + "/" + spec.Slug + ".md"
 	if repo == "" {
 		warn(fmt.Sprintf("no repo resolved for %s; path is %s and the repo copy was not checked", spec.Project, rel))

@@ -45,7 +45,7 @@ func TestCommandHelpPrintsUsageAndExitsZero(t *testing.T) {
 func gitStore(t *testing.T) string {
 	t.Helper()
 	root := makeStore(t, "p")
-	spec := "---\ntitle: One\n---\n\nBody\n\n## Log\n\n- 2026-10-01: first\n"
+	spec := "---\ntitle: One\n---\n\nBody\n\n## Acceptance criteria\n\n- [ ] a\n\n## Log\n\n- 2026-10-01: first\n"
 	if err := writeOld(filepath.Join(root, "p", "draft", "one.md"), []byte(spec), 0o644); err != nil {
 		t.Fatal(err)
 	}
