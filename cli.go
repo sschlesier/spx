@@ -91,7 +91,7 @@ var commands = []command{
 		Brief:    "approve a draft (the user's yes)",
 		Synopsis: `spx approve <slug> "<one line>" [--cold-read <result>]`,
 		Effect:   "Record the user's approval of a draft, set its stage to approved and commit it.",
-		Rule:     "Run only after the user said yes; spx records the approval, it never decides one. The one line says what was approved; pass the cold read's result with --cold-read (default `not run`). Drafts only: an approved spec exits 3. A spec already in the store whose body has any such finding (stored Log lines included) exits 2 with every finding listed and nothing changed; the fix must be directed by the user, so report it and do not repair the spec yourself. An unset git user.name exits 5.",
+		Rule:     "Run only after the user said yes; spx records the approval, it never decides one. The one line says what was approved; pass the cold read's result with --cold-read (default `not run`). Drafts only: an approved spec exits 3. A spec already in the store whose body has any finding that makes `new` and `edit` refuse (stored Log lines included) exits 2 with every finding listed and nothing changed; the fix must be directed by the user, so report it and do not repair the spec yourself. An unset git user.name exits 5.",
 		Usage: "usage: spx approve <slug> \"<one line>\" [--cold-read <result>]\n" +
 			"<slug> is a spec in the current checkout's project, or <project>/<slug> from anywhere.\n" +
 			"<result> is one line and defaults to \"not run\".",
@@ -102,7 +102,7 @@ var commands = []command{
 		Brief:    "approved to started, on a branch",
 		Synopsis: "spx start <slug> --branch <name>",
 		Effect:   "Start an approved spec: set its status to in-progress, log the branch, set its stage to started and commit it.",
-		Rule:     "Run when work on an approved spec begins, with the branch you work on. It first runs the sweep (a gh failure only warns), then needs the spec at stage approved and every `depends-on` in done/ (exit 3 otherwise). A spec already in the store whose body has any such finding (stored Log lines included) exits 2 with every finding listed and nothing changed; the fix must be directed by the user, so report it and do not repair the spec yourself. It sets `status: in-progress`, logs the branch and sets its stage to started. Run from the project's main checkout or a worktree of it, it also records `<project>/.spx` when the project has no pin and is the current project. The repo gets no copy yet: `spx place` writes it.",
+		Rule:     "Run when work on an approved spec begins, with the branch you work on. It first runs the sweep (a gh failure only warns), then needs the spec at stage approved and every `depends-on` in done/ (exit 3 otherwise). A spec already in the store whose body has any finding that makes `new` and `edit` refuse (stored Log lines included) exits 2 with every finding listed and nothing changed; the fix must be directed by the user, so report it and do not repair the spec yourself. It sets `status: in-progress`, logs the branch and sets its stage to started. Run from the project's main checkout or a worktree of it, it also records `<project>/.spx` when the project has no pin and is the current project. The repo gets no copy yet: `spx place` writes it.",
 		Usage: "usage: spx start <slug> --branch <name>\n" +
 			"<slug> is an approved spec in the current checkout's project, or <project>/<slug> from anywhere.\n" +
 			"<name> is the work branch, one word.",
