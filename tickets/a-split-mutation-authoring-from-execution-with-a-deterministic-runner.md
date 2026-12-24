@@ -52,3 +52,4 @@ No change to which mutants the verifier chooses, or to the budget.
 - 2026-12-24: PR 85 replay through run-mutants.py (24 mutants, test command exits 125 on build failure): 13 killed, 2 survived, 7 compile-error, 2 not-applied, matching experiment 4 mutant by mutant. Mutant 16 (ops/start.go) is killed only when the test command covers ./..., so the replay command ran ./... for it; the other mutants ran the scope of their package.
 - 2026-12-24: Status: in-review
 - 2026-12-24: Amended: PR review R1/R2 (user's yes): signal-killed test commands are compile-error; a SIGKILLed run's file is restored by the next run
+- 2026-12-24: Review dismissals (round 1): journal key built from realpath vs path and a constant key survive only because no test uses two or symlinked worktrees (low value, equivalent for serial single-worktree runs); dropping proc.wait() in kill_group leaves a zombie only (no effect on results).
