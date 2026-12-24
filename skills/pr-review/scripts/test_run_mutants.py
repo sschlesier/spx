@@ -1,4 +1,5 @@
 """Tests for run-mutants.py. Run with: python3 -m unittest (from this directory)."""
+import importlib.util
 import json
 import os
 import signal
@@ -113,6 +114,7 @@ class RunnerTest(unittest.TestCase):
         p.send_signal(signal.SIGTERM)
         p.communicate(timeout=20)
         self.assertEqual(self.read(), "good once\n")
+        self.assertEqual(p.returncode, 130)
 
     def test_bad_arguments_and_unreadable_list_exit_2(self):
         for args in ([], ["only-one"], ["a", "b", "--timeout", "x"], ["a", "b", "--nope"],
@@ -124,6 +126,42 @@ class RunnerTest(unittest.TestCase):
             f.write("{not json")
         r = subprocess.run([sys.executable, RUNNER, bad, self.wt], capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)
+
+    def load_module(self):
+        spec = importlib.util.spec_from_file_location("run_mutants", RUNNER)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_default_timeout_is_300_seconds(self):
+        mod = self.load_module()
+        self.assertEqual(mod.parse_args(["a", "b"])[2], 300)
+        self.assertEqual(mod.parse_args(["a", "b", "--timeout", "7"])[2], 7)
+
+    def test_file_outside_the_worktree_is_not_applied(self):
+        outside = os.path.join(self.tmp.name, "wt-sibling")
+        os.mkdir(outside)
+        with open(os.path.join(outside, "x.txt"), "w") as f:
+            f.write("good")
+        got, _ = self.statuses(self.run_runner([
+            self.mutant(file="../wt-sibling/x.txt"), self.mutant(file="../wt-sibling")]))
+        self.assertEqual(got, ["not-applied", "not-applied"])
+        with open(os.path.join(outside, "x.txt")) as f:
+            self.assertEqual(f.read(), "good")
+
+    def test_timeout_must_be_positive_and_extra_arguments_are_refused(self):
+        for args in (["--timeout", "0"], ["--timeout=-1"], ["extra"]):
+            lst = os.path.join(self.tmp.name, "list.json")
+            with open(lst, "w") as f:
+                f.write("[]")
+            r = subprocess.run([sys.executable, RUNNER, lst, self.wt, *args],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2, args)
+
+    def test_empty_new_text_deletes_the_old_text(self):
+        got, _ = self.statuses(self.run_runner([
+            self.mutant(old="good once\n", new="", test="test -s target.txt")]))
+        self.assertEqual(got, ["killed"])
 
     def test_empty_list_prints_zero_counts(self):
         r = self.run_runner([])
