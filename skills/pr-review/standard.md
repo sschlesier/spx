@@ -137,6 +137,12 @@ Do not edit <WORKTREE_PATH>. For the revert check and mutation, create a throwaw
 worktree with `git worktree add --detach <tmp dir> <PR head sha>`, and remove it with
 `git worktree remove --force` when done.
 
+For mutation, write the mutants as a JSON list (objects with `file`, `old`, `new` and
+`test`, the test command, which should exit 125 when the build fails) and run
+`python3 <SKILL_DIR>/scripts/run-mutants.py <list> <throwaway worktree>`. Correct each
+`compile-error` mutant without changing its intended fault and re-run it once. Report
+`not-applied` mutants and any remaining `compile-error` mutants as findings.
+
 Report exactly in this format:
 
 VERDICT: pass | fail   (fail if any criterion is not verified)
@@ -179,10 +185,18 @@ No triggers: every PR gets the same steps, within a budget.
 2. **Coverage of changed lines,** when the repo has a coverage command (the repo's
    `Coverage:` line, or the language's standard tool).
 3. **Line mutation:** one mutant per covered changed line. Use the repo's `Mutation:` tool if
-   it names one; otherwise make each mutation by hand: flip a condition, shift a boundary,
-   drop a call, return early, swap a value.
+   it names one; otherwise write each mutation as a list entry: flip a condition, shift a
+   boundary, drop a call, return early, swap a value.
 4. **Targeted mutation:** 2 or 3 faults per acceptance criterion and per profile invariant the
    diff touches: "what change would make this false?" Check that a test catches each.
+
+**Running mutants:** write the line and targeted mutants as one list and run it with
+`scripts/run-mutants.py`, which applies each, runs its test command, restores the file and
+prints `killed`, `survived`, `compile-error`, `not-applied` or `timed-out` per mutant. A
+`compile-error` mutant (the test command exited 125) did not test anything: correct it
+without changing its intended fault and re-run it once. `not-applied` mutants (the old text
+was not found exactly once) and any `compile-error` mutants left after the retry are
+findings, not kills. A `timed-out` mutant is not a kill either.
 
 **Don't mutate:** logging, metrics and tracing; sleeps, deadlines and timeouts; capacity and
 allocation hints; config flag reads; debug-only assertions; test code.
