@@ -193,7 +193,7 @@ No triggers: every PR gets the same steps, within a budget.
 **Running mutants:** write the line and targeted mutants as one list and run it with
 `scripts/run-mutants.py`, which applies each, runs its test command, restores the file and
 prints `killed`, `survived`, `compile-error`, `not-applied` or `timed-out` per mutant. A
-`compile-error` mutant (the test command exited 125) did not test anything: correct it
+`compile-error` mutant (the test command exited 125 or was killed by a signal) did not test anything: correct it
 without changing its intended fault and re-run it once. `not-applied` mutants (the old text
 was not found exactly once) and any `compile-error` mutants left after the retry are
 findings, not kills. A `timed-out` mutant is not a kill either.

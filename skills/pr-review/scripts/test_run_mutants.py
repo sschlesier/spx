@@ -94,6 +94,26 @@ class RunnerTest(unittest.TestCase):
             self.mutant(test="exit 125"), self.mutant(test="exit 124"), self.mutant(test="exit 126")]))
         self.assertEqual(got, ["compile-error", "killed", "killed"])
 
+    def test_command_killed_by_a_signal_is_compile_error(self):
+        got, _ = self.statuses(self.run_runner([self.mutant(test="kill -SEGV $$")]))
+        self.assertEqual(got, ["compile-error"])
+
+    def test_sigkilled_runner_is_recovered_by_the_next_run(self):
+        lst = os.path.join(self.tmp.name, "list.json")
+        with open(lst, "w") as f:
+            json.dump([self.mutant(new="hang", test="sleep 3")], f)
+        p = subprocess.Popen([sys.executable, RUNNER, lst, self.wt],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        deadline = time.time() + 10
+        while "hang" not in self.read() and time.time() < deadline:
+            time.sleep(0.05)
+        p.kill()
+        p.communicate(timeout=20)
+        self.assertIn("hang", self.read())
+        r = self.run_runner([])
+        self.assertEqual(self.read(), "good once\n")
+        self.assertIn("restored", r.stderr)
+
     def test_file_restored_byte_for_byte(self):
         with open(self.target, "wb") as f:
             f.write(b"good\r\nline\r\n")
