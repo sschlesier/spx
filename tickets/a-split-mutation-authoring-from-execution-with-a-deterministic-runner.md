@@ -7,7 +7,7 @@ depends-on: []
 parent: cut-pr-review-wall-clock-time-without-degrading-mutation-results
 approved: "Scott Schlesier, 2026-12-24: Mutation runner with five statuses, JSON list, 125 for compile-error, one verifier retry. Cold read: not run"
 stage: started
-status: in-review
+status: done
 ---
 
 pr-review's verifier writes a list of mutants and a shipped script applies and runs each one, so mutation no longer depends on a script the agent writes inline, and a mutant that did not apply is reported instead of silently skipped.
@@ -53,3 +53,5 @@ No change to which mutants the verifier chooses, or to the budget.
 - 2026-12-24: Status: in-review
 - 2026-12-24: Amended: PR review R1/R2 (user's yes): signal-killed test commands are compile-error; a SIGKILLed run's file is restored by the next run
 - 2026-12-24: Review dismissals (round 1): journal key built from realpath vs path and a constant key survive only because no test uses two or symlinked worktrees (low value, equivalent for serial single-worktree runs); dropping proc.wait() in kill_group leaves a zombie only (no effect on results).
+- 2026-12-24: Review round 1 answers: D1 keep the journal in the system temp dir; R1 stale-journal overwrite accepted; R2 (two runners on one worktree, no lock) accepted on the grounds that parallel runs are not meant to share a worktree; C1 confirmed.
+- 2026-12-24: Status: done: Reviewed round 1: runner and standard.md change verified; PR 85 replay matches experiment 4; criteria 4 and 5 amended with the user's yes
