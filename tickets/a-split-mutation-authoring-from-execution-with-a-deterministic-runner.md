@@ -17,8 +17,8 @@ pr-review's verifier writes a list of mutants and a shipped script applies and r
 - [x] `skills/pr-review/scripts/` has a stack-neutral Python 3 runner that takes a mutant list (a JSON array of objects with `file`, `old`, `new` and `test`, the test command) and a worktree path, and prints one line per mutant: `killed`, `survived`, `compile-error`, `not-applied` or `timed-out`. [you]
 - [x] A mutant whose old text is not found exactly once is `not-applied`, and the runner's final line counts each status. [default]
 - [x] A test run that exceeds the per-mutant timeout is `timed-out`, never `killed`. The timeout is the runner's `--timeout <seconds>` flag, default 300. [you]
-- [x] The runner restores the file after each mutant and leaves the worktree clean when it finishes or is interrupted. [default]
-- [x] A test command that exits 125 makes the mutant `compile-error`, never `killed`. [you]
+- [x] The runner restores the file after each mutant and leaves the worktree clean when it finishes or is interrupted; a run killed beyond catching (SIGKILL) leaves the file restored by the next run on that worktree. [you]
+- [x] A test command that exits 125, or is killed by a signal, makes the mutant `compile-error`, never `killed`. [you]
 - [x] `standard.md`'s Pass 1 prompt and Test depth tell the verifier to write the list, run the runner, correct each `compile-error` mutant without changing its intended fault and re-run it once, and to report `not-applied` mutants and any remaining `compile-error` mutants as findings. [you]
 
 ## Verification
@@ -51,3 +51,4 @@ No change to which mutants the verifier chooses, or to the budget.
 - 2026-12-24: Started on branch mutation-runner-script
 - 2026-12-24: PR 85 replay through run-mutants.py (24 mutants, test command exits 125 on build failure): 13 killed, 2 survived, 7 compile-error, 2 not-applied, matching experiment 4 mutant by mutant. Mutant 16 (ops/start.go) is killed only when the test command covers ./..., so the replay command ran ./... for it; the other mutants ran the scope of their package.
 - 2026-12-24: Status: in-review
+- 2026-12-24: Amended: PR review R1/R2 (user's yes): signal-killed test commands are compile-error; a SIGKILLed run's file is restored by the next run
