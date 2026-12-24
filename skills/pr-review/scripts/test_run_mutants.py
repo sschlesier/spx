@@ -98,6 +98,34 @@ class RunnerTest(unittest.TestCase):
         got, _ = self.statuses(self.run_runner([self.mutant(test="kill -SEGV $$")]))
         self.assertEqual(got, ["compile-error"])
 
+    def test_signal_killing_a_child_of_the_shell_is_compile_error(self):
+        got, _ = self.statuses(self.run_runner([
+            self.mutant(test="true && sh -c 'kill -SEGV $$'"),
+            self.mutant(test="true && sh -c 'kill -KILL $$'"),
+            self.mutant(test="true && exit 1")]))
+        self.assertEqual(got, ["compile-error", "compile-error", "killed"])
+
+    def journals(self):
+        mod = importlib.util.spec_from_file_location("rm", RUNNER)
+        m = importlib.util.module_from_spec(mod)
+        mod.loader.exec_module(m)
+        return m.journal_path(self.wt)
+
+    def test_journal_is_gone_after_a_run_and_a_second_recovery_is_a_noop(self):
+        journal = self.journals()
+        self.run_runner([self.mutant(new="bad")])
+        self.assertFalse(os.path.exists(journal))
+        with open(journal, "w") as f:
+            json.dump({"path": self.target, "original": "b2xk"}, f)  # "old"
+        r = self.run_runner([])
+        self.assertIn("restored", r.stderr)
+        self.assertEqual(self.read(), "old")
+        self.assertFalse(os.path.exists(journal))
+        self.write("edited later\n")
+        r = self.run_runner([])
+        self.assertNotIn("restored", r.stderr)
+        self.assertEqual(self.read(), "edited later\n")
+
     def test_sigkilled_runner_is_recovered_by_the_next_run(self):
         lst = os.path.join(self.tmp.name, "list.json")
         with open(lst, "w") as f:

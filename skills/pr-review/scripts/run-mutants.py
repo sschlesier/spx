@@ -11,7 +11,8 @@ Prints one line per mutant, `<n> <status> <file>`, where status is one of:
   killed         the test command failed
   survived       the test command passed
   compile-error  the test command exited 125 (the mutant did not build) or was killed by
-                 a signal (no test verdict)
+                 a signal, directly or as the shell's 128+n for a crash signal (SIGILL,
+                 SIGABRT, SIGFPE, SIGBUS, SIGKILL, SIGSEGV): no test verdict
   not-applied    `old` was not found exactly once, a field was missing, or the file
                  could not be read or lies outside the worktree
   timed-out      the test command ran past --timeout (default 300 seconds)
@@ -32,6 +33,10 @@ import tempfile
 
 STATUSES = ("killed", "survived", "compile-error", "not-applied", "timed-out")
 COMPILE_ERROR_EXIT = 125
+# A shell reports a child killed by signal n as exit 128+n.
+CRASH_SIGNALS = (signal.SIGILL, signal.SIGABRT, signal.SIGFPE, signal.SIGBUS,
+                 signal.SIGKILL, signal.SIGSEGV)
+SHELL_CRASH_EXITS = frozenset(128 + int(s) for s in CRASH_SIGNALS)
 DEFAULT_TIMEOUT = 300
 
 
@@ -115,7 +120,7 @@ def run_test(command, cwd, timeout):
     except BaseException:
         kill_group(proc)
         raise
-    if code == COMPILE_ERROR_EXIT or code < 0:
+    if code == COMPILE_ERROR_EXIT or code < 0 or code in SHELL_CRASH_EXITS:
         return "compile-error"
     return "survived" if code == 0 else "killed"
 
